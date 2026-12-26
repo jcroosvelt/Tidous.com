@@ -11,6 +11,7 @@
     }
   ],
   "env": {
-    "NODE_OPTIONS": "--experimental-require-module"
+    "NODE_OPTIONS": "--experimental-require-module",
+    "WEB_ORIGINS": "https://tidous-web.vercel.app"
   }
 }
