@@ -1,40 +1,72 @@
 import 'reflect-metadata';
 // Vercel reconnaît le fichier de démarrage à cet import.
 import '@nestjs/core';
-import { createServer } from 'node:http';
-import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import { loadConfig, type Config } from './config/env.js';
-import { createApp } from './create-app.js';
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import type { Duplex } from 'node:stream';
 
-/** Sans réglages valides, répond en disant lequel manque au lieu de s'arrêter en silence. */
-function misconfigured(detail: string) {
-  console.error(detail);
-  createServer((_request, response) => {
-    response.writeHead(503, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
-    response.end(JSON.stringify({ status: 'configuration', detail }));
-  }).listen(Number(process.env.PORT ?? 3000), '0.0.0.0');
-}
-
-async function start(config: Config) {
+/**
+ * L'application est chargée à la première demande : si quelque chose échoue
+ * (réglage manquant, fichier absent, base injoignable), l'adresse dit quoi
+ * au lieu de s'arrêter en silence.
+ */
+async function boot(): Promise<Server> {
+  const { loadConfig } = await import('./config/env.js');
+  const config = loadConfig();
+  const { createApp } = await import('./create-app.js');
   const app = await createApp(config);
   if (config.env !== 'production') {
+    const { DocumentBuilder, SwaggerModule } = await import('@nestjs/swagger');
     SwaggerModule.setup('docs', app, () => SwaggerModule.createDocument(app, new DocumentBuilder().setTitle('Tidous API').setVersion('1').addBearerAuth().build()));
   }
-  await app.listen(config.port, '0.0.0.0');
+  await app.init();
+  await app.getHttpAdapter().getInstance().ready();
+  return app.getHttpServer();
 }
 
-let config: Config | undefined;
-try {
-  config = loadConfig();
-} catch (error) {
-  // Ces messages nomment la variable en cause, jamais sa valeur.
-  misconfigured((error as Error).message);
-}
-// Sans « await » : l'hébergeur doit pouvoir finir de charger ce fichier pendant que le serveur se prépare.
-if (config) {
-  start(config).catch((error: Error & { code?: string }) => {
+let ready: Promise<Server> | undefined;
+function application(): Promise<Server> {
+  // Après un échec, la demande suivante réessaie.
+  ready ??= boot().catch((error: unknown) => {
+    ready = undefined;
     console.error(error);
-    // Le code seul : un message d'erreur pourrait contenir une adresse de base de données.
-    misconfigured(`démarrage impossible : ${error.code ?? error.name}`);
+    throw error;
   });
+  return ready;
 }
+
+/** Ne renvoie que ce qui ne peut contenir ni secret ni adresse de base de données. */
+function reason(error: unknown): string {
+  const { message, code, name } = error as Error & { code?: string };
+  // Nos messages de réglage commencent par le nom de la variable ; ceux d'un fichier absent donnent son chemin.
+  if (code === 'ERR_MODULE_NOT_FOUND' || /^[A-Z][A-Z_]{4,}\b/.test(message ?? '')) return message;
+  return code ?? name;
+}
+
+async function handle(request: IncomingMessage, response: ServerResponse) {
+  try {
+    (await application()).emit('request', request, response);
+  } catch (error) {
+    response.writeHead(503, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
+    response.end(JSON.stringify({ status: 'startup', detail: reason(error) }));
+  }
+}
+
+async function upgrade(request: IncomingMessage, socket: Duplex, head: Buffer) {
+  try {
+    (await application()).emit('upgrade', request, socket, head);
+  } catch {
+    socket.destroy();
+  }
+}
+
+const server = createServer((request, response) => void handle(request, response));
+server.on('upgrade', (request, socket, head) => void upgrade(request, socket, head));
+
+// Vercel prend le serveur exporté ; ailleurs, il écoute lui-même.
+if (!process.env.VERCEL) {
+  server.listen(Number(process.env.PORT ?? 3000), '0.0.0.0');
+  // En local, on prépare tout de suite l'application (et ses tâches de fond).
+  application().catch(() => undefined);
+}
+
+export default server;
