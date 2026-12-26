@@ -28,7 +28,8 @@ Statuts : NOT_STARTED, IN_PROGRESS, BLOCKED, TESTING, DONE.
 |---|---|---|---|
 | 0 | Audit, plan, décisions | DONE | — |
 | 1 | API : comptes, sessions, profils, rôles, blocage, audit, cookies, devise | TESTING | déploiement et base Neon |
-| 1 | Flutter : thème, routage, inscription, connexion, accueil, cookies | TESTING | profil modifiable, sessions, essai sur appareil |
+| 1 | Flutter : thème, routage, comptes, mot de passe, profil, appareils, cookies | TESTING | essai sur appareil |
+| 1 | Écrans de la maquette (accueil, menu, lecteur, Shorts, direct, discussion, explorer) | IN_PROGRESS | contenu fictif marqué « DÉMO » : brancher les API des phases 2 à 5 |
 | 1 | Vérification e-mail, mot de passe oublié | BLOCKED | domaine et fournisseur e-mail ; écrans Flutter |
 | 1 | Âge et consentement des personnes filmées | IN_PROGRESS | tables et contraintes faites ; envoi des pièces (Bunny), contrôle et blocage de publication en Phase 2 |
 | 2 | Upload, pipeline, catalogue, lecteur, studio | NOT_STARTED | compte Bunny |
@@ -42,4 +43,6 @@ Statuts : NOT_STARTED, IN_PROGRESS, BLOCKED, TESTING, DONE.
 - La date de naissance est déclarée par l'utilisateur : ce n'est pas une vérification d'identité.
 - Limite de débit en mémoire : une seule instance d'API (Redis à brancher ensuite).
 - Les conditions d'utilisation et la politique de cookies ne sont pas rédigées (version `2026-12-draft`).
+- La base Neon « tidous » a la migration `0001_identity` ; aucune API n'y est encore reliée.
+- Appels, Stories, Abonnements, Aide, création, partage et cadeaux affichent « Pas encore disponible ».
 - L'APK pointe sur `http://localhost:3000` tant qu'aucune API n'est déployée.

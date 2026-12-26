@@ -1,0 +1,102 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../app/theme/color_tokens.dart';
+import '../../../core/widgets/ui.dart';
+import '../../auth/presentation/session_provider.dart';
+import '../../shell/presentation/nav_bar.dart';
+
+/// Chaîne de l'utilisateur connecté : données réelles, compteurs à zéro tant qu'il n'a rien publié.
+class ChannelPage extends ConsumerWidget {
+  const ChannelPage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final profile = ref.watch(sessionProvider).value;
+    if (profile == null) return const Scaffold();
+    Widget stat(String value, String label) => Expanded(
+      child: Column(
+        children: [
+          Text(value, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          Text(label, style: const TextStyle(color: TidousColors.muted, fontSize: 12)),
+        ],
+      ),
+    );
+    return Scaffold(
+      bottomNavigationBar: const TidousNavBar(current: '/chaine'),
+      body: DefaultTabController(
+        length: 4,
+        child: ListView(
+          padding: EdgeInsets.zero,
+          children: [
+            SizedBox(
+              height: 210,
+              child: Stack(
+                children: [
+                  const Positioned.fill(bottom: 46, child: DemoArt(3, icon: Icons.landscape_outlined)),
+                  Positioned(
+                    left: 8,
+                    top: 8,
+                    child: SafeArea(
+                      child: IconButton(
+                        tooltip: 'Retour',
+                        icon: const Icon(Icons.arrow_back, color: Colors.white),
+                        onPressed: () => context.go('/'),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: 16,
+                    bottom: 0,
+                    child: Container(
+                      padding: const EdgeInsets.all(3),
+                      decoration: const BoxDecoration(gradient: TidousColors.gradient, shape: BoxShape.circle),
+                      child: Avatar(profile.displayName, radius: 46),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(profile.displayName, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+                  Text('@${profile.username}', style: const TextStyle(color: TidousColors.muted)),
+                  if (profile.bio.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(profile.bio)),
+                  const SizedBox(height: 16),
+                  Row(children: [stat('0', 'Abonnés'), stat('0', 'Vues'), stat('0', 'Vidéos')]),
+                  const SizedBox(height: 16),
+                  FilledButton.icon(
+                    style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                    onPressed: () => context.push('/profil'),
+                    icon: const Icon(Icons.edit),
+                    label: const Text('Modifier mon profil'),
+                  ),
+                  const SizedBox(height: 8),
+                  const TabBar(
+                    tabs: [
+                      Tab(text: 'Vidéos'),
+                      Tab(text: 'Shorts'),
+                      Tab(text: 'En direct'),
+                      Tab(text: 'Stories'),
+                    ],
+                    labelPadding: EdgeInsets.zero,
+                  ),
+                  const SizedBox(
+                    height: 120,
+                    child: Center(
+                      child: Text('Aucune publication pour le moment.', style: TextStyle(color: TidousColors.muted)),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

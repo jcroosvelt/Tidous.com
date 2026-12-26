@@ -12,11 +12,15 @@
 | D6 | Paiement : MonCash et NatCash d'abord, puis carte bancaire |
 | D7 | Cookies à prévoir |
 | D8 | APK compilés dans la session de développement, signés ensuite sur GitHub |
+| D9 | APK seulement sur demande, universel (tous téléphones) et léger |
+| D10 | Interface selon la maquette fournie (thème sombre, rose, violet, bleu) |
+| D11 | Coder les fonctions avant de brancher les services ; fournir des captures d'écran à chaque étape |
 
 ## Ouvertes
 
 - Société : pays d'immatriculation (conditionne la carte bancaire et les obligations légales).
 - Mux : ses [conditions](https://www.mux.com/terms) visent les contenus « obscènes » ; demander un accord écrit avant tout direct adulte.
+- Logo : la maquette montre un symbole « lecture », différent du logo à silhouette fourni. L'application suit la maquette.
 - Vérification d'identité : fournisseur à choisir ou contrôle manuel.
 
 ## Choix techniques (appliqués en Phase 1 pour le socle)

@@ -2,15 +2,27 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../features/auth/presentation/forgot_password_page.dart';
 import '../../features/auth/presentation/login_page.dart';
 import '../../features/auth/presentation/register_page.dart';
 import '../../features/auth/presentation/session_provider.dart';
+import '../../features/creator_channel/presentation/channel_page.dart';
+import '../../features/demo/presentation/demo_data.dart';
+import '../../features/discovery/presentation/explore_page.dart';
 import '../../features/home/presentation/home_page.dart';
+import '../../features/live_stream/presentation/live_page.dart';
+import '../../features/messaging/presentation/chat_page.dart';
+import '../../features/profile/presentation/edit_profile_page.dart';
+import '../../features/settings/presentation/sessions_page.dart';
+import '../../features/settings/presentation/settings_page.dart';
+import '../../features/shell/presentation/splash_page.dart';
+import '../../features/shorts/presentation/shorts_page.dart';
+import '../../features/video_player/presentation/video_page.dart';
 
 /// Renvoie la page à afficher à la place de [path], ou null pour la laisser.
 String? guard({required bool loading, required bool signedIn, required String path}) {
   if (loading) return path == '/chargement' ? null : '/chargement';
-  final authPage = path == '/connexion' || path == '/inscription';
+  final authPage = path == '/connexion' || path == '/inscription' || path == '/mot-de-passe';
   if (!signedIn) return authPage ? null : '/connexion';
   return authPage || path == '/chargement' ? '/' : null;
 }
@@ -28,10 +40,20 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/', builder: (_, _) => const HomePage()),
       GoRoute(path: '/connexion', builder: (_, _) => const LoginPage()),
       GoRoute(path: '/inscription', builder: (_, _) => const RegisterPage()),
+      GoRoute(path: '/mot-de-passe', builder: (_, _) => const ForgotPasswordPage()),
+      GoRoute(path: '/chargement', builder: (_, _) => const SplashPage()),
+      GoRoute(path: '/explorer', builder: (_, _) => const ExplorePage()),
       GoRoute(
-        path: '/chargement',
-        builder: (_, _) => const Scaffold(body: Center(child: CircularProgressIndicator())),
+        path: '/video/:id',
+        builder: (_, state) => VideoPage(video: demoVideos.firstWhere((v) => '${v.id}' == state.pathParameters['id'], orElse: () => demoVideos.first)),
       ),
+      GoRoute(path: '/shorts', builder: (_, _) => const ShortsPage()),
+      GoRoute(path: '/direct', builder: (_, _) => const LivePage()),
+      GoRoute(path: '/messages', builder: (_, _) => const ChatPage()),
+      GoRoute(path: '/chaine', builder: (_, _) => const ChannelPage()),
+      GoRoute(path: '/profil', builder: (_, _) => const EditProfilePage()),
+      GoRoute(path: '/parametres', builder: (_, _) => const SettingsPage()),
+      GoRoute(path: '/appareils', builder: (_, _) => const SessionsPage()),
     ],
   );
   ref.onDispose(() {

@@ -100,7 +100,38 @@ void main() {
     await login('faux');
     expect(find.text('E-mail ou mot de passe incorrect.'), findsOneWidget);
     await login('bon');
-    expect(find.text('Bonjour Alice'), findsOneWidget);
+    expect(find.text('Vidéos recommandées'), findsOneWidget);
+    expect(find.text('DÉMO'), findsOneWidget);
+    await tester.tap(find.byTooltip('Menu'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Paramètres'), 100, scrollable: find.descendant(of: find.byType(Drawer), matching: find.byType(Scrollable)));
+    await tester.tap(find.text('Paramètres'));
+    await tester.pumpAndSettle();
     expect(find.text('Devise : gourdes (HTG)'), findsOneWidget);
+  });
+
+  testWidgets('profil : enregistre les changements', (tester) async {
+    Map<String, dynamic>? sent;
+    final api = FakeApi((o) {
+      if (o.method == 'PATCH') {
+        sent = o.data as Map<String, dynamic>;
+        return (200, {...me, 'displayName': 'Alice B', 'bio': 'Salut', 'visibility': 'private'});
+      }
+      if (o.path == '/v1/auth/refresh') return (200, {'accessToken': 'a', 'refreshToken': 'r2'});
+      if (o.path == '/v1/context') return (200, {'country': null, 'currency': 'USD'});
+      return (200, me);
+    });
+    await tester.pumpWidget(ProviderScope(overrides: [apiClientProvider.overrideWithValue(client(api, MemoryStore('r1')))], child: const TidousApp(showCookieBanner: false)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Profil'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Modifier mon profil'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextFormField, 'Nom affiché'), 'Alice B');
+    await tester.tap(find.byType(Switch));
+    await tester.tap(find.text('Enregistrer'));
+    await tester.pumpAndSettle();
+    expect(sent, {'displayName': 'Alice B', 'bio': '', 'visibility': 'private'});
+    expect(find.text('Profil enregistré.'), findsOneWidget);
   });
 }

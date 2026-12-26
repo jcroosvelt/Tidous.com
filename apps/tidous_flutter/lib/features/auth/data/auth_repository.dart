@@ -24,6 +24,10 @@ class AuthRepository {
     'acceptAdultContent': true,
   });
 
+  Future<void> requestPasswordReset(String email) => api.dio.post<void>('/v1/auth/password/forgot', data: {'email': email});
+
+  Future<void> resetPassword(String code, String password) => api.dio.post<void>('/v1/auth/password/reset', data: {'token': code, 'password': password});
+
   Future<void> logout() async {
     try {
       await api.dio.post<void>('/v1/auth/logout');

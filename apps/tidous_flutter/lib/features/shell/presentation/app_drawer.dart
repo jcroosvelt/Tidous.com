@@ -1,0 +1,91 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../app/theme/color_tokens.dart';
+import '../../../core/widgets/ui.dart';
+import '../../auth/presentation/session_provider.dart';
+
+class AppDrawer extends ConsumerWidget {
+  const AppDrawer({super.key});
+
+  static const _items = <(String, IconData, String?)>[
+    ('Accueil', Icons.home_rounded, '/'),
+    ('Explorer', Icons.search, '/explorer'),
+    ('Shorts', Icons.bolt, '/shorts'),
+    ('En direct', Icons.sensors, '/direct'),
+    ('Messages', Icons.mail_outline, '/messages'),
+    ('Appels', Icons.call_outlined, null),
+    ('Stories', Icons.motion_photos_on_outlined, null),
+    ('Ma chaîne', Icons.video_camera_front_outlined, '/chaine'),
+    ('Abonnements', Icons.subscriptions_outlined, null),
+    ('Paramètres', Icons.settings_outlined, '/parametres'),
+    ('Aide & Support', Icons.help_outline, null),
+  ];
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final profile = ref.watch(sessionProvider).value;
+    final location = GoRouterState.of(context).matchedLocation;
+    return Drawer(
+      backgroundColor: TidousColors.background,
+      child: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  Avatar(profile?.displayName ?? '', radius: 34),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(profile?.displayName ?? '', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                        Text('@${profile?.username ?? ''}', style: const TextStyle(color: TidousColors.muted)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                children: [
+                  for (final (label, icon, path) in _items)
+                    DecoratedBox(
+                      decoration: BoxDecoration(gradient: path == location ? TidousColors.gradient : null, borderRadius: BorderRadius.circular(16)),
+                      child: ListTile(
+                        dense: true,
+                        leading: Icon(icon, color: Colors.white),
+                        title: Text(label, style: const TextStyle(color: Colors.white, fontSize: 15)),
+                        onTap: () {
+                          Scaffold.of(context).closeDrawer();
+                          if (path == null) {
+                            notAvailable(context);
+                          } else if (path != location) {
+                            context.push(path);
+                          }
+                        },
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: FilledButton.tonalIcon(
+                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(46)),
+                onPressed: () => ref.read(sessionProvider.notifier).logout(),
+                icon: const Icon(Icons.logout),
+                label: const Text('Se déconnecter'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

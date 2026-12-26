@@ -32,7 +32,12 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       final profile = await ref.read(authRepositoryProvider).login(_email.text.trim(), _password.text);
       ref.read(sessionProvider.notifier).signedIn(profile);
     },
-    footer: TextButton(onPressed: () => context.go('/inscription'), child: const Text('Créer un compte')),
+    footer: Column(
+      children: [
+        TextButton(onPressed: () => context.go('/mot-de-passe'), child: const Text('Mot de passe oublié ?')),
+        TextButton(onPressed: () => context.go('/inscription'), child: const Text('Créer un compte')),
+      ],
+    ),
     children: [
       TextFormField(
         controller: _email,

@@ -1,10 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Couleurs relevées sur le logo.
+/// Couleurs de la maquette fournie par le propriétaire.
 abstract final class TidousColors {
-  static const navy = Color(0xFF0B1560);
-  static const pink = Color(0xFFF5087A);
-
-  /// Rose assombri : contraste suffisant avec du texte blanc.
-  static const pinkStrong = Color(0xFFD1006A);
+  static const background = Color(0xFF0B0920);
+  static const surface = Color(0xFF19152F);
+  static const pink = Color(0xFFFF0F8B);
+  static const purple = Color(0xFF7A1FE0);
+  static const blue = Color(0xFF1E2FD6);
+  static const muted = Color(0xFFB9B4CF);
+  static const gradient = LinearGradient(colors: [pink, Color(0xFFB217C9)]);
 }

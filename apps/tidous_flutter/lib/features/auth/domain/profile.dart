@@ -1,11 +1,21 @@
 class Profile {
-  const Profile({required this.username, required this.displayName, required this.email});
+  const Profile({required this.username, required this.displayName, required this.email, this.bio = '', this.visibility = 'public'});
 
-  factory Profile.fromJson(Map<String, dynamic> json) => Profile(username: json['username'] as String, displayName: json['displayName'] as String, email: json['email'] as String);
+  factory Profile.fromJson(Map<String, dynamic> json) => Profile(
+    username: json['username'] as String,
+    displayName: json['displayName'] as String,
+    email: json['email'] as String,
+    bio: json['bio'] as String? ?? '',
+    visibility: json['visibility'] as String? ?? 'public',
+  );
 
   final String username;
   final String displayName;
   final String email;
+  final String bio;
+
+  /// « public » ou « private »
+  final String visibility;
 }
 
 /// Même règle que le serveur, qui reste seul juge.

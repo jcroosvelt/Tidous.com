@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/network/api_error.dart';
+import '../../../core/widgets/brand.dart';
 
 /// Cadre commun aux formulaires : logo, validation, envoi unique et message d'erreur.
 class AuthForm extends StatefulWidget {
@@ -50,7 +51,7 @@ class _AuthFormState extends State<AuthForm> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: 14,
                 children: [
-                  Image.asset('assets/images/tidous-horizontal.png', height: 64, semanticLabel: 'Tidous'),
+                  const Center(child: Brand(size: 34)),
                   Text(widget.title, style: Theme.of(context).textTheme.headlineSmall, textAlign: TextAlign.center),
                   ...widget.children,
                   if (_error != null)

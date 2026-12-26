@@ -18,7 +18,7 @@ Tests de l'API : `TEST_DATABASE_URL=postgres://… npm test` (la base indiquée 
 
 ## APK et signature
 
-1. Compiler : `flutter build apk --release --split-per-abi --dart-define=API_URL=https://…`
+1. Compiler (sur demande seulement), APK universel : `flutter build apk --release --dart-define=API_URL=https://…`
 2. Déposer l'APK dans `releases/` et pousser : le workflow « Signer les APK » le re-signe.
 3. Secrets GitHub à créer une fois : `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`.
 
