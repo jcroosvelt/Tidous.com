@@ -51,7 +51,11 @@ export class ModerationController {
       .select(['comment_reports.id', 'comment_reports.reason', 'video_comments.body', 'video_comments.video_id as videoId', 'user_profiles.username as author'])
       .where('comment_reports.status', '=', 'open').where('video_comments.deleted_at', 'is', null)
       .orderBy(sql`reason = 'minor'`, 'desc').orderBy('comment_reports.created_at').limit(100).execute();
-    return { performers: items, reports, commentReports };
+    const liveReports = await this.db.selectFrom('live_reports').innerJoin('communication_sessions as s', 's.id', 'live_reports.session_id').innerJoin('user_profiles', 'user_profiles.user_id', 's.created_by')
+      .select(['live_reports.id', 'live_reports.reason', 's.id as liveId', 's.title', 'user_profiles.username as author'])
+      .where('live_reports.status', '=', 'open').where('s.status', '=', 'active')
+      .orderBy(sql`reason IN ('minor','no_consent')`, 'desc').orderBy('live_reports.created_at').limit(100).execute();
+    return { performers: items, reports, commentReports, liveReports };
   }
 
   @Roles('admin') @Get('documents/:id')

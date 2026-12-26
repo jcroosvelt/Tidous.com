@@ -13,6 +13,7 @@ import '../../home/presentation/home_page.dart';
 import '../../messaging/data/messaging.dart';
 import '../../video/presentation/video_tile.dart';
 import '../data/social.dart';
+import '../../communication/ui/call_offer_card.dart';
 import '../../library/data/library.dart';
 import '../../library/presentation/playlists_page.dart';
 import 'follow_button.dart';
@@ -87,6 +88,7 @@ class PublicChannelPage extends ConsumerWidget {
                       subtitle: Text(tr('Le paiement n’est pas encore activé.')),
                     ),
                   ),
+                if (!channel.self) CallOfferCard(username, currency: currency),
                 const SizedBox(height: 10),
                 for (final list in ref.watch(creatorPlaylistsProvider(username)).value ?? const <Playlist>[]) PlaylistCard(list, showVisibility: false),
                 if (videos.isEmpty) SizedBox(height: 120, child: Center(child: Text(tr('Aucune publication pour le moment.')))) else for (final v in videos) VideoTile(v),

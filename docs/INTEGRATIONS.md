@@ -1,14 +1,13 @@
 # Intégrations
 
-Aucune n'est configurée. Tarifs et conditions relevés le 2026-12-26 par recherche web, à reconfirmer sur les sites officiels avant tout engagement.
+Aucune n'est configurée en production. Tarifs et conditions relevés le 2026-12-26 par recherche web, à reconfirmer sur les sites officiels avant tout engagement.
 
 ## Choix et état
 
 | Service | Choix | État | Réserve |
 |---|---|---|---|
 | Vidéo à la demande, stockage | Bunny Stream et Storage | BLOCKED : compte et clés | [FAQ](https://bunny.net/faq/) : contenu adulte légal accepté (page ancienne, à confirmer) |
-| Directs | Mux | BLOCKED : accord et clés | Les [conditions](https://www.mux.com/terms) interdisent les contenus « obscènes » : risque de suspension |
-| Directs, repli | Cloudflare Stream | non étudié à fond | Politique adulte non confirmée. Repli sûr : serveur auto-hébergé (OvenMediaEngine, MediaMTX) chez un hébergeur acceptant ce contenu |
+| Appels vidéo et directs | LiveKit (Cloud ou serveur propre) | Code essayé avec un serveur LiveKit 1.14 local ; BLOCKED en production : projet ou serveur et clés | La politique de LiveKit Cloud sur le contenu adulte n'est pas vérifiée. Repli : serveur auto-hébergé chez un hébergeur acceptant ce contenu |
 | Paiement 1 | MonCash (Digicel) | BLOCKED : compte marchand | Accord sur les contenus adultes et paiements récurrents à vérifier |
 | Paiement 2 | NatCash (Natcom) | BLOCKED : compte marchand | API non étudiée ; mêmes vérifications |
 | Paiement 3 | Carte bancaire | BLOCKED : processeur | [Stripe exclut le contenu adulte](https://support.stripe.com/questions/prohibited-and-restricted-businesses-list-faqs) ; processeur spécialisé (CCBill, Segpay, Verotel…), non vérifié |
@@ -35,3 +34,13 @@ Ordre de grandeur, 100 000 minutes vues et 1 000 stockées par mois : environ 10
 - Bunny : le live de courts événements demanderait un accord écrit selon une [ancienne page](https://bunny.net/acceptable-use-old/) ; à clarifier avant la Phase 5.
 - L'hébergement de l'API doit permettre des processus persistants (WebSocket, ffmpeg) ; un serveur ou conteneur est préférable à des fonctions à durée limitée.
 - SMS : reporté ; l'e-mail suffit pour la Phase 1.
+
+## LiveKit
+
+Variables de l'API (jamais dans l'application ni dans le dépôt) : `LIVEKIT_URL` (`wss://…` en production), `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, `COMMUNICATION_MODULES=video,live`. Sans elles, l'application affiche « pas encore disponible ».
+
+Routes sous `/v1/communication` : `config`, `calls` (offre, prix, vente par l'administrateur, sonnerie, réponse, fin, historique), `live` (liste, lancement, entrée, messages, exclusion, signalement, fin).
+
+Essai local : compiler le serveur depuis le module Go `github.com/livekit/livekit`, le lancer avec `--dev --bind 127.0.0.1` (clés `devkey` / `secret`, réservées à cette machine).
+
+Limites : un serveur LiveKit seul ne révoque pas les jetons ; un spectateur exclu qui revient avec un ancien jeton est ressorti au prochain contrôle (toutes les 5 s tant que l'application du créateur est ouverte). Sans notification « push », un appel ne sonne que si l'application est ouverte. Selon les réseaux mobiles, un serveur propre demandera TURN.

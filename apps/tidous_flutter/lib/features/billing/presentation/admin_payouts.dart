@@ -35,6 +35,14 @@ class AdminPayouts extends ConsumerWidget {
       title: Text('${tr('Paiements des créateurs')} ($toPay)', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
       children: [
         Text(tr('Les créateurs sont payés entre le 25 et le 5. Envoyez l’argent par le moyen choisi par le créateur, puis notez-le ici.'), style: const TextStyle(color: TidousColors.muted)),
+        if (payouts.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              tr('Votre part sur les ventes des créateurs : {0}', [money(null, payouts.fold<int>(0, (sum, p) => sum + p.commissionUsd), 'USD')]),
+              style: const TextStyle(fontWeight: FontWeight.w800, color: TidousColors.pink),
+            ),
+          ),
         if (payouts.isEmpty) Padding(padding: const EdgeInsets.all(12), child: Text(tr('Aucune vente à payer.'))),
         for (final p in payouts) _card(context, ref, p),
       ],

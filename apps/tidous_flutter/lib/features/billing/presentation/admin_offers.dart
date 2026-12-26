@@ -1,5 +1,6 @@
 import '../../../core/i18n/i18n.dart';
 
+import '../../communication/data/communication.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -150,6 +151,15 @@ class _AdminOffersState extends ConsumerState<AdminOffers> {
             ),
         ],
       ),
+      if (ref.watch(modulesProvider).value?.video ?? false)
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton.icon(
+            icon: const Icon(Icons.videocam_outlined),
+            onPressed: () => _run(tr('Appel vidéo enregistré.'), () => ref.read(communicationProvider).sellCall(_username.text.trim(), _creator.text.trim(), _paid)),
+            label: Text(_paid ? tr('Enregistrer un appel vidéo payé') : tr('Offrir un appel vidéo')),
+          ),
+        ),
     ],
   );
 }

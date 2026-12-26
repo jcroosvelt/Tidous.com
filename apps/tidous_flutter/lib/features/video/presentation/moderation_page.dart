@@ -1,4 +1,6 @@
 import '../../billing/presentation/admin_payouts.dart';
+import '../../communication/data/communication.dart';
+import '../../communication/ui/live_room_page.dart';
 import '../../../core/i18n/i18n.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -73,12 +75,30 @@ class ModerationPage extends ConsumerWidget {
               final people = (queue['performers'] as List).cast<Map<String, dynamic>>();
               final reports = (queue['reports'] as List? ?? []).cast<Map<String, dynamic>>();
               final commentReports = (queue['commentReports'] as List? ?? []).cast<Map<String, dynamic>>();
+              final liveReports = (queue['liveReports'] as List? ?? []).cast<Map<String, dynamic>>();
               return ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
                   if (admin) const AdminOffers(),
                   if (admin) const AdminPayouts(),
                   if (admin) const ModerationWords(),
+                  if (liveReports.isNotEmpty) Text('${tr('Directs signalés')} (${liveReports.length})', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                  for (final r in liveReports)
+                    Card(
+                      color: TidousColors.surface,
+                      child: ListTile(
+                        title: Text(tr(liveReasons[r['reason']] ?? ''), style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFFFFC300))),
+                        subtitle: Text('@${r['author']} : ${r['title']}'),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(tooltip: tr('Regarder'), icon: const Icon(Icons.visibility_outlined), onPressed: () => context.push('/direct/${r['liveId']}')),
+                            IconButton(tooltip: tr('Ignorer'), icon: const Icon(Icons.check), onPressed: () => run(() => ref.read(communicationProvider).decideLive(r['id'] as String, false))),
+                            IconButton(tooltip: tr('Arrêter le direct'), icon: const Icon(Icons.stop_circle_outlined), onPressed: () => run(() => ref.read(communicationProvider).decideLive(r['id'] as String, true))),
+                          ],
+                        ),
+                      ),
+                    ),
                   Text('${tr('Signalements')} (${reports.length})', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
                   for (final r in reports)
                     Card(

@@ -24,6 +24,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
     final path = switch (n.kind) {
       'follow' => '/c/${n.actor}',
       'new_story' => '/stories/${n.actor}',
+      'live' => '/direct',
       _ => '/video/${n.videoId}',
     };
     context.push(path);
@@ -59,6 +60,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
                       'published' => Icons.check_circle_outline,
                       'rejected' || 'removed' => Icons.block,
                       'new_story' => Icons.motion_photos_on_outlined,
+                      'live' => Icons.sensors,
                       _ => Icons.movie_outlined,
                     }, color: TidousColors.pink),
                     title: Text(n.text),

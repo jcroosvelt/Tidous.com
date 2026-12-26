@@ -1,5 +1,7 @@
 import '../../../core/i18n/i18n.dart';
 
+import '../../communication/data/communication.dart';
+import '../../communication/ui/call_page.dart';
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -124,8 +126,8 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                 ),
               ),
         actions: [
-          IconButton(tooltip: tr('Appel audio'), icon: const Icon(Icons.call), onPressed: () => notAvailable(context)),
-          IconButton(tooltip: tr('Appel vidéo'), icon: const Icon(Icons.videocam), onPressed: () => notAvailable(context)),
+          if (thread != null && (ref.watch(modulesProvider).value?.video ?? false))
+            IconButton(tooltip: tr('Appel vidéo'), icon: const Icon(Icons.videocam), onPressed: () => startCall(context, ref, thread.username)),
           if (thread != null)
             PopupMenuButton<String>(
               tooltip: tr('Options'),

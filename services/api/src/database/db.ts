@@ -13,9 +13,9 @@ export interface Database {
   user_blocks: { blocker_user_id: string; blocked_user_id: string };
   user_consents: { id: Generated<string>; user_id: string; kind: 'terms' | 'adult_content' | 'cookies_preferences' | 'cookies_analytics'; version: string; granted: boolean; ip_hash: Nullable<string> };
   uploads: { id: Generated<string>; owner_user_id: string; kind: 'video' | 'photo' | 'identity' | 'consent'; mime_type: string; size_bytes: ColumnType<string, number, number>; storage_key: string; status: Generated<'pending' | 'received' | 'used'>; created_at: Time };
-  creator_accounts: { id: Generated<string>; user_id: string; status: Generated<'active' | 'suspended'>; sub_price_htg: ColumnType<string | null, number | null | undefined, number | null>; sub_price_usd: ColumnType<string | null, number | null | undefined, number | null> };
+  creator_accounts: { id: Generated<string>; user_id: string; status: Generated<'active' | 'suspended'>; sub_price_htg: ColumnType<string | null, number | null | undefined, number | null>; sub_price_usd: ColumnType<string | null, number | null | undefined, number | null>; call_price_htg: Nullable<number>; call_price_usd: Nullable<number> };
   platform_plans: { code: 'monthly' | 'annual'; months: number; price_htg: ColumnType<string | null, number | null, number | null>; price_usd: ColumnType<string | null, number | null, number | null> };
-  entitlements: { id: Generated<string>; user_id: string; kind: 'platform' | 'creator' | 'post'; creator_id: Nullable<string>; video_id: Nullable<string>; ends_at: Nullable<Date>; source: 'admin' | 'payment'; granted_by: Nullable<string>; amount_usd: Nullable<number>; commission_bps: Nullable<number>; created_at: Time };
+  entitlements: { id: Generated<string>; user_id: string; kind: 'platform' | 'creator' | 'post' | 'call'; used_at: Nullable<Date>; creator_id: Nullable<string>; video_id: Nullable<string>; ends_at: Nullable<Date>; source: 'admin' | 'payment'; granted_by: Nullable<string>; amount_usd: Nullable<number>; commission_bps: Nullable<number>; created_at: Time };
   creator_payouts: { id: Generated<string>; creator_id: string; period: ColumnType<Date, string, string>; sales: number; gross_usd: number; commission_usd: number; net_usd: number; net_htg: ColumnType<string | null, number | null, number | null>; method: PayoutMethod; reference: string; destination: Generated<string>; paid_by: string; paid_at: Generated<Date> };
   creator_payout_accounts: { creator_id: string; method: PayoutMethod; holder_name: string; account_number: string; detail: Nullable<string>; updated_at: ColumnType<Date, Date | undefined, Date> };
   media_assets: { id: Generated<string>; owner_user_id: string; upload_id: string; playback_key: Nullable<string>; preview_key: Nullable<string>; thumbnail_key: Nullable<string>; duration_ms: ColumnType<string | null, number | null | undefined, number | null>; width: Nullable<number>; height: Nullable<number>; processing_status: Generated<'processing' | 'ready' | 'failed'> };
@@ -33,6 +33,9 @@ export interface Database {
   watch_history: { user_id: string; video_id: string; watched_at: Generated<Date> };
   playlists: { id: Generated<string>; user_id: string; title: string; public: Generated<boolean>; created_at: Generated<Date> };
   playlist_items: { playlist_id: string; video_id: string; added_at: Generated<Date> };
+  communication_sessions: { id: Generated<string>; type: 'video' | 'live'; entitlement_id: Nullable<string>; status: 'ringing' | 'active' | 'ended' | 'declined' | 'missed'; created_by: string; peer_id: Nullable<string>; title: Nullable<string>; access: Generated<'free' | 'subscribers'>; performer_ids: Generated<string[]>; created_at: Generated<Date>; started_at: Nullable<Date>; ended_at: Nullable<Date> };
+  live_bans: { session_id: string; user_id: string };
+  live_reports: { id: Generated<string>; session_id: string; reporter_user_id: string; reason: string; status: Generated<'open' | 'upheld' | 'dismissed'>; handled_by: Nullable<string>; handled_at: Nullable<Date>; created_at: Generated<Date> };
   saved_videos: { user_id: string; video_id: string; created_at: Generated<Date> };
   follows: { follower_user_id: string; creator_user_id: string; created_at: Generated<Date> };
   conversations: { id: Generated<string>; user_a: string; user_b: string; updated_at: Time };

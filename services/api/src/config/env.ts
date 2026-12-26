@@ -8,6 +8,10 @@ export interface Config {
   geoOverride?: string;
   /** Stockage local, réservé au développement et aux tests. */
   storageDir?: string;
+  /** Serveur LiveKit ; absent, les appels et les directs sont désactivés. */
+  livekit?: { url: string; key: string; secret: string };
+  /** Modules de communication activés : rien par défaut. */
+  modules: { video: boolean; live: boolean };
 }
 
 export const CONFIG = Symbol('CONFIG');
@@ -19,8 +23,14 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
   if (!source.JWT_SECRET || source.JWT_SECRET.length < 32) throw new Error('JWT_SECRET : 32 caractères minimum');
   const hops = Number(source.TRUSTED_PROXY_HOPS ?? 0);
   if (!Number.isInteger(hops) || hops < 0) throw new Error('TRUSTED_PROXY_HOPS invalide');
+  const { LIVEKIT_URL: url, LIVEKIT_API_KEY: key, LIVEKIT_API_SECRET: secret } = source;
+  const livekit = url && key && secret ? { url, key, secret } : undefined;
+  if (livekit && env === 'production' && !livekit.url.startsWith('wss://')) throw new Error('LIVEKIT_URL doit commencer par wss://');
+  const wanted = new Set((source.COMMUNICATION_MODULES ?? '').split(',').map((m) => m.trim()));
   return {
     env,
+    livekit,
+    modules: { video: Boolean(livekit) && wanted.has('video'), live: Boolean(livekit) && wanted.has('live') },
     port: Number(source.PORT ?? 3000),
     databaseUrl: source.DATABASE_URL,
     jwtSecret: source.JWT_SECRET,

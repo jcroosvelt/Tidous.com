@@ -27,6 +27,7 @@ class AppNotification {
     'published' => tr('« {0} » est publiée.', [title]),
     'rejected' => tr('« {0} » a été refusée.', [title]),
     'removed' => tr('« {0} » a été retirée.', [title]),
+    'live' => tr('@{0} est en direct.', [actor]),
     'new_story' => tr('@{0} a ajouté une story.', [actor]),
     _ => tr('@{0} a publié « {1} ».', [actor, title]),
   };

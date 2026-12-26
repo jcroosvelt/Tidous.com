@@ -43,7 +43,7 @@ Statuts : NOT_STARTED, IN_PROGRESS, BLOCKED, TESTING, DONE.
 | 4 | Messagerie chiffrée de bout en bout | TESTING | temps réel (WebSocket), signalement d'un message, essai sur appareil |
 | 3 | Taux de change, commission de la plateforme (réglages) | TESTING | la commission ne sera prélevée qu'avec les paiements |
 | 2 | Protection : téléchargement, captures, partage d'une heure, icônes discrètes | TESTING | essai sur un appareil Android ; DRM chez l'hébergeur vidéo |
-| 5 | Live et appels | NOT_STARTED | accord Mux ou autre fournisseur |
+| 5 | Directs et appels vidéo payants (LiveKit) | TESTING | projet ou serveur LiveKit et clés (BLOCKED en production) ; essai sur téléphone et réseau mobile ; sonnerie application fermée ; paiement réel |
 | 6 | Production | NOT_STARTED | toutes |
 
 ## Limites connues
@@ -52,8 +52,9 @@ Statuts : NOT_STARTED, IN_PROGRESS, BLOCKED, TESTING, DONE.
 - Limite de débit en mémoire : une seule instance d'API (Redis à brancher ensuite).
 - Les conditions d'utilisation et la politique de cookies ne sont pas rédigées (version `2026-12-draft`).
 - L'envoi depuis le Web charge le fichier en mémoire : à remplacer par l'envoi reprenable de Bunny.
-- La base Neon « tidous » a les migrations `0001` à `0015` ; aucune API n'y est encore reliée.
-- Appels, direct, cadeaux et Aide affichent « Pas encore disponible ».
+- La base Neon « tidous » a les migrations `0001` à `0016` ; aucune API n'y est encore reliée.
+- Cadeaux et Aide affichent « Pas encore disponible » ; appels et directs aussi tant que LiveKit n'est pas configuré.
+- Un appel acheté et jamais fait n'est pas remboursé automatiquement. Les appels et directs ne sont pas enregistrés : la modération d'un direct se fait pendant le direct.
 - Messagerie : sans le mot de passe de messagerie, un nouveau téléphone ne lit pas les anciens messages ; un mot de passe faible pourrait être deviné par qui détient la base. L'équipe ne peut pas lire les messages (blocage seulement). L'interdiction des liens est appliquée par l'application, le serveur ne pouvant pas lire les messages. Sur le Web, le chiffrement dépend du code servi par le site.
 - Captures d'écran : un navigateur ne permet pas de les interdire ; filmer l'écran reste toujours possible.
 - Téléchargement : un utilisateur outillé peut encore enregistrer un contenu qu'il a le droit de voir ; seul un DRM le bloquerait.

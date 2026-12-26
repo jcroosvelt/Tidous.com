@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../features/communication/ui/incoming_call.dart';
 import '../features/messaging/data/device_identity.dart';
 import '../features/consent/presentation/cookie_banner.dart';
 import '../features/shield/data/app_icons.dart';
@@ -35,7 +36,7 @@ class TidousApp extends ConsumerWidget {
       builder: (context, child) => ShieldGate(
         child: Column(
           children: [
-            Expanded(child: child!),
+            Expanded(child: IncomingCall(child: child!)),
             if (showCookieBanner) const CookieBanner(),
           ],
         ),

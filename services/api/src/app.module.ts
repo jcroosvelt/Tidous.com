@@ -13,6 +13,10 @@ import { ContextController } from './modules/context/context.controller.js';
 import { GeoService } from './modules/context/geo.service.js';
 import { HealthController } from './modules/health/health.controller.js';
 import { ProfilesController } from './modules/profiles/profiles.controller.js';
+import { Rooms } from './integrations/rooms/rooms.js';
+import { CallsController } from './modules/communication/calls.controller.js';
+import { CommunicationController } from './modules/communication/communication.controller.js';
+import { LiveController } from './modules/communication/live.controller.js';
 import { Storage } from './integrations/storage/storage.js';
 import { BillingController } from './modules/billing/billing.controller.js';
 import { PayoutsController } from './modules/billing/payouts.controller.js';
@@ -36,7 +40,7 @@ export class AppModule implements OnApplicationShutdown {
       module: AppModule,
       // Compteurs en mémoire : suffisant avec une seule instance, à déplacer dans Redis ensuite.
       imports: [ThrottlerModule.forRoot([{ limit: 120, ttl: 60_000 }])],
-      controllers: [AuthController, ProfilesController, ConsentsController, ContextController, AdminController, HealthController, MediaController, PerformersController, VideosController, ModerationController, BillingController, PayoutsController, SocialController, LibraryController, MessagingController, DevicesController, KeyBackupController, NotificationsController],
+      controllers: [AuthController, ProfilesController, ConsentsController, ContextController, AdminController, HealthController, MediaController, PerformersController, VideosController, ModerationController, BillingController, PayoutsController, SocialController, LibraryController, CommunicationController, CallsController, LiveController, MessagingController, DevicesController, KeyBackupController, NotificationsController],
       providers: [
         { provide: CONFIG, useValue: config },
         { provide: DB, useFactory: () => createDb(config.databaseUrl) },
@@ -48,6 +52,7 @@ export class AppModule implements OnApplicationShutdown {
         Storage,
         Processor,
         VideoQueries,
+        Rooms,
       ],
     };
   }

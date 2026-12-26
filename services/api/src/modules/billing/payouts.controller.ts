@@ -42,7 +42,7 @@ const lines = sql`
            date_trunc('month', ((e.created_at AT TIME ZONE 'America/Port-au-Prince')::date - 24) + interval '1 month')::date AS period,
            e.amount_usd, round(e.amount_usd * e.commission_bps / 10000.0)::int AS commission
     FROM entitlements e LEFT JOIN videos v ON v.id = e.video_id
-    WHERE e.amount_usd IS NOT NULL AND e.kind IN ('creator', 'post')
+    WHERE e.amount_usd IS NOT NULL AND e.kind IN ('creator', 'post', 'call')
   ), due AS (
     SELECT creator_id, period, count(*)::int AS sales, sum(amount_usd)::int AS gross, sum(commission)::int AS commission
     FROM sales GROUP BY creator_id, period

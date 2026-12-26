@@ -49,3 +49,7 @@ Sessions expirées : 30 jours. Événements bruts de paiement : durée légale c
 ## 0015 : historique et listes de lecture
 
 `watch_history` (dernier visionnage par compte et publication), `playlists` et `playlist_items`. Les publications retirées, privées ou d'un compte bloqué n'apparaissent pas dans les listes ni dans l'historique.
+
+## 0016 : appels vidéo payants et directs
+
+`communication_sessions` (appel ou direct, statut, accès), `live_bans`, `live_reports`. Aucun son, image ni jeton. `creator_accounts.call_price_htg` et `call_price_usd` ; un droit `entitlements.kind = 'call'` vaut un appel, consommé à `used_at`.

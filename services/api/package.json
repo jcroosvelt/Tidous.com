@@ -26,6 +26,7 @@
     "class-validator": "^0.15.1",
     "jose": "^6.3.1",
     "kysely": "^0.29.10",
+    "livekit-server-sdk": "^2.21.0",
     "maxmind": "^5.1.1",
     "pg": "^8.23.1",
     "reflect-metadata": "^0.2.2",

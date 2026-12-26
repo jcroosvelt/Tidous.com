@@ -18,7 +18,7 @@ class AppDrawer extends ConsumerWidget {
     ('Shorts', Icons.bolt, '/shorts'),
     ('En direct', Icons.sensors, '/direct'),
     ('Messages', Icons.mail_outline, '/messages'),
-    ('Appels', Icons.call_outlined, null),
+    ('Appels', Icons.videocam_outlined, '/appels'),
     ('Notifications', Icons.notifications_none, '/notifications'),
     ('Enregistrés', Icons.bookmark_border, '/enregistres'),
     ('Historique', Icons.history, '/historique'),

@@ -79,3 +79,16 @@
 | Vidéo | Interface `VideoProvider` : ffmpeg local en développement (vrai transcodage HLS), Bunny Stream et Bunny Storage en production ; directs : Mux | Choix du propriétaire | Cloudflare Stream, Mux | Voir INTEGRATIONS.md |
 | Appels | LiveKit | Open source, auto-hébergeable, SDK Flutter | Agora, WebRTC direct + coturn | Coût au participant-minute |
 | Paiement | Interface `PaymentProvider` avec bac à sable ; MonCash, NatCash, puis carte | Aucun fournisseur supposé disponible | — | Peut retarder la Phase 3 |
+
+## Temps réel : LiveKit, limité aux besoins de Tidous (2026-12-26)
+
+Cadrage selon le document « Architecture LiveKit modulaire » remis par le propriétaire.
+
+| # | Décision |
+|---|---|
+| D55 | Deux modules seulement, désactivés par défaut : appel vidéo à deux et direct d'un créateur (`COMMUNICATION_MODULES=video,live`). Ni appel audio, ni réunion de groupe, ni enregistrement, ni OBS. |
+| D56 | L'appel vidéo à deux est payant au profit du créateur (demande du propriétaire). Le créateur fixe le prix d'un appel ; un achat donne un appel, valable un an ; la part de Tidous s'applique. Aucun appel entre comptes ordinaires. |
+| D57 | L'appel est consommé quand les deux personnes sont dans la salle. Si le créateur raccroche dans les 30 premières secondes, il reste dû. |
+| D58 | Direct gratuit ou réservé aux abonnés du créateur. Les spectateurs ne diffusent pas. Les messages passent par l'API. Le créateur exclut ; les signalements vont à la modération. |
+| D59 | LiveKit remplace Mux et Cloudflare Stream pour les directs (chaque spectateur est un participant WebRTC). Si l'audience devient grande, ajouter une sortie de diffusion (Egress) sans changer les droits. |
+| D60 | Hébergement : LiveKit Cloud ou serveur propre, choisi par la seule configuration (`LIVEKIT_URL`, clés). |

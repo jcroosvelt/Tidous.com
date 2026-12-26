@@ -19,7 +19,11 @@ import '../../features/library/presentation/history_page.dart';
 import '../../features/library/presentation/playlist_page.dart';
 import '../../features/library/presentation/playlists_page.dart';
 import '../../features/studio/presentation/studio_page.dart';
-import '../../features/live_stream/presentation/live_page.dart';
+import '../../features/communication/data/communication.dart';
+import '../../features/communication/ui/call_page.dart';
+import '../../features/communication/ui/calls_page.dart';
+import '../../features/communication/ui/live_list_page.dart';
+import '../../features/communication/ui/live_room_page.dart';
 import '../../features/messaging/presentation/chat_page.dart';
 import '../../features/messaging/presentation/conversations_page.dart';
 import '../../features/notifications/presentation/notifications_page.dart';
@@ -122,7 +126,18 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/notifications', builder: (_, _) => const NotificationsPage()),
       GoRoute(path: '/moderation', builder: (_, _) => const ModerationPage()),
       GoRoute(path: '/shorts', builder: (_, _) => const ShortsPage()),
-      GoRoute(path: '/direct', builder: (_, _) => const LivePage()),
+      GoRoute(path: '/direct', builder: (_, _) => const LiveListPage()),
+      GoRoute(path: '/direct/:id', builder: (_, state) => LiveRoomPage(id: state.pathParameters['id']!, access: state.extra as LiveAccess?)),
+      GoRoute(path: '/appels', builder: (_, _) => const CallsPage()),
+      GoRoute(
+        path: '/appel',
+        // Un jeton ne se met pas dans une adresse : sans lui (page rechargée), retour à la liste.
+        redirect: (_, state) => state.extra is (CallAccess, bool) ? null : '/appels',
+        builder: (_, state) {
+          final (access, outgoing) = state.extra! as (CallAccess, bool);
+          return CallPage(access: access, outgoing: outgoing);
+        },
+      ),
       GoRoute(path: '/messages', builder: (_, _) => const ConversationsPage()),
       GoRoute(
         path: '/messages/:id',

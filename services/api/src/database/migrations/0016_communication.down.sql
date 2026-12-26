@@ -1,0 +1,14 @@
+DELETE FROM notifications WHERE kind = 'live';
+ALTER TABLE notifications DROP CONSTRAINT notifications_kind_check;
+ALTER TABLE notifications ADD CONSTRAINT notifications_kind_check CHECK (kind IN ('follow','comment','reply','like','published','rejected','removed','new_publication','new_story'));
+DROP TABLE live_reports;
+DROP TABLE live_bans;
+DROP TABLE communication_sessions;
+DELETE FROM entitlements WHERE kind = 'call';
+ALTER TABLE entitlements DROP CONSTRAINT entitlements_check;
+ALTER TABLE entitlements ADD CONSTRAINT entitlements_check CHECK ((kind = 'creator') = (creator_id IS NOT NULL));
+ALTER TABLE entitlements DROP CONSTRAINT entitlements_kind_check;
+ALTER TABLE entitlements ADD CONSTRAINT entitlements_kind_check CHECK (kind IN ('platform','creator','post'));
+ALTER TABLE entitlements DROP COLUMN used_at;
+ALTER TABLE creator_accounts DROP COLUMN call_price_htg;
+ALTER TABLE creator_accounts DROP COLUMN call_price_usd;
