@@ -1,4 +1,4 @@
-import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
 import { Inject, Injectable, OnModuleInit } from '@nestjs/common';
 import { open, type CountryResponse, type Reader } from 'maxmind';
 import { CONFIG, type Config } from '../../config/env.js';
@@ -13,7 +13,8 @@ export class GeoService implements OnModuleInit {
   constructor(@Inject(CONFIG) private readonly config: Config) {}
 
   async onModuleInit() {
-    const path = createRequire(import.meta.url).resolve('@ip-location-db/geo-whois-asn-country-mmdb/geo-whois-asn-country.mmdb');
+    // Chemin écrit en toutes lettres : l'hébergeur n'emporte que les fichiers qu'il voit référencés.
+    const path = fileURLToPath(new URL('../../../node_modules/@ip-location-db/geo-whois-asn-country-mmdb/geo-whois-asn-country.mmdb', import.meta.url));
     this.reader = await open<CountryResponse>(path);
   }
 

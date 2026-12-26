@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
-import { createApp } from '../src/app.js';
+import { createApp } from '../src/create-app.js';
 import { loadConfig } from '../src/config/env.js';
 import { migrate } from '../src/database/migrate.js';
 

@@ -1,6 +1,8 @@
 import 'reflect-metadata';
+// Vercel reconnaît le fichier de démarrage à cet import.
+import '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import { createApp } from './app.js';
+import { createApp } from './create-app.js';
 import { loadConfig } from './config/env.js';
 
 const config = loadConfig();

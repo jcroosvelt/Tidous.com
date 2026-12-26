@@ -1,6 +1,13 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nestjs",
-  "regions": ["iad1"],
-  "crons": [{ "path": "/v1/cron/daily", "schedule": "17 7 * * *" }]
+  "regions": [
+    "iad1"
+  ],
+  "crons": [
+    {
+      "path": "/v1/cron/daily",
+      "schedule": "17 7 * * *"
+    }
+  ]
 }
