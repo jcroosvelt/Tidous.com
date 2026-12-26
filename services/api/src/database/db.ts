@@ -30,6 +30,9 @@ export interface Database {
   video_comments: { id: Generated<string>; video_id: string; user_id: string; body: string; created_at: Generated<Date>; deleted_at: Nullable<Date>; parent_id: Nullable<string>; edited_at: Nullable<Date> };
   comment_likes: { comment_id: string; user_id: string };
   comment_reports: { id: Generated<string>; comment_id: string; reporter_user_id: string; reason: string; status: Generated<'open' | 'upheld' | 'dismissed'>; handled_by: Nullable<string>; handled_at: Nullable<Date>; created_at: Time };
+  watch_history: { user_id: string; video_id: string; watched_at: Generated<Date> };
+  playlists: { id: Generated<string>; user_id: string; title: string; public: Generated<boolean>; created_at: Generated<Date> };
+  playlist_items: { playlist_id: string; video_id: string; added_at: Generated<Date> };
   saved_videos: { user_id: string; video_id: string; created_at: Generated<Date> };
   follows: { follower_user_id: string; creator_user_id: string; created_at: Generated<Date> };
   conversations: { id: Generated<string>; user_a: string; user_b: string; updated_at: Time };

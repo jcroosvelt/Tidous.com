@@ -45,3 +45,7 @@ Sessions expirées : 30 jours. Événements bruts de paiement : durée légale c
 ## 0013 : compte de paiement du créateur
 
 `creator_payout_accounts` (moyen, titulaire, numéro, précision) ; lisible par son propriétaire et l'administrateur seulement. `creator_payouts.destination` garde le compte crédité.
+
+## 0015 : historique et listes de lecture
+
+`watch_history` (dernier visionnage par compte et publication), `playlists` et `playlist_items`. Les publications retirées, privées ou d'un compte bloqué n'apparaissent pas dans les listes ni dans l'historique.

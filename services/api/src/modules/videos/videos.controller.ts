@@ -35,6 +35,15 @@ export class CreateVideoDto {
   @Equals(true) attestRights: boolean;
 }
 
+export class EditVideoDto {
+  @IsString() @Length(3, 120) title: string;
+  @IsString() @MaxLength(2000) description: string;
+  @IsIn(['public', 'private']) visibility: 'public' | 'private';
+  @IsIn(['free', 'subscribers', 'paid']) access: 'free' | 'subscribers' | 'paid';
+  @IsOptional() @IsInt() @Min(100) @Max(MAX_PRICE) priceHtg?: number;
+  @ValidateIf((o) => o.access === 'paid') @IsInt() @Min(50) @Max(MAX_PRICE) priceUsd?: number;
+}
+
 export class SavedDto {
   @IsBoolean() saved: boolean;
 }
@@ -177,7 +186,11 @@ export class VideosController {
     if (!user) return { ...this.videos.view(row, null), group, myReaction: 0, saved: false, mine: false };
     const open = await this.videos.unlocked(user, [row]);
     // Une vue par compte, hors auteur, sur un contenu publié réellement ouvert.
-    if (row.status === 'published' && row.ownerId !== user.id && open.has(id)) row.views = String(Number(row.views) + (await this.videos.addView(user.id, id)));
+    if (row.status === 'published' && row.ownerId !== user.id && open.has(id)) {
+      row.views = String(Number(row.views) + (await this.videos.addView(user.id, id)));
+      await this.db.insertInto('watch_history').values({ user_id: user.id, video_id: id })
+        .onConflict((c) => c.columns(['user_id', 'video_id']).doUpdateSet({ watched_at: new Date() })).execute();
+    }
     return { ...this.videos.view(row, open, user.id), group, myReaction: await this.videos.myReaction(user.id, id), mine: row.ownerId === user.id,
       saved: Boolean(await this.db.selectFrom('saved_videos').select('video_id').where('user_id', '=', user.id).where('video_id', '=', id).executeTakeFirst()) };
   }
@@ -211,6 +224,56 @@ export class VideosController {
     const video = await this.db.selectFrom('videos').select('id').where('id', '=', id).where('status', '=', 'published').where('visibility', '=', 'public').executeTakeFirst();
     if (!video) throw notFound();
     await this.db.insertInto('video_reports').values({ video_id: id, reporter_user_id: user?.id ?? null, reason: dto.reason, details: dto.details.trim() }).onConflict((c) => c.doNothing()).execute();
+  }
+
+  /** Les chiffres du créateur, pour son Studio. */
+  @Get('creator/studio')
+  async studio(@CurrentUser() user: AuthUser) {
+    await requireCreator(this.db, user.id);
+    const mine = sql`SELECT v.id FROM videos v JOIN creator_accounts c ON c.id = v.creator_id WHERE c.user_id = ${user.id} AND v.deleted_at IS NULL`;
+    const { rows: [n] } = await sql<Record<string, string>>`SELECT
+      (SELECT count(*) FROM videos WHERE id IN (${mine})) AS publications,
+      (SELECT count(*) FROM video_views WHERE video_id IN (${mine})) AS views,
+      (SELECT count(*) FROM video_views WHERE video_id IN (${mine}) AND created_at > now() - interval '28 days') AS views28,
+      (SELECT count(*) FROM video_reactions WHERE value = 1 AND video_id IN (${mine})) AS likes,
+      (SELECT count(*) FROM video_comments WHERE deleted_at IS NULL AND video_id IN (${mine})) AS comments,
+      (SELECT count(*) FROM follows WHERE creator_user_id = ${user.id}) AS followers,
+      (SELECT count(DISTINCT e.user_id) FROM entitlements e JOIN creator_accounts c ON c.id = e.creator_id WHERE c.user_id = ${user.id} AND e.kind = 'creator' AND e.ends_at > now()) AS subscribers
+    `.execute(this.db);
+    return Object.fromEntries(Object.entries(n!).map(([key, value]) => [key, Number(value)]));
+  }
+
+  /** Le créateur modifie une publication ; les médias publiés ensemble changent ensemble. */
+  @Put('videos/:id') @HttpCode(204)
+  async edit(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: EditVideoDto) {
+    await requireCreator(this.db, user.id);
+    const title = dto.title.trim();
+    const description = dto.description.trim();
+    await this.db.transaction().execute(async (trx) => {
+      const row = await trx.selectFrom('videos').innerJoin('creator_accounts', 'creator_accounts.id', 'videos.creator_id')
+        .select(['videos.title', 'videos.description', 'videos.group_id', 'videos.status', 'creator_accounts.sub_price_usd', 'creator_accounts.status as account'])
+        .where('videos.id', '=', id).where('videos.deleted_at', 'is', null).where('creator_accounts.user_id', '=', user.id).forUpdate().executeTakeFirst();
+      // Une publication retirée par l'administration ne se modifie plus.
+      if (!row || row.status === 'removed') throw notFound();
+      if (row.account !== 'active') throw new Problem(403, 'creator_suspended', 'Votre chaîne est suspendue.');
+      if (dto.access === 'subscribers' && row.sub_price_usd === null) throw new Problem(400, 'subscription_price_required', "Fixez d'abord le prix de votre abonnement.");
+      if (dto.access === 'paid' && dto.priceHtg == null) {
+        const { htg_per_usd } = await trx.selectFrom('platform_settings').select('htg_per_usd').executeTakeFirstOrThrow();
+        if (htg_per_usd === null) throw new Problem(400, 'htg_price_required', 'Indiquez le prix en gourdes : le taux de change n’est pas encore fixé.');
+      }
+      const ids = row.group_id ? (await trx.selectFrom('videos').select('id').where('group_id', '=', row.group_id).where('deleted_at', 'is', null).where('status', '<>', 'removed').execute()).map((v) => v.id) : [id];
+      await trx.updateTable('videos').set({ title, description, visibility: dto.visibility, access: dto.access, price_htg: dto.access === 'paid' ? (dto.priceHtg ?? null) : null, price_usd: dto.access === 'paid' ? dto.priceUsd! : null }).where('id', 'in', ids).execute();
+      // Un texte changé repasse par les mots surveillés : la publication est retirée du fil jusqu'à la décision.
+      if (title === row.title && description === row.description) return;
+      const words = (await trx.selectFrom('moderation_words').select('word').execute()).map((w) => w.word);
+      const found = flaggedWords(`${title} ${description}`, words);
+      if (!found.length) return;
+      await trx.updateTable('videos').set({ status: 'in_review' }).where('id', 'in', ids).where('status', '=', 'published').execute();
+      for (const video_id of ids) {
+        const open = await trx.selectFrom('video_reports').select('id').where('video_id', '=', video_id).where('reason', '=', 'keyword').where('status', '=', 'open').executeTakeFirst();
+        if (!open) await trx.insertInto('video_reports').values({ video_id, reason: 'keyword', details: `Mots détectés : ${found.join(', ')}` }).execute();
+      }
+    });
   }
 
   @Delete('videos/:id') @HttpCode(204)

@@ -137,9 +137,43 @@ void main() {
       100,
       scrollable: find.descendant(of: find.byType(Drawer), matching: find.byType(Scrollable)),
     );
+    await tester.ensureVisible(find.text('Paramètres'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Paramètres'));
     await tester.pumpAndSettle();
     expect(find.text('Devises : gourdes (HTG) et dollars (USD)'), findsOneWidget);
+  });
+
+  testWidgets('historique : liste ce qui a été vu et l’efface après confirmation', (tester) async {
+    var cleared = false;
+    final api = FakeApi((o) {
+      if (o.path == '/v1/auth/refresh') return (200, {'accessToken': 'a', 'refreshToken': 'r2'});
+      if (o.path == '/v1/history' && o.method == 'DELETE') {
+        cleared = true;
+        return (200, {});
+      }
+      if (o.path == '/v1/history') {
+        return (
+          200,
+          {
+            'items': [
+              if (!cleared) {'id': 'v1', 'title': 'Déjà vue', 'description': '', 'status': 'published', 'author': 'jean'},
+            ],
+          },
+        );
+      }
+      return (200, {...me, 'items': []});
+    });
+    await tester.pumpWidget(ProviderScope(overrides: [apiClientProvider.overrideWithValue(client(api, MemoryStore('r1')))], child: const TidousApp(showCookieBanner: false)));
+    await tester.pumpAndSettle();
+    ProviderScope.containerOf(tester.element(find.byType(TidousApp))).read(routerProvider).go('/historique');
+    await tester.pumpAndSettle();
+    expect(find.text('Déjà vue'), findsOneWidget);
+    await tester.tap(find.byTooltip('Tout effacer'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Effacer'));
+    await tester.pumpAndSettle();
+    expect(find.text('Aucune vidéo regardée.'), findsOneWidget);
   });
 
   testWidgets('profil : enregistre les changements', (tester) async {

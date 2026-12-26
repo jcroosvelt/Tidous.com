@@ -13,6 +13,8 @@ import '../../../core/widgets/ui.dart';
 import '../../auth/presentation/session_provider.dart';
 import '../../billing/data/billing.dart';
 import '../../home/presentation/home_page.dart';
+import '../../library/presentation/playlist_form.dart';
+import '../../library/presentation/playlist_page.dart';
 import '../../social/data/social.dart';
 import '../../social/presentation/comments_section.dart';
 import '../../social/presentation/follow_button.dart';
@@ -34,8 +36,11 @@ final saverProvider = Provider<Future<void> Function(String url, bool photo)>(
 );
 
 class WatchPage extends ConsumerWidget {
-  const WatchPage({super.key, required this.id});
+  const WatchPage({super.key, required this.id, this.playlist});
   final String id;
+
+  /// Liste de lecture en cours.
+  final String? playlist;
 
   /// Un abonné télécharge ; les autres sont envoyés vers les offres. C'est le serveur qui décide.
   Future<void> _download(BuildContext context, WidgetRef ref, bool photo) async {
@@ -191,6 +196,7 @@ class WatchPage extends ConsumerWidget {
                       ),
                     ),
                   ),
+                if (playlist != null && signedIn) PlaylistBar(playlist: playlist!, video: video.id),
                 const SizedBox(height: 14),
                 Text(video.title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 10),
@@ -239,6 +245,7 @@ class WatchPage extends ConsumerWidget {
                             () => _save(context, ref, !video.saved),
                             active: video.saved,
                           ),
+                        if (signedIn && !video.isStory) _iconAction(Icons.playlist_add, tr('Ajouter à une liste'), () => showPlaylistSheet(context, video.id)),
                         if (signedIn && !video.locked) _iconAction(Icons.download, tr('Télécharger'), () => _download(context, ref, video.isPhoto)),
                         _iconAction(Icons.flag_outlined, tr('Signaler'), () => showReportSheet(context, video.id)),
                       ],

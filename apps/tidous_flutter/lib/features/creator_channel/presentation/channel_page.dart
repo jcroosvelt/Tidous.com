@@ -83,6 +83,15 @@ class ChannelPage extends ConsumerWidget {
                     label: Text(tr('Modifier mon profil')),
                   ),
                   const SizedBox(height: 8),
+                  if (ref.watch(creatorProvider)) ...[
+                    FilledButton.tonalIcon(
+                      style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(46)),
+                      onPressed: () => context.push('/studio'),
+                      icon: const Icon(Icons.dashboard_outlined),
+                      label: Text(tr('Studio')),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
                   OutlinedButton.icon(
                     style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46)),
                     onPressed: () => context.push('/tarifs'),

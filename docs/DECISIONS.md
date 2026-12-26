@@ -54,6 +54,10 @@
 | D48 | Le créateur choisit son moyen de paiement : MonCash ou NatCash (nom, numéro), virement (nom, banque, compte), Western Union (nom sur la pièce, ville et pays, téléphone) ou autre (service, nom, identifiant). Jamais de numéro de carte : il est refusé. Le compte utilisé est recopié sur chaque paiement noté |
 | D49 | La liste de départ des mots surveillés couvre le français, le créole, l'anglais, l'espagnol et le portugais ; tous les mots s'appliquent à toute publication, quelle que soit la langue (migration 0014) |
 | D50 | Un lien partagé s'ouvre dans l'application Android si elle est installée (liens d'application sur `tidous.com`) ; actif seulement avec le domaine et la clé de signature |
+| D51 | Historique séparé des vues : l'effacer ne change pas les compteurs |
+| D52 | Tout compte connecté a des listes de lecture privées ; seul un créateur vérifié peut en rendre une publique, et son titre refuse les mots surveillés |
+| D53 | Un titre ou une légende modifiés repassent par les mots surveillés : la publication quitte le fil jusqu'à la décision de l'administration ; sa date de mise en ligne est conservée |
+| D54 | Une modification s'applique à tous les médias publiés ensemble |
 
 ## Ouvertes
 

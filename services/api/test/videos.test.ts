@@ -608,3 +608,53 @@ describe('paiement des créateurs', () => {
     expect((await items()).map((i: { period: string }) => i.period)).toContain('2025-07');
   });
 });
+
+describe('bibliothèque et Studio', () => {
+  it('garde l’historique, gère les listes et laisse le créateur modifier sans échapper aux mots surveillés', async () => {
+    const own = (await performer(author, '1990-01-01', true)).json();
+    if (own.id) await decide('performers', own.id, admin);
+    const id = (await submit(author, [], true)).json().id;
+    await processed();
+    const reader = await account('lectrice');
+    expect((await call('GET', `/v1/videos/${id}`, author)).json().status).toBe('published');
+    const history = async () => (await call('GET', '/v1/history', reader)).json().items.map((v: { id: string }) => v.id);
+    await call('GET', `/v1/videos/${id}`, author);
+    await call('GET', `/v1/videos/${id}`, reader);
+    expect(await history()).toContain(id);
+    expect((await call('DELETE', `/v1/history/${id}`, reader)).statusCode).toBe(204);
+    expect(await history()).not.toContain(id);
+
+    // Liste privée pour tous ; liste publique réservée aux créateurs.
+    expect((await call('POST', '/v1/playlists', reader, { title: 'Publique', public: true })).json().code).toBe('creator_required');
+    const list = (await call('POST', '/v1/playlists', reader, { title: 'À revoir', public: false })).json().id;
+    expect((await call('PUT', `/v1/playlists/${list}/videos/${id}`, reader, { present: true })).statusCode).toBe(204);
+    expect((await call('GET', `/v1/playlists?video=${id}`, reader)).json().items).toMatchObject([{ id: list, count: 1, contains: true }]);
+    expect((await call('GET', `/v1/playlists/${list}`, reader)).json().items).toHaveLength(1);
+    expect((await call('GET', `/v1/playlists/${list}`, author)).statusCode).toBe(404);
+    expect((await call('PUT', `/v1/playlists/${list}/videos/${id}`, author, { present: true })).statusCode).toBe(404);
+    expect((await call('DELETE', `/v1/playlists/${list}`, author)).statusCode).toBe(404);
+    expect((await call('POST', '/v1/playlists', author, { title: 'Mineur', public: true })).json().code).toBe('title_flagged');
+    const shared = (await call('POST', '/v1/playlists', author, { title: 'Le meilleur', public: true })).json().id;
+    await call('PUT', `/v1/playlists/${shared}/videos/${id}`, author, { present: true });
+    expect((await call('GET', '/v1/creators/auteur/playlists')).json().items).toMatchObject([{ id: shared, count: 1 }]);
+    expect((await call('GET', `/v1/playlists/${shared}`)).json()).toMatchObject({ mine: false, owner: 'auteur' });
+
+    // Studio : réservé au créateur ; lui seul modifie.
+    expect((await call('GET', '/v1/creator/studio', reader)).statusCode).toBe(403);
+    expect((await call('GET', '/v1/creator/studio', author)).json().publications).toBeGreaterThan(0);
+    const edit = (body: object, who = author) => call('PUT', `/v1/videos/${id}`, who, { title: 'Nouveau titre', description: '', visibility: 'public', access: 'free', ...body });
+    expect((await edit({}, reader)).statusCode).toBe(403);
+    expect((await edit({}, moderator)).statusCode).toBe(404);
+    const state = async () => (await call('GET', `/v1/videos/${id}`, author)).json();
+    const before = (await state()).publishedAt;
+    expect((await edit({})).statusCode).toBe(204);
+    expect(await state()).toMatchObject({ title: 'Nouveau titre', status: 'published' });
+    expect((await edit({ description: 'avec un enfant' })).statusCode).toBe(204);
+    expect((await state()).status).toBe('in_review');
+    expect((await call('GET', `/v1/playlists/${shared}`)).json().items).toHaveLength(0);
+    const report = (await call('GET', '/v1/moderation/queue', admin)).json().reports.find((r: { video: { id: string } }) => r.video.id === id);
+    await decide('reports', report.id, admin, false);
+    expect(await state()).toMatchObject({ status: 'published', publishedAt: before });
+    expect((await call('DELETE', '/v1/history', reader)).statusCode).toBe(204);
+  });
+});

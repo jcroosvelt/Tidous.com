@@ -21,6 +21,8 @@ class AppDrawer extends ConsumerWidget {
     ('Appels', Icons.call_outlined, null),
     ('Notifications', Icons.notifications_none, '/notifications'),
     ('Enregistrés', Icons.bookmark_border, '/enregistres'),
+    ('Historique', Icons.history, '/historique'),
+    ('Listes de lecture', Icons.playlist_play, '/listes'),
     ('Ma chaîne', Icons.video_camera_front_outlined, '/chaine'),
     ('Abonnements', Icons.subscriptions_outlined, '/abonnement'),
     ('Icône de l’app', Icons.apps, '/icone'),
@@ -61,6 +63,7 @@ class AppDrawer extends ConsumerWidget {
                 children: [
                   for (final (label, icon, path) in [
                     ..._items,
+                    if (ref.watch(creatorProvider)) ('Studio', Icons.dashboard_outlined, '/studio'),
                     if (ref.watch(creatorProvider)) (tr('Mes revenus'), Icons.account_balance_wallet_outlined, '/revenus'),
                     ref.watch(creatorProvider) ? (tr('Nouvelle story'), Icons.motion_photos_on_outlined, '/publier?story=1') : (tr('Devenir créateur'), Icons.badge_outlined, '/publier'),
                     if (profile?.isModerator ?? false) (profile!.isAdmin ? tr('Administration') : tr('Modération'), Icons.verified_user_outlined, '/moderation'),

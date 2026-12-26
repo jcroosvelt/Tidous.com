@@ -16,7 +16,7 @@ export const STORY_MS = 24 * 3600 * 1000;
  * Personne ne les relit : l'administration intervient sur signalement. Un signalement automatique les retient.
  */
 export async function publishReady(db: Db) {
-  await sql`UPDATE videos v SET status = 'published', published_at = now()
+  await sql`UPDATE videos v SET status = 'published', published_at = COALESCE(v.published_at, now())
     WHERE v.status = 'in_review' AND v.deleted_at IS NULL
       AND NOT EXISTS (SELECT 1 FROM video_performers vp JOIN performers p ON p.id = vp.performer_id WHERE vp.video_id = v.id AND p.status <> 'verified')
       AND NOT EXISTS (SELECT 1 FROM video_reports r WHERE r.video_id = v.id AND r.reason = 'keyword' AND r.status <> 'dismissed')
@@ -33,7 +33,7 @@ export class VideoQueries {
       .innerJoin('creator_accounts', 'creator_accounts.id', 'videos.creator_id')
       .innerJoin('user_profiles', 'user_profiles.user_id', 'creator_accounts.user_id')
       .select(['videos.id', 'videos.title', 'videos.description', 'videos.status', 'videos.visibility', 'videos.created_at', 'videos.published_at', 'videos.rejection_reason', 'videos.no_people',
-        'creator_accounts.user_id as ownerId', 'user_profiles.username as author', 'media_assets.duration_ms', 'media_assets.thumbnail_key', 'media_assets.playback_key', 'media_assets.preview_key', 'videos.is_story', 'videos.group_id', 'videos.comments_enabled', 'videos.kind', 'videos.access', 'videos.price_usd', 'videos.creator_id', 'creator_accounts.sub_price_usd'])
+        'creator_accounts.user_id as ownerId', 'user_profiles.username as author', 'media_assets.duration_ms', 'media_assets.thumbnail_key', 'media_assets.playback_key', 'media_assets.preview_key', 'videos.is_story', 'videos.group_id', 'videos.comments_enabled', 'videos.kind', 'videos.access', 'videos.price_usd', 'videos.price_htg as fixed_price_htg', 'videos.creator_id', 'creator_accounts.sub_price_usd'])
       .select([gourdes('videos.price_htg', 'videos.price_usd').as('price_htg'), gourdes('creator_accounts.sub_price_htg', 'creator_accounts.sub_price_usd').as('sub_price_htg')])
       .select([
         sql<string>`(SELECT count(*) FROM videos g WHERE g.group_id = videos.group_id AND g.status = 'published' AND g.deleted_at IS NULL)`.as('group_count'),
@@ -119,7 +119,7 @@ export class VideoQueries {
       id: row.id, groupCount: Math.max(1, Number(row.group_count)), isStory: row.is_story, commentsEnabled: row.comments_enabled, kind: row.kind, title: row.title, description: row.description, status: row.status, visibility: row.visibility,
       author: row.author, noPeople: row.no_people, rejectionReason: row.rejection_reason,
       likes: Number(row.likes), dislikes: Number(row.dislikes), views: Number(row.views), comments: Number(row.comments),
-      access: row.access, locked, priceHtg: money(row.price_htg), priceUsd: money(row.price_usd),
+      access: row.access, locked, priceHtg: money(row.price_htg), priceUsd: money(row.price_usd), fixedPriceHtg: money(row.fixed_price_htg),
       subscriptionHtg: money(row.sub_price_htg), subscriptionUsd: money(row.sub_price_usd),
       durationMs: row.duration_ms === null ? null : Number(row.duration_ms),
       createdAt: row.created_at, publishedAt: row.published_at,

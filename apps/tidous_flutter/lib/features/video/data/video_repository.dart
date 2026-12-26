@@ -91,6 +91,8 @@ class Video {
       myReaction = j['myReaction'] as int? ?? 0,
       priceHtg = j['priceHtg'] as int?,
       priceUsd = j['priceUsd'] as int?,
+      fixedPriceHtg = j['fixedPriceHtg'] as int?,
+      visibility = j['visibility'] as String? ?? 'public',
       subscriptionHtg = j['subscriptionHtg'] as int?,
       subscriptionUsd = j['subscriptionUsd'] as int?,
       rejectionReason = j['rejectionReason'] as String?,
@@ -102,7 +104,7 @@ class Video {
 
   static String? _absolute(Object? path) => path == null ? null : '$apiUrl$path';
 
-  final String id, title, description, status, author;
+  final String id, title, description, status, author, visibility;
   final String? rejectionReason, thumbnailUrl, playbackUrl, previewUrl;
   final Duration duration;
   final List<Performer> performers;
@@ -110,7 +112,7 @@ class Video {
   final String kind, access;
   final bool locked, isStory, seen, saved, mine;
   final int likes, dislikes, views, comments, myReaction;
-  final int? priceHtg, priceUsd, subscriptionHtg, subscriptionUsd;
+  final int? priceHtg, priceUsd, fixedPriceHtg, subscriptionHtg, subscriptionUsd;
   bool get isPhoto => kind == 'photo';
   String get accessLabel => switch (access) {
     'subscribers' => tr('Abonnés'),
