@@ -25,7 +25,7 @@ export class AuthGuard implements CanActivate {
     const mode = this.reflector.getAllAndOverride<string>('auth', targets);
     if (mode === 'public') return true;
     const request = context.switchToHttp().getRequest<AuthRequest>();
-    request.user = await this.authenticate(request.headers.authorization);
+    request.user = await authenticate(this.db, this.config.jwtSecret, request.headers.authorization);
     if (!request.user) {
       // Un jeton périmé répond 401 même sur une route ouverte, pour que l'application le renouvelle.
       if (mode === 'optional' && !request.headers.authorization) return true;
@@ -35,23 +35,24 @@ export class AuthGuard implements CanActivate {
     if (roles && !roles.some((r) => request.user!.roles.includes(r))) throw new Problem(403, 'forbidden', 'Accès refusé.');
     return true;
   }
+}
 
-  private async authenticate(header?: string): Promise<AuthUser | undefined> {
-    if (!header?.startsWith('Bearer ')) return;
-    let sub: string, sid: string;
-    try {
-      const { payload } = await jwtVerify(header.slice(7), new TextEncoder().encode(this.config.jwtSecret), { algorithms: ['HS256'] });
-      sub = payload.sub as string;
-      sid = payload.sid as string;
-    } catch {
-      return;
-    }
-    // La session et le compte sont revérifiés : une révocation prend effet tout de suite.
-    const session = await this.db.selectFrom('sessions').innerJoin('users', 'users.id', 'sessions.user_id').select('sessions.id')
-      .where('sessions.id', '=', sid).where('users.id', '=', sub).where('users.status', '=', 'active')
-      .where('sessions.revoked_at', 'is', null).where('sessions.expires_at', '>', new Date()).executeTakeFirst();
-    if (!session) return;
-    const roles = await this.db.selectFrom('user_roles').select('role_key').where('user_id', '=', sub).execute();
-    return { id: sub, sessionId: sid, roles: roles.map((r) => r.role_key) };
+/** La personne d'un jeton d'accès, si sa session et son compte sont toujours valides. */
+export async function authenticate(db: Db, jwtSecret: string, header?: string): Promise<AuthUser | undefined> {
+  if (!header?.startsWith('Bearer ')) return;
+  let sub: string, sid: string;
+  try {
+    const { payload } = await jwtVerify(header.slice(7), new TextEncoder().encode(jwtSecret), { algorithms: ['HS256'] });
+    sub = payload.sub as string;
+    sid = payload.sid as string;
+  } catch {
+    return;
   }
+  // La session et le compte sont revérifiés : une révocation prend effet tout de suite.
+  const session = await db.selectFrom('sessions').innerJoin('users', 'users.id', 'sessions.user_id').select('sessions.id')
+    .where('sessions.id', '=', sid).where('users.id', '=', sub).where('users.status', '=', 'active')
+    .where('sessions.revoked_at', 'is', null).where('sessions.expires_at', '>', new Date()).executeTakeFirst();
+  if (!session) return;
+  const roles = await db.selectFrom('user_roles').select('role_key').where('user_id', '=', sub).execute();
+  return { id: sub, sessionId: sid, roles: roles.map((r) => r.role_key) };
 }

@@ -14,6 +14,7 @@ import '../../billing/presentation/admin_offers.dart';
 import '../../social/presentation/comments_section.dart';
 import '../data/video_repository.dart';
 import 'report_sheet.dart';
+import 'account_moderation.dart';
 import 'video_tile.dart';
 import 'moderation_words.dart';
 
@@ -167,6 +168,8 @@ class ModerationPage extends ConsumerWidget {
                         ),
                       ),
                     ),
+                  MessageReports((queue['messageReports'] as List? ?? []).cast<Map<String, dynamic>>(), admin: admin),
+                  if (admin) const SuspendedAccounts(),
                   const SizedBox(height: 20),
                   if (admin) ...[
                     Text('${tr('Personnes à vérifier')} (${people.length})', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),

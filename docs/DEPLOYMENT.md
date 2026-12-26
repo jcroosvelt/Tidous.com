@@ -42,3 +42,8 @@ Secrets : variables d'environnement côté serveur, jamais dans Git. `.env.examp
 ```
 
 Sans cette vérification, Android ouvre le lien dans le navigateur.
+
+## Temps réel
+
+- L'hébergeur de l'API doit accepter les connexions WebSocket longues (un hébergement sans serveur ne convient pas).
+- `REALTIME_DATABASE_URL` : connexion directe à Neon (hôte sans `-pooler`), car `LISTEN` ne fonctionne pas à travers un répartiteur.

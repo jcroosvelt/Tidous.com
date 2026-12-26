@@ -7,11 +7,17 @@ import { Problem } from '../../common/problem.js';
 import { DB, type Db } from '../../database/db.js';
 import { Storage } from '../../integrations/storage/storage.js';
 import { normalizeWords } from './words.js';
+import { suspend } from '../admin/suspension.js';
 import { publishReady, VideoQueries } from '../videos/videos.service.js';
 
 export class DecisionDto {
   @IsBoolean() approve: boolean;
   @IsOptional() @IsString() @MaxLength(500) reason?: string;
+}
+
+export class MessageDecisionDto extends DecisionDto {
+  /** Suspendre aussi le compte : réservé aux administrateurs. */
+  @IsOptional() @IsBoolean() suspend?: boolean;
 }
 
 export class WordDto {
@@ -55,7 +61,10 @@ export class ModerationController {
       .select(['live_reports.id', 'live_reports.reason', 's.id as liveId', 's.title', 'user_profiles.username as author'])
       .where('live_reports.status', '=', 'open').where('s.status', '=', 'active')
       .orderBy(sql`reason IN ('minor','no_consent')`, 'desc').orderBy('live_reports.created_at').limit(100).execute();
-    return { performers: items, reports, commentReports, liveReports };
+    const messageReports = await this.db.selectFrom('message_reports as r').innerJoin('messages as m', 'm.id', 'r.message_id').innerJoin('user_profiles as p', 'p.user_id', 'm.sender_id')
+      .select(['r.id', 'r.reason', 'r.excerpt', 'p.username as author']).where('r.status', '=', 'open')
+      .orderBy(sql`reason = 'minor'`, 'desc').orderBy('r.created_at').limit(100).execute();
+    return { performers: items, reports, commentReports, liveReports, messageReports };
   }
 
   @Roles('admin') @Get('documents/:id')
@@ -125,6 +134,21 @@ export class ModerationController {
         await trx.updateTable('comment_reports').set(done).where('id', '=', id).execute();
       }
       await trx.insertInto('audit_logs').values({ actor_user_id: user.id, action: dto.approve ? 'comment_report.uphold' : 'comment_report.dismiss', target_type: 'comment', target_id: report.comment_id }).execute();
+    });
+  }
+
+  /** approve = le signalement est fondé. Le message reste chez les deux personnes : seul le compte peut être suspendu. */
+  @Post('message-reports/:id') @HttpCode(204)
+  async messageReport(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: MessageDecisionDto) {
+    if (dto.suspend && !user.roles.includes('admin')) throw new Problem(403, 'forbidden', 'Accès refusé.');
+    await this.db.transaction().execute(async (trx) => {
+      const report = await trx.selectFrom('message_reports').innerJoin('messages', 'messages.id', 'message_reports.message_id')
+        .select(['messages.sender_id', 'message_reports.message_id']).where('message_reports.id', '=', id).where('message_reports.status', '=', 'open').forUpdate().executeTakeFirst();
+      if (!report) throw gone();
+      if (report.sender_id === user.id) throw ownContent();
+      await trx.updateTable('message_reports').set({ status: dto.approve ? 'upheld' : 'dismissed', handled_by: user.id, handled_at: new Date() }).where('id', '=', id).execute();
+      await trx.insertInto('audit_logs').values({ actor_user_id: user.id, action: dto.approve ? 'message_report.uphold' : 'message_report.dismiss', target_type: 'message', target_id: report.message_id }).execute();
+      if (dto.approve && dto.suspend) await suspend(trx, user, report.sender_id, 'message signalé');
     });
   }
 

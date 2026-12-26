@@ -69,3 +69,7 @@ Sessions expirées : 30 jours. Événements bruts de paiement : durée légale c
 ## 0020 : commandes privées
 
 `custom_requests`, `videos.request_id` (toujours privé), `orders.request_id`, `creator_accounts.accepts_requests`.
+
+## 0021 : lot social
+
+`message_reports` ; déclencheurs `messages_announce` et `notifications_announce` (canal `tidous_events`, sans contenu). La suspension utilise `users.status`.

@@ -35,6 +35,9 @@ class ApiClient {
   final TokenStore tokens;
   final bool web;
   String? _access;
+
+  /// Pour la connexion temps réel, qui ne passe pas par les requêtes ordinaires.
+  String? get accessToken => _access;
   Future<bool>? _refreshing;
 
   Future<void> accept(Map<String, dynamic> body) async {

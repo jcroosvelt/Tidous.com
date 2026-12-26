@@ -13,5 +13,6 @@
 - Fait ensuite : monétisation (D61 à D67) : commandes, paiement de test, webhook signé, registre, remboursements, « Mes achats », finances. 68 tests API, 22 tests Flutter.
 - Demande du propriétaire : faire ensuite les lots restants l'un après l'autre.
 - Tout nouveau texte affiché ou message `Problem` de l'API doit être ajouté à `core/i18n/translations.dart`. Non traduits : les noms et données saisis par les personnes, les mots des stickers, les contenus DÉMO et les messages de validation automatique de l'API.
-- Prochaine action : lot Social (Phase 4 : temps réel de la messagerie, signalement d'un message, contrôles anti-abus), sauf avis contraire. Les migrations `0001` à `0017` sont appliquées à la base Neon « tidous » (2026-12-26) ; toute nouvelle migration doit y être appliquée aussi.
+- Fait ensuite : renouvellement automatique, durée des appels, commandes privées (D68, D69), puis lot Social : temps réel, signalement d'un message, suspension de comptes (D70). 80 tests API, 22 tests Flutter.
+- Prochaine action : lot Production (Phase 6). Les notifications poussées sur le téléphone restent BLOCKED (service de notification à configurer). Les migrations `0001` à `0021` sont appliquées à la base Neon « tidous » (2026-12-26) ; toute nouvelle migration doit y être appliquée aussi.
 - Le cahier des charges (PDF « Master Prompt V2 ») n'est pas versionné, le dépôt étant public : le rejoindre à une nouvelle session.

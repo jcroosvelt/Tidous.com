@@ -46,9 +46,11 @@ typedef Inbox = ({List<AppNotification> items, int unread, int unreadMessages});
 final inboxProvider = FutureProvider.autoDispose<Inbox>((ref) async {
   const empty = (items: <AppNotification>[], unread: 0, unreadMessages: 0);
   if (ref.watch(sessionProvider).value == null) return empty;
+  Timer? timer;
+  ref.onDispose(() => timer?.cancel());
   final data = (await ref.watch(apiClientProvider).dio.get<Map<String, dynamic>>('/v1/notifications')).data!;
   if (data['unread'] == null) return empty;
-  final timer = Timer(const Duration(seconds: 20), ref.invalidateSelf);
-  ref.onDispose(timer.cancel);
+  // Une relecture peut avoir remplacé celle-ci pendant l'attente : elle ne programme alors rien.
+  if (ref.mounted) timer = Timer(const Duration(seconds: 60), ref.invalidateSelf);
   return (items: [for (final item in data['items'] as List) AppNotification.fromJson(item as Map<String, dynamic>)], unread: data['unread'] as int, unreadMessages: data['unreadMessages'] as int);
 });

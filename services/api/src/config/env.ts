@@ -2,6 +2,8 @@ export interface Config {
   env: 'local' | 'test' | 'staging' | 'production';
   port: number;
   databaseUrl: string;
+  /** Connexion directe pour le temps réel : une connexion passant par un répartiteur ne peut pas écouter. */
+  realtimeDatabaseUrl: string;
   jwtSecret: string;
   webOrigins: string[];
   trustedProxyHops: number;
@@ -39,6 +41,7 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
     modules: { video: Boolean(livekit) && wanted.has('video'), live: Boolean(livekit) && wanted.has('live') },
     port: Number(source.PORT ?? 3000),
     databaseUrl: source.DATABASE_URL,
+    realtimeDatabaseUrl: source.REALTIME_DATABASE_URL || source.DATABASE_URL,
     jwtSecret: source.JWT_SECRET,
     webOrigins: (source.WEB_ORIGINS ?? '').split(',').map((o) => o.trim()).filter(Boolean),
     trustedProxyHops: hops,

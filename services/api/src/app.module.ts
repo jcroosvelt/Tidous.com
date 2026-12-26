@@ -27,6 +27,7 @@ import { Payments } from './integrations/payments/payments.js';
 import { PayoutsController } from './modules/billing/payouts.controller.js';
 import { SocialController } from './modules/social/social.controller.js';
 import { DevicesController, KeyBackupController, MessagingController } from './modules/messaging/messaging.controller.js';
+import { Realtime } from './modules/realtime/realtime.service.js';
 import { NotificationsController } from './modules/notifications/notifications.controller.js';
 import { LibraryController } from './modules/library/library.controller.js';
 import { MediaController } from './modules/media/media.controller.js';
@@ -61,6 +62,7 @@ export class AppModule implements OnApplicationShutdown {
         Payments,
         PaymentProcessor,
         Renewals,
+        Realtime,
       ],
     };
   }

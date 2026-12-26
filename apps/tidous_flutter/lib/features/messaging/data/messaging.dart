@@ -83,6 +83,8 @@ class MessagingRepository {
   Future<Uint8List> audio(String conversationId, MessageContent content) async =>
       Uint8List.fromList(await openAudio((await _get('/v1/conversations/$conversationId/audio/${content.audioId}'))['data'] as String, content.audioKey!));
 
+  Future<void> report(String conversationId, String messageId, String reason, String excerpt) => api.dio.post<void>('/v1/conversations/$conversationId/messages/$messageId/reports', data: {'reason': reason, 'excerpt': excerpt});
+
   Future<void> block(String userId, bool block) => block ? api.dio.put<void>('/v1/users/$userId/block') : api.dio.delete<void>('/v1/users/$userId/block');
 }
 

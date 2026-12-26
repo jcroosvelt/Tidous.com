@@ -1,6 +1,8 @@
 import { Body, Controller, Get, HttpCode, Inject, Param, ParseUUIDPipe, Post, Query, Req } from '@nestjs/common';
 import { Type } from 'class-transformer';
-import { IsDateString, IsIn, IsInt, IsOptional, Max, Min } from 'class-validator';
+import { IsDateString, IsIn, IsInt, IsOptional, IsString, Length, Max, Min } from 'class-validator';
+import { sql } from 'kysely';
+import { suspend } from './suspension.js';
 import type { FastifyRequest } from 'fastify';
 import { CurrentUser, Roles, type AuthUser } from '../../common/auth.guard.js';
 import { hashIp } from '../../common/crypto.js';
@@ -10,6 +12,9 @@ import { DB, type Db, type Role } from '../../database/db.js';
 
 export class GrantRoleDto {
   @IsIn(['creator', 'moderator', 'admin']) role: Role;
+}
+export class SuspendDto {
+  @IsString() @Length(3, 300) reason: string;
 }
 export class PageDto {
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100) limit: number = 50;
@@ -29,6 +34,30 @@ export class AdminController {
       await trx.insertInto('user_roles').values({ user_id: id, role_key: dto.role, granted_by: admin.id }).onConflict((c) => c.doNothing()).execute();
       await trx.insertInto('audit_logs').values({ actor_user_id: admin.id, action: 'role.grant', target_type: 'user', target_id: id, metadata_json: JSON.stringify({ role: dto.role }), ip_hash: hashIp(req.ip, this.config.jwtSecret) }).execute();
     });
+  }
+
+  @Get('suspended')
+  async suspended() {
+    return { items: await this.db.selectFrom('users').innerJoin('user_profiles', 'user_profiles.user_id', 'users.id').select('username').where('status', '=', 'suspended').orderBy('username').limit(200).execute() };
+  }
+
+  @Post('accounts/:username/suspend') @HttpCode(204)
+  async suspendAccount(@CurrentUser() admin: AuthUser, @Param('username') username: string, @Body() dto: SuspendDto) {
+    const id = await this.account(username);
+    await this.db.transaction().execute((trx) => suspend(trx, admin, id, dto.reason));
+  }
+
+  @Post('accounts/:username/restore') @HttpCode(204)
+  async restore(@CurrentUser() admin: AuthUser, @Param('username') username: string) {
+    const id = await this.account(username);
+    await this.db.updateTable('users').set({ status: 'active' }).where('id', '=', id).where('status', '=', 'suspended').execute();
+    await this.db.insertInto('audit_logs').values({ actor_user_id: admin.id, action: 'account.restore', target_type: 'user', target_id: id }).execute();
+  }
+
+  private async account(username: string) {
+    const row = await this.db.selectFrom('user_profiles').select('user_id').where(sql<string>`lower(username)`, '=', username.toLowerCase()).executeTakeFirst();
+    if (!row) throw new Problem(404, 'user_not_found', 'Utilisateur introuvable.');
+    return row.user_id;
   }
 
   @Get('audit-logs')

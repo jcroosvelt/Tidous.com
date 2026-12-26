@@ -42,7 +42,9 @@ export class VideoQueries {
         sql<string>`(SELECT count(*) FROM video_views w WHERE w.video_id = videos.id)`.as('views'),
         sql<string>`(SELECT count(*) FROM video_comments c WHERE c.video_id = videos.id AND c.deleted_at IS NULL)`.as('comments'),
       ])
-      .where('videos.deleted_at', 'is', null);
+      .where('videos.deleted_at', 'is', null)
+      // Un compte suspendu ne montre plus rien.
+      .where(sql<boolean>`EXISTS (SELECT 1 FROM users u WHERE u.id = creator_accounts.user_id AND u.status = 'active')`);
   }
 
   async blocked(a: string, b: string) {

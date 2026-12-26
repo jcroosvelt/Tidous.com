@@ -235,11 +235,10 @@ final feedProvider = FutureProvider.autoDispose((ref) {
 /// Tant qu'une vidéo est en traitement, la liste se recharge toute seule.
 final myVideosProvider = FutureProvider.autoDispose((ref) async {
   ref.watch(sessionProvider);
+  Timer? timer;
+  ref.onDispose(() => timer?.cancel());
   final videos = await ref.watch(videoRepositoryProvider).mine();
-  if (videos.any((v) => v.status == 'processing')) {
-    final timer = Timer(const Duration(seconds: 3), ref.invalidateSelf);
-    ref.onDispose(timer.cancel);
-  }
+  if (ref.mounted && videos.any((v) => v.status == 'processing')) timer = Timer(const Duration(seconds: 3), ref.invalidateSelf);
   return videos;
 });
 final savedProvider = FutureProvider.autoDispose((ref) {

@@ -36,6 +36,12 @@ export class BackupDto {
   @Length(40, 2000) @Matches(/^[A-Za-z0-9+/=]+$/) box: string;
 }
 
+export class MessageReportDto {
+  @IsIn(['minor', 'harassment', 'violence', 'spam', 'other']) reason: string;
+  /** Texte déchiffré par l'appareil, joint avec l'accord de la personne qui signale. */
+  @IsString() @MaxLength(2000) excerpt: string;
+}
+
 export class AudioDto {
   /** Son déjà chiffré par l'appareil. */
   @Length(40, 700_000) @Matches(/^[A-Za-z0-9+/=]+$/) data: string;
@@ -97,7 +103,7 @@ export class MessagingController {
   }
 
   /** Ouvre la conversation avec [username], ou retrouve celle qui existe. */
-  @Post()
+  @Throttle({ default: { limit: 10, ttl: 60_000 } }) @Post()
   async start(@CurrentUser() user: AuthUser, @Body() dto: StartDto) {
     const target = await this.db.selectFrom('user_profiles').innerJoin('users', 'users.id', 'user_profiles.user_id').select(['users.id', 'visibility'])
       .where(sql<string>`lower(username)`, '=', dto.username.toLowerCase()).where('users.status', '=', 'active').executeTakeFirst();
@@ -147,6 +153,14 @@ export class MessagingController {
     const body = JSON.stringify({ v: envelope.v, from: envelope.from, eph: envelope.eph, box: envelope.box, keys: envelope.keys });
     await this.db.insertInto('messages').values({ conversation_id: id, sender_id: user.id, body }).execute();
     await this.db.updateTable('conversations').set({ updated_at: new Date() }).where('id', '=', id).execute();
+  }
+
+  @Throttle({ default: { limit: 5, ttl: 60_000 } }) @Post(':id/messages/:messageId/reports') @HttpCode(204)
+  async report(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Param('messageId', ParseUUIDPipe) messageId: string, @Body() dto: MessageReportDto) {
+    await this.other(user, id);
+    const message = await this.db.selectFrom('messages').select('id').where('id', '=', messageId).where('conversation_id', '=', id).where('sender_id', '<>', user.id).executeTakeFirst();
+    if (!message) throw new Problem(404, 'not_found', 'Message introuvable.');
+    await this.db.insertInto('message_reports').values({ message_id: messageId, reporter_user_id: user.id, reason: dto.reason, excerpt: dto.excerpt.trim() }).onConflict((c) => c.doNothing()).execute();
   }
 
   @Throttle({ default: { limit: 20, ttl: 60_000 } }) @Post(':id/audio')

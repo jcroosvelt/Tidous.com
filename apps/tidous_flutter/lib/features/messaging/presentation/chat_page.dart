@@ -12,6 +12,7 @@ import '../../../app/theme/color_tokens.dart';
 import '../../../core/network/api_error.dart';
 import '../../../core/widgets/ui.dart';
 import '../../auth/presentation/session_provider.dart';
+import '../../social/presentation/comments_section.dart';
 import '../data/content.dart';
 import '../data/e2ee.dart';
 import '../data/messaging.dart';
@@ -34,8 +35,8 @@ class _ChatPageState extends ConsumerState<ChatPage> {
   @override
   void initState() {
     super.initState();
-    // Interrogation régulière en attendant la connexion temps réel (WebSocket).
-    _poll = Timer.periodic(const Duration(seconds: 3), (_) => ref.invalidate(threadProvider(widget.id)));
+    // Filet de sécurité : la connexion temps réel annonce les nouveaux messages.
+    _poll = Timer.periodic(const Duration(seconds: 20), (_) => ref.invalidate(threadProvider(widget.id)));
   }
 
   @override
@@ -68,6 +69,40 @@ class _ChatPageState extends ConsumerState<ChatPage> {
       }
     });
     return sent;
+  }
+
+  /// Signaler joint le texte déchiffré : la personne le sait avant d'envoyer.
+  Future<void> _report(Message m) async {
+    final content = m.content;
+    final excerpt = switch (content?.type) {
+      null => '',
+      'sticker' => '[sticker ${content!.sticker}]',
+      'audio' => '[message vocal]',
+      _ => content!.text,
+    };
+    final reason = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: TidousColors.surface,
+      builder: (context) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(tr('Signaler ce message. Son texte sera envoyé à l’équipe, qui pourra le lire.'), style: const TextStyle(color: TidousColors.muted)),
+            ),
+            for (final MapEntry(:key, :value) in commentReasons.entries) ListTile(title: Text(tr(value)), onTap: () => Navigator.pop(context, key)),
+          ],
+        ),
+      ),
+    );
+    if (reason == null || !mounted) return;
+    try {
+      await ref.read(messagingRepositoryProvider).report(widget.id, m.id, reason, excerpt.length > 2000 ? excerpt.substring(0, 2000) : excerpt);
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Signalement envoyé. Merci.'))));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorMessage(e))));
+    }
   }
 
   Widget _bubble(Message m) {
@@ -165,7 +200,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                               crossAxisAlignment: CrossAxisAlignment.end,
                               children: [
                                 if (!m.mine) ...[Avatar(thread.displayName, radius: 14), const SizedBox(width: 8)],
-                                Flexible(child: _bubble(m)),
+                                Flexible(child: m.mine ? _bubble(m) : GestureDetector(onLongPress: () => _report(m), onSecondaryTap: () => _report(m), child: _bubble(m))),
                                 const SizedBox(width: 6),
                                 Text('${m.at.hour}:${m.at.minute.toString().padLeft(2, '0')}', style: const TextStyle(fontSize: 10, color: TidousColors.muted)),
                                 if (m.mine) Icon(m.read ? Icons.done_all : Icons.done, size: 14, color: m.read ? const Color(0xFF2F9BFF) : TidousColors.muted),

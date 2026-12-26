@@ -22,14 +22,14 @@ Future<bool> run(BuildContext context, Future<void> Function() action) async {
 }
 
 /// Demande confirmation avant d'effacer.
-Future<bool> confirm(BuildContext context, String question) async =>
+Future<bool> confirm(BuildContext context, String question, {String? action}) async =>
     await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         content: Text(question),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('Annuler'))),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(tr('Effacer'))),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(action ?? tr('Effacer'))),
         ],
       ),
     ) ??
