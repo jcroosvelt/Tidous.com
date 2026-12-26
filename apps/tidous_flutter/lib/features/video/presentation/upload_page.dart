@@ -4,10 +4,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/color_tokens.dart';
 import '../../../core/network/api_error.dart';
+import '../../billing/data/billing.dart';
+import '../../billing/presentation/price_fields.dart';
 import '../data/video_repository.dart';
 import 'performer_sheet.dart';
 
-const _maxBytes = 500 * 1024 * 1024;
+const _maxVideo = 500 * 1024 * 1024;
+const _maxPhoto = 15 * 1024 * 1024;
 
 class UploadPage extends ConsumerStatefulWidget {
   const UploadPage({super.key});
@@ -20,6 +23,9 @@ class _UploadPageState extends ConsumerState<UploadPage> {
   final _title = TextEditingController();
   final _description = TextEditingController();
   final _people = <String>{};
+  final _htg = TextEditingController();
+  final _usd = TextEditingController();
+  String _kind = 'video', _access = 'free';
   PickedFile? _file;
   String? _category, _uploadId, _error;
   bool _private = false, _nobody = false, _attest = false, _busy = false, _appears = false;
@@ -28,17 +34,20 @@ class _UploadPageState extends ConsumerState<UploadPage> {
   @override
   void dispose() {
     _title.dispose();
+    _htg.dispose();
+    _usd.dispose();
     _description.dispose();
     super.dispose();
   }
 
   Future<void> _choose() async {
-    final picked = await ref.read(pickerProvider)(['mp4', 'mov', 'webm']);
+    final photo = _kind == 'photo';
+    final picked = await ref.read(pickerProvider)(photo ? ['jpg', 'jpeg', 'png'] : ['mp4', 'mov', 'webm']);
     if (picked == null || !mounted) return;
-    final error = picked.mime == null
-        ? 'Formats acceptés : MP4, MOV ou WebM.'
-        : picked.size > _maxBytes
-        ? 'La vidéo dépasse 500 Mo.'
+    final error = picked.mime == null || picked.mime!.startsWith('image/') != photo
+        ? (photo ? 'Formats acceptés : JPG ou PNG.' : 'Formats acceptés : MP4, MOV ou WebM.')
+        : picked.size > (photo ? _maxPhoto : _maxVideo)
+        ? (photo ? 'La photo dépasse 15 Mo.' : 'La vidéo dépasse 500 Mo.')
         : null;
     setState(() {
       _error = error;
@@ -54,13 +63,15 @@ class _UploadPageState extends ConsumerState<UploadPage> {
     final error = me == null
         ? 'Envoyez d’abord votre pièce d’identité (une seule fois).'
         : _file == null
-        ? 'Choisissez une vidéo.'
+        ? 'Choisissez un fichier.'
         : _title.text.trim().length < 3
         ? 'Le titre doit faire au moins 3 caractères.'
         : _category == null
         ? 'Choisissez une catégorie.'
         : !_nobody && _people.isEmpty && !_appears
         ? 'Indiquez les personnes filmées, ou cochez « Personne n’apparaît ».'
+        : _access == 'paid' && (parsePrice(_htg.text) == null || parsePrice(_usd.text) == null)
+        ? 'Indiquez le prix en gourdes et en dollars.'
         : !_attest
         ? 'Cochez l’engagement sur les droits et le consentement.'
         : null;
@@ -73,7 +84,7 @@ class _UploadPageState extends ConsumerState<UploadPage> {
     try {
       // Après un échec de publication, le fichier déjà envoyé est réutilisé.
       _uploadId ??= await repository.upload(
-        'video',
+        _kind,
         _file!,
         onProgress: (p) {
           if (mounted) setState(() => _progress = p);
@@ -86,10 +97,14 @@ class _UploadPageState extends ConsumerState<UploadPage> {
         categoryId: _category!,
         private: _private,
         performerIds: _nobody ? [] : [if (_appears) me!.id, ..._people],
+        kind: _kind,
+        access: _access,
+        priceHtg: parsePrice(_htg.text),
+        priceUsd: parsePrice(_usd.text),
       );
       ref.invalidate(myVideosProvider);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Vidéo envoyée. Elle sera visible après validation.')));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Envoyé. La publication sera visible après validation.')));
       context.go('/chaine');
     } catch (e) {
       if (mounted) {
@@ -126,7 +141,7 @@ class _UploadPageState extends ConsumerState<UploadPage> {
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(tooltip: 'Fermer', icon: const Icon(Icons.close), onPressed: _busy ? null : () => context.canPop() ? context.pop() : context.go('/')),
-        title: const Text('Publier une vidéo'),
+        title: const Text('Publier'),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
@@ -147,6 +162,21 @@ class _UploadPageState extends ConsumerState<UploadPage> {
             ),
           ),
           const SizedBox(height: 12),
+          SegmentedButton<String>(
+            segments: const [
+              ButtonSegment(value: 'video', label: Text('Vidéo'), icon: Icon(Icons.movie_outlined)),
+              ButtonSegment(value: 'photo', label: Text('Photo'), icon: Icon(Icons.photo_outlined)),
+            ],
+            selected: {_kind},
+            onSelectionChanged: _busy
+                ? null
+                : (v) => setState(() {
+                    _kind = v.first;
+                    _file = null;
+                    _uploadId = null;
+                  }),
+          ),
+          const SizedBox(height: 12),
           InkWell(
             onTap: _busy ? null : _choose,
             borderRadius: BorderRadius.circular(20),
@@ -160,19 +190,29 @@ class _UploadPageState extends ConsumerState<UploadPage> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(_file == null ? Icons.cloud_upload_outlined : Icons.movie_outlined, size: 44, color: TidousColors.pink),
+                  Icon(
+                    _file == null
+                        ? Icons.cloud_upload_outlined
+                        : _kind == 'photo'
+                        ? Icons.photo_outlined
+                        : Icons.movie_outlined,
+                    size: 44,
+                    color: TidousColors.pink,
+                  ),
                   const SizedBox(height: 8),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: Text(
-                      _file?.name ?? 'Choisir une vidéo',
+                      _file?.name ?? (_kind == 'photo' ? 'Choisir une photo' : 'Choisir une vidéo'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
                   ),
                   Text(
-                    _file == null ? 'MP4, MOV ou WebM, 500 Mo maximum' : '${(_file!.size / 1024 / 1024).toStringAsFixed(1)} Mo — toucher pour changer',
+                    _file == null
+                        ? (_kind == 'photo' ? 'JPG ou PNG, 15 Mo maximum' : 'MP4, MOV ou WebM, 500 Mo maximum')
+                        : '${(_file!.size / 1024 / 1024).toStringAsFixed(1)} Mo — toucher pour changer',
                     style: const TextStyle(color: TidousColors.muted, fontSize: 12),
                   ),
                 ],
@@ -199,16 +239,30 @@ class _UploadPageState extends ConsumerState<UploadPage> {
           ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text('Vidéo privée'),
+            title: const Text('Publication privée'),
             subtitle: const Text('Visible par vous seul.'),
             value: _private,
             onChanged: (v) => setState(() => _private = v),
           ),
+          _section('Qui peut voir ?'),
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final (value, label) in [('free', 'Gratuit'), ('subscribers', 'Mes abonnés'), ('paid', 'Payant à l’unité')])
+                ChoiceChip(label: Text(label), selected: _access == value, onSelected: (_) => setState(() => _access = value)),
+            ],
+          ),
+          if (_access == 'paid')
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: PriceFields(htg: _htg, usd: _usd),
+            ),
+          if (_access == 'subscribers') TextButton.icon(onPressed: () => context.push('/tarifs'), icon: const Icon(Icons.sell_outlined), label: const Text('Fixer le prix de mon abonnement')),
           _section('Personnes filmées'),
           CheckboxListTile(
             contentPadding: EdgeInsets.zero,
             controlAffinity: ListTileControlAffinity.leading,
-            title: const Text('Personne n’apparaît dans cette vidéo'),
+            title: const Text('Personne n’apparaît'),
             value: _nobody,
             onChanged: (v) => setState(() => _nobody = v ?? false),
           ),
@@ -216,7 +270,7 @@ class _UploadPageState extends ConsumerState<UploadPage> {
             CheckboxListTile(
               contentPadding: EdgeInsets.zero,
               controlAffinity: ListTileControlAffinity.leading,
-              title: const Text('J’apparais dans la vidéo'),
+              title: const Text('J’apparais'),
               value: _appears,
               onChanged: (v) => setState(() => _appears = v ?? false),
             ),
@@ -241,7 +295,7 @@ class _UploadPageState extends ConsumerState<UploadPage> {
             controlAffinity: ListTileControlAffinity.leading,
             value: _attest,
             onChanged: (v) => setState(() => _attest = v ?? false),
-            title: const Text('Je détiens les droits de cette vidéo et toute personne visible est majeure et consentante.'),
+            title: const Text('Je détiens les droits et toute personne visible est majeure et consentante.'),
           ),
           if (_error != null)
             Padding(

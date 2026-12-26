@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/theme/color_tokens.dart';
 import '../../../core/network/api_error.dart';
 import '../../auth/presentation/session_provider.dart';
+import '../../billing/presentation/admin_offers.dart';
 import '../data/video_repository.dart';
 import 'report_sheet.dart';
 import 'video_tile.dart';
@@ -70,6 +71,7 @@ class ModerationPage extends ConsumerWidget {
               return ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
+                  if (admin) const AdminOffers(),
                   Text('Signalements (${reports.length})', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
                   for (final r in reports)
                     Card(

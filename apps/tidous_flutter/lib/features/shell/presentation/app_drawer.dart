@@ -18,7 +18,7 @@ class AppDrawer extends ConsumerWidget {
     ('Appels', Icons.call_outlined, null),
     ('Stories', Icons.motion_photos_on_outlined, null),
     ('Ma chaîne', Icons.video_camera_front_outlined, '/chaine'),
-    ('Abonnements', Icons.subscriptions_outlined, null),
+    ('Abonnements', Icons.subscriptions_outlined, '/abonnement'),
     ('Paramètres', Icons.settings_outlined, '/parametres'),
     ('Aide & Support', Icons.help_outline, null),
   ];

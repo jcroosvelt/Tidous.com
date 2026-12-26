@@ -32,6 +32,8 @@ Statuts : NOT_STARTED, IN_PROGRESS, BLOCKED, TESTING, DONE.
 | 1 | Écrans de la maquette (accueil, menu, lecteur, Shorts, direct, discussion, explorer) | IN_PROGRESS | contenu fictif marqué « DÉMO » : brancher les API des phases 2 à 5 |
 | 2 | Envoi de vidéos, traitement, lecture, fil des nouveautés (stockage local) | TESTING | Bunny Stream/Storage (BLOCKED : compte requis) ; reprise d'envoi interrompu |
 | 2 | Personnes filmées : dépôt des pièces, vérification par un administrateur, retrait du consentement | TESTING | écran pour retirer un consentement (l'API existe) ; aperçu PDF |
+| 2 | Photos, logo incrusté, signalements, aperçu sans compte | TESTING | Bunny ; mêmes règles pour les directs |
+| 3 | Prix des créateurs, accès gratuit/abonnés/payant, offres mensuelle et annuelle, téléchargement | IN_PROGRESS | paiement MonCash, NatCash et carte (BLOCKED : comptes marchands) ; les droits ne sont accordés que par un administrateur |
 | 2 | Shorts, commentaires, réactions, recherche, chaînes publiques | NOT_STARTED | |
 | 1 | Vérification e-mail, mot de passe oublié | BLOCKED | domaine et fournisseur e-mail ; écrans Flutter |
 | 1 | Âge et consentement des personnes filmées | IN_PROGRESS | tables et contraintes faites ; envoi des pièces (Bunny), contrôle et blocage de publication en Phase 2 |

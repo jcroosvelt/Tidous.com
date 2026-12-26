@@ -7,6 +7,8 @@ import '../../features/auth/presentation/forgot_password_page.dart';
 import '../../features/auth/presentation/login_page.dart';
 import '../../features/auth/presentation/register_page.dart';
 import '../../features/auth/presentation/session_provider.dart';
+import '../../features/billing/presentation/creator_prices_page.dart';
+import '../../features/billing/presentation/plans_page.dart';
 import '../../features/creator_channel/presentation/channel_page.dart';
 import '../../features/demo/presentation/demo_data.dart';
 import '../../features/discovery/presentation/explore_page.dart';
@@ -69,6 +71,8 @@ final routerProvider = Provider<GoRouter>((ref) {
           );
         },
       ),
+      GoRoute(path: '/abonnement', builder: (_, _) => const PlansPage()),
+      GoRoute(path: '/tarifs', builder: (_, _) => const CreatorPricesPage()),
       GoRoute(path: '/publier', builder: (_, _) => const UploadPage()),
       GoRoute(path: '/moderation', builder: (_, _) => const ModerationPage()),
       GoRoute(path: '/shorts', builder: (_, _) => const ShortsPage()),

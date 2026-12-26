@@ -36,19 +36,20 @@ export class ModerationController {
     }
     const rows = await this.videos.base().where('videos.status', '=', 'in_review').orderBy('videos.created_at').limit(50).execute();
     const videos = [];
+    const open = await this.videos.unlocked(user, rows);
     for (const row of rows) {
       const people = await this.db.selectFrom('video_performers').innerJoin('performers', 'performers.id', 'video_performers.performer_id')
         .select(['legal_name as legalName', 'status']).where('video_id', '=', row.id).execute();
       if (!admin) for (const person of people) person.legalName = 'Personne déclarée';
-      videos.push({ ...this.videos.view(row), performers: people });
+      videos.push({ ...this.videos.view(row, open), performers: people });
     }
-    const open = await this.db.selectFrom('video_reports').select(['id', 'video_id', 'reason', 'details']).where('status', '=', 'open')
+    const pending = await this.db.selectFrom('video_reports').select(['id', 'video_id', 'reason', 'details']).where('status', '=', 'open')
       // Les signalements les plus graves passent en premier.
       .orderBy(sql`reason IN ('minor','no_consent') DESC`).orderBy('created_at').limit(100).execute();
     const reports = [];
-    for (const r of open) {
+    for (const r of pending) {
       const row = await this.videos.base().where('videos.id', '=', r.video_id).executeTakeFirst();
-      if (row) reports.push({ id: r.id, reason: r.reason, details: r.details, video: this.videos.view(row) });
+      if (row) reports.push({ id: r.id, reason: r.reason, details: r.details, video: this.videos.view(row, await this.videos.unlocked(user, [row])) });
     }
     return { performers: items, videos, reports };
   }

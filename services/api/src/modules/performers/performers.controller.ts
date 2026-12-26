@@ -13,7 +13,7 @@ export class CreatePerformerDto {
   @IsOptional() @IsBoolean() self?: boolean;
 }
 
-export async function claimUpload(trx: Db, userId: string, uploadId: string, kind: 'video' | 'identity') {
+export async function claimUpload(trx: Db, userId: string, uploadId: string, kind: 'video' | 'photo' | 'identity') {
   const row = await trx.updateTable('uploads').set({ status: 'used' }).where('id', '=', uploadId).where('owner_user_id', '=', userId)
     .where('kind', '=', kind).where('status', '=', 'received').returning('storage_key').executeTakeFirst();
   if (!row) throw new Problem(400, 'upload_missing', 'Un fichier demandé est absent ou déjà utilisé.');

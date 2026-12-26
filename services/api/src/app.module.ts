@@ -14,6 +14,7 @@ import { GeoService } from './modules/context/geo.service.js';
 import { HealthController } from './modules/health/health.controller.js';
 import { ProfilesController } from './modules/profiles/profiles.controller.js';
 import { Storage } from './integrations/storage/storage.js';
+import { BillingController } from './modules/billing/billing.controller.js';
 import { MediaController } from './modules/media/media.controller.js';
 import { ModerationController } from './modules/moderation/moderation.controller.js';
 import { PerformersController } from './modules/performers/performers.controller.js';
@@ -30,7 +31,7 @@ export class AppModule implements OnApplicationShutdown {
       module: AppModule,
       // Compteurs en mémoire : suffisant avec une seule instance, à déplacer dans Redis ensuite.
       imports: [ThrottlerModule.forRoot([{ limit: 120, ttl: 60_000 }])],
-      controllers: [AuthController, ProfilesController, ConsentsController, ContextController, AdminController, HealthController, MediaController, PerformersController, VideosController, ModerationController],
+      controllers: [AuthController, ProfilesController, ConsentsController, ContextController, AdminController, HealthController, MediaController, PerformersController, VideosController, ModerationController, BillingController],
       providers: [
         { provide: CONFIG, useValue: config },
         { provide: DB, useFactory: () => createDb(config.databaseUrl) },

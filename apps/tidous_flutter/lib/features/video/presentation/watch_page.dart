@@ -1,12 +1,16 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../../app/theme/color_tokens.dart';
 import '../../../core/network/api_error.dart';
 import '../../../core/widgets/ui.dart';
 import '../../auth/presentation/session_provider.dart';
+import '../../billing/data/billing.dart';
+import '../../home/presentation/home_page.dart';
 import '../data/video_repository.dart';
 import 'report_sheet.dart';
 
@@ -15,9 +19,26 @@ class WatchPage extends ConsumerWidget {
   const WatchPage({super.key, required this.id});
   final String id;
 
+  Future<void> _download(BuildContext context, WidgetRef ref) async {
+    try {
+      final url = await ref.read(videoRepositoryProvider).downloadUrl(id);
+      await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+    } catch (e) {
+      if (!context.mounted) return;
+      final needsPlan = e is DioException && (e.response?.data as Map?)?['code'] == 'subscription_required';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(errorMessage(e)),
+          action: needsPlan ? SnackBarAction(label: 'Voir les offres', onPressed: () => context.push('/abonnement')) : null,
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final signedIn = ref.watch(sessionProvider).value != null;
+    final currency = ref.watch(currencyProvider).value ?? 'USD';
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(tooltip: 'Retour', icon: const Icon(Icons.arrow_back), onPressed: () => context.canPop() ? context.pop() : context.go('/')),
@@ -31,12 +52,32 @@ class WatchPage extends ConsumerWidget {
             data: (video) => ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                if (video.playbackUrl ?? (signedIn ? null : video.previewUrl) case final url?)
+                if (video.isPhoto)
+                  _Photo(video.playbackUrl ?? video.previewUrl)
+                else if (video.playbackUrl ?? (signedIn && !video.locked ? null : video.previewUrl) case final url?)
                   _Player(url, key: ValueKey(url))
                 else
                   const AspectRatio(
                     aspectRatio: 16 / 9,
                     child: DemoArt(4, icon: Icons.hourglass_empty, radius: 16),
+                  ),
+                if (signedIn && video.locked)
+                  Card(
+                    color: TidousColors.surface,
+                    child: ListTile(
+                      leading: const Icon(Icons.lock_outline, color: TidousColors.pink),
+                      title: Text(
+                        video.access == 'paid'
+                            ? 'Prix : ${money(video.priceHtg, video.priceUsd, currency)}'
+                            : 'Réservé aux abonnés : ${money(video.subscriptionHtg, video.subscriptionUsd, currency)} / mois',
+                      ),
+                      subtitle: const Text('Le paiement n’est pas encore activé.'),
+                    ),
+                  ),
+                if (signedIn && !video.locked && video.status == 'published')
+                  Padding(
+                    padding: const EdgeInsets.only(top: 10),
+                    child: OutlinedButton.icon(icon: const Icon(Icons.download), label: const Text('Télécharger'), onPressed: () => _download(context, ref)),
                   ),
                 if (!signedIn)
                   Card(
@@ -71,6 +112,22 @@ class WatchPage extends ConsumerWidget {
           ),
     );
   }
+}
+
+class _Photo extends StatelessWidget {
+  const _Photo(this.url);
+  final String? url;
+
+  @override
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: const BoxConstraints(maxHeight: 480),
+    child: url == null
+        ? const AspectRatio(aspectRatio: 1, child: DemoArt(4, icon: Icons.hourglass_empty, radius: 16))
+        : ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: Image.network(url!, fit: BoxFit.contain, errorBuilder: (_, _, _) => const Icon(Icons.broken_image_outlined, size: 64)),
+          ),
+  );
 }
 
 class _Player extends StatefulWidget {

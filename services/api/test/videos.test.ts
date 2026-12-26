@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
@@ -168,5 +168,56 @@ describe('publication et consentement', () => {
     const { id } = (await call('POST', '/v1/videos', author, { uploadId: up.id, title: 'Cassée', description: '', categoryId: category, visibility: 'public', performerIds: [], noPeople: true, attestRights: true })).json();
     await processed();
     expect((await call('GET', `/v1/videos/${id}`, author)).json().status).toBe('failed');
+  });
+});
+
+describe('accès, abonnements et logo', () => {
+  const pixels = (file: string, crop: string) => Math.max(...execFileSync('ffmpeg', ['-v', 'error', '-i', file, '-vf', `crop=${crop}`, '-f', 'rawvideo', '-pix_fmt', 'gray', '-']));
+  const publish = async (extra: object) => {
+    execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=black:size=800x600', '-frames:v', '1', join(dir, 'noir.png')]);
+    const up = await upload(author, 'photo', 'image/png', readFileSync(join(dir, 'noir.png')));
+    const res = await call('POST', '/v1/videos', author, { uploadId: up.id, kind: 'photo', title: 'Photo', description: '', categoryId: category, visibility: 'public', performerIds: [], noPeople: true, attestRights: true, ...extra });
+    await processed();
+    if (res.statusCode === 201) await decide('videos', res.json().id, moderator);
+    return res;
+  };
+  const fetched = async (url: string) => {
+    const file = join(dir, 'recu.jpg');
+    writeFileSync(file, (await app.inject({ method: 'GET', url })).rawPayload);
+    return file;
+  };
+
+  it('incruste le logo en haut à droite de chaque photo publiée', async () => {
+    const { id } = (await publish({})).json();
+    const photo = await fetched((await call('GET', `/v1/videos/${id}`, viewer)).json().playbackUrl);
+    expect(pixels(photo, '200:80:600:0')).toBeGreaterThan(150);
+    expect(pixels(photo, '200:80:0:520')).toBeLessThan(20);
+  });
+
+  it('verrouille un contenu payant et réserve le téléchargement aux abonnés', async () => {
+    expect((await publish({ access: 'subscribers' })).json().code).toBe('subscription_price_required');
+    expect((await publish({ access: 'paid' })).statusCode).toBe(400);
+    const paid = (await publish({ access: 'paid', priceHtg: 25000, priceUsd: 200 })).json().id;
+    const locked = (await call('GET', `/v1/videos/${paid}`, viewer)).json();
+    expect(locked).toMatchObject({ locked: true, priceHtg: 25000, priceUsd: 200 });
+    expect(locked.playbackUrl).toBeUndefined();
+    expect((await call('GET', `/v1/videos/${paid}/download`, viewer)).json().code).toBe('locked');
+
+    const free = (await publish({})).json().id;
+    expect((await call('GET', `/v1/videos/${free}/download`, viewer)).json().code).toBe('subscription_required');
+    expect((await call('POST', '/v1/admin/subscriptions', viewer, { username: 'spectateur', plan: 'monthly' })).statusCode).toBe(403);
+    expect((await call('POST', '/v1/admin/subscriptions', admin, { username: 'spectateur', plan: 'annual' })).statusCode).toBe(204);
+    const { url } = (await call('GET', `/v1/videos/${free}/download`, viewer)).json();
+    expect((await app.inject({ method: 'GET', url })).headers['content-disposition']).toContain('attachment');
+    expect((await call('GET', `/v1/videos/${paid}/download`, viewer)).json().code).toBe('locked');
+
+    expect((await call('PUT', '/v1/creator/prices', author, { priceHtg: 50000, priceUsd: 400 })).statusCode).toBe(204);
+    const members = (await publish({ access: 'subscribers' })).json().id;
+    expect((await call('GET', `/v1/videos/${members}`, viewer)).json().locked).toBe(true);
+    await sql.query("INSERT INTO entitlements (user_id, kind, creator_id, ends_at, source) SELECT u.id, 'creator', v.creator_id, now() + interval '1 day', 'admin' FROM users u, videos v WHERE u.email='spectateur@example.test' AND v.id=$1", [members]);
+    expect((await call('GET', `/v1/videos/${members}`, viewer)).json().locked).toBe(false);
+
+    expect((await call('PUT', '/v1/admin/plans/monthly', admin, { priceHtg: 30000, priceUsd: 250 })).statusCode).toBe(204);
+    expect((await call('GET', '/v1/plans', viewer)).json()).toMatchObject({ paymentsAvailable: false, items: [{ code: 'monthly', priceUsd: 250 }, { code: 'annual', priceUsd: null }] });
   });
 });

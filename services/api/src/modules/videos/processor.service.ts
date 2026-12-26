@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process';
 import { mkdir } from 'node:fs/promises';
 import { dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { Inject, Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { CONFIG, type Config } from '../../config/env.js';
@@ -8,8 +9,24 @@ import { DB, type Db } from '../../database/db.js';
 import { Storage } from '../../integrations/storage/storage.js';
 
 const run = promisify(execFile);
+const LOGO = fileURLToPath(new URL('../../../assets/watermark.png', import.meta.url));
+const even = (n: number) => Math.max(2, Math.round(n / 2) * 2);
+
+/** Réduit à `max` sur le grand côté et incruste le logo Tidous en haut à droite. */
+function branded(width: number, height: number, max: number) {
+  const ratio = Math.min(1, max / Math.max(width, height));
+  const w = even(width * ratio), h = even(height * ratio);
+  const logo = even(Math.min(w * 0.28, Math.max(w, h) * 0.2));
+  const margin = even(w * 0.025);
+  return `[0:v]scale=${w}:${h}[v];[1:v]scale=${logo}:-1,format=rgba,colorchannelmixer=aa=0.85[l];[v][l]overlay=W-w-${margin}:${margin}`;
+}
 // Seuls des fichiers locaux peuvent être lus : un fichier piégé ne doit pas déclencher d'accès réseau.
 const SAFE = ['-protocol_whitelist', 'file'];
+
+interface Probe {
+  streams: { codec_type: string; width?: number; height?: number; side_data_list?: { rotation?: number }[] }[];
+  format: { duration?: string };
+}
 
 /** Transcodage local avec ffmpeg, une vidéo à la fois. Bunny Stream le remplacera en production. */
 @Injectable()
@@ -36,27 +53,39 @@ export class Processor implements OnModuleInit {
 
   private async process(videoId: string) {
     const video = await this.db.selectFrom('videos').innerJoin('media_assets', 'media_assets.id', 'videos.media_asset_id')
-      .innerJoin('uploads', 'uploads.id', 'media_assets.upload_id').select(['media_assets.id as asset', 'uploads.storage_key'])
+      .innerJoin('uploads', 'uploads.id', 'media_assets.upload_id').select(['media_assets.id as asset', 'uploads.storage_key', 'videos.kind'])
       .where('videos.id', '=', videoId).where('videos.status', '=', 'processing').executeTakeFirst();
     if (!video) return;
     try {
       const source = this.storage.path(video.storage_key);
-      const probe = JSON.parse((await run('ffprobe', ['-v', 'error', ...SAFE, '-print_format', 'json', '-show_streams', '-show_format', source])).stdout) as { streams: { codec_type: string; width?: number; height?: number }[]; format: { duration?: string } };
+      const probe = JSON.parse((await run('ffprobe', ['-v', 'error', ...SAFE, '-print_format', 'json', '-show_streams', '-show_format', source])).stdout) as Probe;
       const stream = probe.streams.find((s) => s.codec_type === 'video');
-      const seconds = Number(probe.format.duration);
-      if (!stream || !Number.isFinite(seconds) || seconds <= 0) throw new Error('aucune piste vidéo');
-      const playback = `media/${videoId}/video.mp4`;
-      const thumbnail = `media/${videoId}/vignette.jpg`;
-      await mkdir(dirname(this.storage.path(playback)), { recursive: true });
-      await run('ffmpeg', ['-v', 'error', '-y', ...SAFE, '-i', source, '-map', '0:v:0', '-map', '0:a:0?',
-        '-vf', "scale='if(gt(iw,ih),min(1280,iw),-2)':'if(gt(iw,ih),-2,min(1280,ih))',scale=trunc(iw/2)*2:trunc(ih/2)*2",
-        '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '24', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '128k', '-map_metadata', '-1', '-movflags', '+faststart', this.storage.path(playback)],
-        { timeout: 3_600_000 });
-      // Aperçu pour les visiteurs : 10 s au plus, et jamais plus du tiers de la vidéo.
-      const preview = `media/${videoId}/apercu.mp4`;
-      await run('ffmpeg', ['-v', 'error', '-y', ...SAFE, '-i', this.storage.path(playback), '-t', String(Math.min(10, seconds / 3)), '-vf', 'scale=trunc(iw/4)*2:trunc(ih/4)*2', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '28', '-c:a', 'aac', '-movflags', '+faststart', this.storage.path(preview)]);
-      await run('ffmpeg', ['-v', 'error', '-y', ...SAFE, '-ss', String(Math.min(1, seconds / 2)), '-i', this.storage.path(playback), '-frames:v', '1', '-vf', 'scale=640:-2', this.storage.path(thumbnail)]);
-      await this.db.updateTable('media_assets').set({ playback_key: playback, preview_key: preview, thumbnail_key: thumbnail, duration_ms: Math.round(seconds * 1000), width: stream.width ?? null, height: stream.height ?? null, processing_status: 'ready' }).where('id', '=', video.asset).execute();
+      if (!stream?.width || !stream.height) throw new Error('aucune image');
+      // ffmpeg redresse les vidéos tournées au téléphone : on calcule avec les dimensions redressées.
+      const turned = Math.abs(stream.side_data_list?.find((d) => d.rotation)?.rotation ?? 0) % 180 === 90;
+      const [width, height] = turned ? [stream.height, stream.width] : [stream.width, stream.height];
+      const file = (name: string) => `media/${videoId}/${name}`;
+      const out = (name: string) => this.storage.path(file(name));
+      await mkdir(dirname(out('x')), { recursive: true });
+      const ffmpeg = (args: string[]) => run('ffmpeg', ['-v', 'error', '-y', ...SAFE, ...args], { timeout: 3_600_000 });
+      let media: { playback_key: string; preview_key: string; duration_ms: number | null };
+      if (video.kind === 'photo') {
+        await ffmpeg(['-i', source, '-i', LOGO, '-filter_complex', branded(width, height, 1600), '-frames:v', '1', '-map_metadata', '-1', out('photo.jpg')]);
+        await ffmpeg(['-i', out('photo.jpg'), '-frames:v', '1', '-vf', 'scale=640:-2', out('vignette.jpg')]);
+        // Version floutée pour les contenus verrouillés.
+        await ffmpeg(['-i', out('vignette.jpg'), '-frames:v', '1', '-vf', 'scale=320:-2,boxblur=14:2', out('apercu.jpg')]);
+        media = { playback_key: file('photo.jpg'), preview_key: file('apercu.jpg'), duration_ms: null };
+      } else {
+        const seconds = Number(probe.format.duration);
+        if (!Number.isFinite(seconds) || seconds <= 0) throw new Error('durée inconnue');
+        await ffmpeg(['-i', source, '-i', LOGO, '-filter_complex', branded(width, height, 1280), '-map', '0:a:0?',
+          '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '24', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '128k', '-map_metadata', '-1', '-movflags', '+faststart', out('video.mp4')]);
+        // Aperçu : 10 s au plus, et jamais plus du tiers de la vidéo. Il hérite du logo.
+        await ffmpeg(['-i', out('video.mp4'), '-t', String(Math.min(10, seconds / 3)), '-vf', 'scale=trunc(iw/4)*2:trunc(ih/4)*2', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '28', '-c:a', 'aac', '-movflags', '+faststart', out('apercu.mp4')]);
+        await ffmpeg(['-ss', String(Math.min(1, seconds / 2)), '-i', out('video.mp4'), '-frames:v', '1', '-vf', 'scale=640:-2', out('vignette.jpg')]);
+        media = { playback_key: file('video.mp4'), preview_key: file('apercu.mp4'), duration_ms: Math.round(seconds * 1000) };
+      }
+      await this.db.updateTable('media_assets').set({ ...media, thumbnail_key: file('vignette.jpg'), width, height, processing_status: 'ready' }).where('id', '=', video.asset).execute();
       await this.db.updateTable('videos').set({ status: 'in_review' }).where('id', '=', videoId).where('status', '=', 'processing').execute();
     } catch (error) {
       await this.db.updateTable('media_assets').set({ processing_status: 'failed' }).where('id', '=', video.asset).execute();

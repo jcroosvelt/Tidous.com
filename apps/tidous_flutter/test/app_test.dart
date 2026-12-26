@@ -11,6 +11,7 @@ import 'package:tidous_flutter/core/auth/token_store.dart';
 import 'package:tidous_flutter/core/network/api_client.dart';
 import 'package:tidous_flutter/features/auth/domain/profile.dart';
 import 'package:tidous_flutter/features/auth/presentation/register_page.dart';
+import 'package:tidous_flutter/features/billing/data/billing.dart';
 import 'package:tidous_flutter/features/video/data/video_repository.dart';
 
 class MemoryStore implements TokenStore {
@@ -56,6 +57,15 @@ void main() {
     expect(isAdult(DateTime.utc(2008, 12, 27), today), isFalse);
     expect(parseBirthDate('31/02/2000'), isNull);
     expect(parseBirthDate('05/03/1990'), DateTime.utc(1990, 3, 5));
+  });
+
+  test('montants en gourdes et en dollars', () {
+    expect(parsePrice('2,50'), 250);
+    expect(parsePrice('250'), 25000);
+    expect(parsePrice('0'), isNull);
+    expect(parsePrice('-3'), isNull);
+    expect(money(25000, 200, 'HTG'), '250 HTG');
+    expect(money(25000, 250, 'USD'), '2,50 \$ US');
   });
 
   test('gardes de navigation', () {
@@ -201,7 +211,7 @@ void main() {
     expect(find.textContaining('Indiquez les personnes filmées'), findsOneWidget);
     expect(published, isNull);
 
-    await tester.tap(find.text('Personne n’apparaît dans cette vidéo'));
+    await tester.tap(find.text('Personne n’apparaît'));
     await tester.tap(find.textContaining('Je détiens les droits'));
     await tester.tap(find.widgetWithText(FilledButton, 'Publier'));
     await tester.pumpAndSettle();

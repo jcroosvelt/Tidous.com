@@ -79,6 +79,13 @@ class ChannelPage extends ConsumerWidget {
                     label: const Text('Modifier mon profil'),
                   ),
                   const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46)),
+                    onPressed: () => context.push('/tarifs'),
+                    icon: const Icon(Icons.sell_outlined),
+                    label: const Text('Mes tarifs'),
+                  ),
+                  const SizedBox(height: 8),
                   const TabBar(
                     tabs: [
                       Tab(text: 'Vidéos'),

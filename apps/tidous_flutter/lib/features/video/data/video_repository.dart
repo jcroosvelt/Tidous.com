@@ -43,6 +43,13 @@ class Video {
       description = j['description'] as String,
       status = j['status'] as String,
       author = j['author'] as String,
+      kind = j['kind'] as String? ?? 'video',
+      access = j['access'] as String? ?? 'free',
+      locked = j['locked'] as bool? ?? false,
+      priceHtg = j['priceHtg'] as int?,
+      priceUsd = j['priceUsd'] as int?,
+      subscriptionHtg = j['subscriptionHtg'] as int?,
+      subscriptionUsd = j['subscriptionUsd'] as int?,
       category = j['category'] as String,
       rejectionReason = j['rejectionReason'] as String?,
       duration = Duration(milliseconds: j['durationMs'] as int? ?? 0),
@@ -57,6 +64,16 @@ class Video {
   final String? rejectionReason, thumbnailUrl, playbackUrl, previewUrl;
   final Duration duration;
   final List<Performer> performers;
+
+  final String kind, access;
+  final bool locked;
+  final int? priceHtg, priceUsd, subscriptionHtg, subscriptionUsd;
+  bool get isPhoto => kind == 'photo';
+  String get accessLabel => switch (access) {
+    'subscribers' => 'Abonnés',
+    'paid' => 'Payant',
+    _ => 'Gratuit',
+  };
 
   String get durationLabel => '${duration.inMinutes.toString().padLeft(2, '0')}:${(duration.inSeconds % 60).toString().padLeft(2, '0')}';
 
@@ -114,20 +131,35 @@ class VideoRepository {
 
   Future<void> report(String videoId, String reason, String details) => api.dio.post<void>('/v1/videos/$videoId/reports', data: {'reason': reason, 'details': details});
 
-  Future<void> publish({required String uploadId, required String title, required String description, required String categoryId, required bool private, required List<String> performerIds}) =>
-      api.dio.post<void>(
-        '/v1/videos',
-        data: {
-          'uploadId': uploadId,
-          'title': title,
-          'description': description,
-          'categoryId': categoryId,
-          'visibility': private ? 'private' : 'public',
-          'performerIds': performerIds,
-          'noPeople': performerIds.isEmpty,
-          'attestRights': true,
-        },
-      );
+  Future<void> publish({
+    required String uploadId,
+    required String title,
+    required String description,
+    required String categoryId,
+    required bool private,
+    required List<String> performerIds,
+    String kind = 'video',
+    String access = 'free',
+    int? priceHtg,
+    int? priceUsd,
+  }) => api.dio.post<void>(
+    '/v1/videos',
+    data: {
+      'uploadId': uploadId,
+      'title': title,
+      'description': description,
+      'categoryId': categoryId,
+      'visibility': private ? 'private' : 'public',
+      'performerIds': performerIds,
+      'noPeople': performerIds.isEmpty,
+      'attestRights': true,
+      'kind': kind,
+      'access': access,
+      if (access == 'paid') ...{'priceHtg': priceHtg, 'priceUsd': priceUsd},
+    },
+  );
+
+  Future<String> downloadUrl(String id) async => '$apiUrl${(await _get('/v1/videos/$id/download'))['url']}';
 
   Future<Map<String, dynamic>> queue() => _get('/v1/moderation/queue');
   Future<Uint8List> document(String id) async => Uint8List.fromList((await api.dio.get<List<int>>('/v1/moderation/documents/$id', options: Options(responseType: ResponseType.bytes))).data!);

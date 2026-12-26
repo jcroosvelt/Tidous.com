@@ -16,7 +16,13 @@
 | D10 | Interface selon la maquette fournie (thème sombre, rose, violet, bleu) |
 | D11 | Coder les fonctions avant de brancher les services ; fournir des captures d'écran à chaque étape |
 | D12 | Utiliser partout le vrai logo fourni (et non le symbole de la maquette) ; sur fond sombre, le bleu devient blanc |
-| D13 | L'âge et le consentement sont vérifiés par un administrateur uniquement ; les modérateurs ne voient ni noms ni pièces |
+| D13 | L'âge est vérifié par un administrateur uniquement ; les modérateurs ne voient ni noms ni pièces |
+| D14 | Pas de consentement signé : la pièce d'identité suffit. Le créateur fait vérifier la sienne une seule fois ; chaque autre personne filmée, une fois |
+| D15 | Toute publication peut être signalée, même sans compte |
+| D16 | Sans compte : aperçu seulement (10 s au plus) ; la vidéo entière demande une connexion. La majorité est demandée au visiteur et la catégorie Adulte ne lui est pas montrée |
+| D17 | Contenus gratuits, réservés aux abonnés du créateur, ou à l'unité ; le créateur fixe ses prix en HTG et en USD |
+| D18 | Abonnement Tidous mensuel et annuel : permet de télécharger vidéos et photos |
+| D19 | Le logo Tidous est incrusté dans chaque vidéo et photo publiée |
 
 ## Ouvertes
 
