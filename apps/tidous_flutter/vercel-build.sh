@@ -2,7 +2,7 @@
 # Construit la version Web sur Vercel, qui ne fournit pas Flutter.
 set -euo pipefail
 : "${API_URL:?API_URL manquant : adresse publique du site}"
-: "${REALTIME_URL:?REALTIME_URL manquant : adresse publique de l'API}"
+: "${REALTIME_URL:?REALTIME_URL manquant : adresse publique du serveur}"
 git clone --depth 1 --branch 3.50.4 https://github.com/flutter/flutter.git "$HOME/flutter"
 export PATH="$HOME/flutter/bin:$PATH"
 flutter config --no-analytics
