@@ -679,4 +679,10 @@ const translations = <String, List<String>>{
   ],
   'Cette période est déjà payée.': ['This period is already paid.', 'Este periodo ya está pagado.', 'Este período já foi pago.'],
   'Cette période se paie à partir du 25.': ['This period can be paid from the 25th.', 'Este periodo se paga a partir del 25.', 'Este período é pago a partir do dia 25.'],
+  'Mes revenus': ['My earnings', 'Mis ingresos', 'Minha receita'],
+  'À recevoir': ['To be received', 'Por cobrar', 'A receber'],
+  'Les créateurs sont payés entre le 25 et le 5.': ['Creators are paid between the 25th and the 5th.', 'Los creadores cobran entre el 25 y el 5.', 'Os criadores são pagos entre os dias 25 e 5.'],
+  'Aucune vente pour le moment.': ['No sales yet.', 'Aún no hay ventas.', 'Nenhuma venda ainda.'],
+  'Paiement attendu avant le {0}': ['Payment expected by {0}', 'Pago previsto antes del {0}', 'Pagamento previsto até {0}'],
+  'Pour vous : {0}': ['Your share: {0}', 'Para usted: {0}', 'Para você: {0}'],
 };

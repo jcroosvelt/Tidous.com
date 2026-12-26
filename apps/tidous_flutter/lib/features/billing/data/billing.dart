@@ -85,7 +85,9 @@ class BillingRepository {
   Future<void> grant(String username, String plan, {String creator = '', bool paid = false}) =>
       api.dio.post<void>('/v1/admin/subscriptions', data: {'username': username, 'plan': plan, if (creator.isNotEmpty) 'creator': creator, if (paid) 'paid': true});
 
-  Future<List<Payout>> payouts() async => [for (final p in (await api.dio.get<Map<String, dynamic>>('/v1/admin/payouts')).data!['items'] as List) Payout.fromJson(p as Map<String, dynamic>)];
+  Future<List<Payout>> payouts() => _payouts('/v1/admin/payouts');
+  Future<List<Payout>> earnings() => _payouts('/v1/creator/earnings');
+  Future<List<Payout>> _payouts(String path) async => [for (final p in (await api.dio.get<Map<String, dynamic>>(path)).data!['items'] as List) Payout.fromJson(p as Map<String, dynamic>)];
   Future<void> recordPayout(Payout p, String method, String reference) =>
       api.dio.post<void>('/v1/admin/payouts', data: {'username': p.username, 'period': p.period, 'method': method, 'reference': reference});
 }
@@ -109,6 +111,10 @@ String percentLabel(double value) => '${value == value.roundToDouble() ? value.r
 final payoutsProvider = FutureProvider.autoDispose((ref) {
   ref.watch(sessionProvider);
   return ref.watch(billingRepositoryProvider).payouts();
+});
+final earningsProvider = FutureProvider.autoDispose((ref) {
+  ref.watch(sessionProvider);
+  return ref.watch(billingRepositoryProvider).earnings();
 });
 final exchangeRateProvider = FutureProvider.autoDispose((ref) {
   ref.watch(sessionProvider);

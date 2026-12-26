@@ -576,6 +576,11 @@ describe('paiement des créateurs', () => {
     const items = async () => (await call('GET', '/v1/admin/payouts', admin)).json().items;
     expect(await items()).toMatchObject([{ username: 'auteur', sales: 1, grossUsd: 800, commissionUsd: 200, netUsd: 600, status: 'open' }]);
 
+    // Le créateur voit ses revenus ; personne d'autre ne les voit.
+    const earnings = async (who: typeof fan) => (await call('GET', '/v1/creator/earnings', who)).json().items;
+    expect(await earnings(author)).toMatchObject([{ netUsd: 600, status: 'open' }]);
+    expect(await earnings(fan)).toEqual([]);
+
     const pay = (period: string) => call('POST', '/v1/admin/payouts', admin, { username: 'auteur', period, method: 'moncash', reference: 'TX-1234' });
     expect((await pay((await items())[0].period)).json().code).toBe('period_open');
 

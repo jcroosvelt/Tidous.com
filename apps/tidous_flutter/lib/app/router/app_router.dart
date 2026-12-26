@@ -1,3 +1,5 @@
+import '../../features/billing/presentation/earnings_page.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -89,6 +91,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: '/abonnement', builder: (_, _) => const PlansPage()),
       GoRoute(path: '/tarifs', builder: (_, _) => const CreatorPricesPage()),
+      GoRoute(path: '/revenus', builder: (_, _) => const EarningsPage()),
       GoRoute(
         path: '/publier',
         builder: (_, state) => UploadPage(story: state.uri.queryParameters['story'] == '1'),

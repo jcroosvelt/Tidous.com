@@ -50,6 +50,11 @@ interface Line {
   net_htg: string | null; status: 'open' | 'due' | 'late' | 'paid'; method: PayoutMethod | null; reference: string | null; paid_at: Date | null; creator_id: string;
 }
 
+const item = (r: Line) => ({
+  username: r.username, displayName: r.display_name, period: r.period, sales: r.sales, grossUsd: r.gross, commissionUsd: r.commission,
+  netUsd: r.net, netHtg: r.net_htg === null ? null : Number(r.net_htg), status: r.status, method: r.method, reference: r.reference, paidAt: r.paid_at,
+});
+
 @Controller({ version: '1' })
 export class PayoutsController {
   constructor(@Inject(DB) private readonly db: Db) {}
@@ -57,12 +62,14 @@ export class PayoutsController {
   @Roles('admin') @Get('admin/payouts')
   async list() {
     const { rows } = await sql<Line>`${lines} ORDER BY d.period DESC, p.username LIMIT 500`.execute(this.db);
-    return {
-      items: rows.map((r) => ({
-        username: r.username, displayName: r.display_name, period: r.period, sales: r.sales, grossUsd: r.gross, commissionUsd: r.commission,
-        netUsd: r.net, netHtg: r.net_htg === null ? null : Number(r.net_htg), status: r.status, method: r.method, reference: r.reference, paidAt: r.paid_at,
-      })),
-    };
+    return { items: rows.map(item) };
+  }
+
+  /** Les revenus du créateur connecté, et seulement les siens. */
+  @Get('creator/earnings')
+  async mine(@CurrentUser() user: AuthUser) {
+    const { rows } = await sql<Line>`${lines} WHERE c.user_id = ${user.id} ORDER BY d.period DESC LIMIT 120`.execute(this.db);
+    return { items: rows.map(item) };
   }
 
   @Roles('admin') @Post('admin/payouts') @HttpCode(204)

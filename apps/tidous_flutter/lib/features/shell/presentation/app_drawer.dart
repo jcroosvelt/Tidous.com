@@ -61,6 +61,7 @@ class AppDrawer extends ConsumerWidget {
                 children: [
                   for (final (label, icon, path) in [
                     ..._items,
+                    if (ref.watch(creatorProvider)) (tr('Mes revenus'), Icons.account_balance_wallet_outlined, '/revenus'),
                     ref.watch(creatorProvider) ? (tr('Nouvelle story'), Icons.motion_photos_on_outlined, '/publier?story=1') : (tr('Devenir créateur'), Icons.badge_outlined, '/publier'),
                     if (profile?.isModerator ?? false) (profile!.isAdmin ? tr('Administration') : tr('Modération'), Icons.verified_user_outlined, '/moderation'),
                   ])
