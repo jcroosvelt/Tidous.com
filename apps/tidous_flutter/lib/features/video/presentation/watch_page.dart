@@ -19,6 +19,7 @@ import '../../video_player/data/media.dart';
 import '../../video_player/presentation/tidous_player.dart';
 import '../data/video_repository.dart';
 import 'report_sheet.dart';
+import 'suggestions.dart';
 
 /// Adresse publique de Tidous, quand elle existera.
 const publicUrl = String.fromEnvironment('PUBLIC_URL');
@@ -28,19 +29,19 @@ class WatchPage extends ConsumerWidget {
   const WatchPage({super.key, required this.id});
   final String id;
 
+  /// Un abonné télécharge ; les autres sont envoyés vers les offres. C'est le serveur qui décide.
   Future<void> _download(BuildContext context, WidgetRef ref) async {
+    if (ref.read(sessionProvider).value == null) return context.go('/connexion');
     try {
       final url = await ref.read(videoRepositoryProvider).downloadUrl(id);
       await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
     } catch (e) {
       if (!context.mounted) return;
-      final needsPlan = e is DioException && (e.response?.data as Map?)?['code'] == 'subscription_required';
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(errorMessage(e)),
-          action: needsPlan ? SnackBarAction(label: 'Voir les offres', onPressed: () => context.push('/abonnement')) : null,
-        ),
-      );
+      if (e is DioException && (e.response?.data as Map?)?['code'] == 'subscription_required') {
+        context.push('/abonnement');
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorMessage(e))));
     }
   }
 
@@ -113,7 +114,12 @@ class WatchPage extends ConsumerWidget {
                 if (video.isPhoto)
                   _Photo(video.playbackUrl ?? video.previewUrl)
                 else if (video.playbackUrl ?? (signedIn && !video.locked ? null : video.previewUrl) case final url?)
-                  TidousPlayer(url, key: ValueKey(url), viewer: ref.watch(sessionProvider).value?.username)
+                  TidousPlayer(
+                    url,
+                    key: ValueKey(url),
+                    viewer: ref.watch(sessionProvider).value?.username,
+                    onDownload: video.status == 'published' && !video.locked ? () => _download(context, ref) : null,
+                  )
                 else
                   const AspectRatio(
                     aspectRatio: 16 / 9,
@@ -140,6 +146,40 @@ class WatchPage extends ConsumerWidget {
                       title: const Text('Ceci est un aperçu'),
                       subtitle: const Text('Connectez-vous pour voir toute la vidéo.'),
                       trailing: FilledButton(onPressed: () => context.go('/connexion'), child: const Text('Se connecter')),
+                    ),
+                  ),
+                if (video.group.length > 1)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 10),
+                    child: SizedBox(
+                      height: 64,
+                      child: ListView(
+                        scrollDirection: Axis.horizontal,
+                        children: [
+                          for (final (i, m) in video.group.indexed)
+                            Semantics(
+                              button: true,
+                              selected: m.id == video.id,
+                              label: 'Média ${i + 1} sur ${video.group.length}',
+                              excludeSemantics: true,
+                              onTap: () => context.replace('/video/${m.id}'),
+                              child: GestureDetector(
+                                onTap: () => context.replace('/video/${m.id}'),
+                                child: Container(
+                                  width: 64,
+                                  margin: const EdgeInsets.only(right: 8),
+                                  clipBehavior: Clip.antiAlias,
+                                  decoration: BoxDecoration(
+                                    color: TidousColors.surface,
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(color: m.id == video.id ? TidousColors.pink : Colors.transparent, width: 2),
+                                  ),
+                                  child: m.thumbnailUrl == null ? const Icon(Icons.hourglass_empty) : Image.network(m.thumbnailUrl!, fit: BoxFit.cover),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
                 const SizedBox(height: 14),
@@ -197,6 +237,7 @@ class WatchPage extends ConsumerWidget {
                   ),
                 if (video.description.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 12), child: Text(video.description)),
                 if (video.status == 'published') CommentsSection(video.id, locked: video.locked, owner: video.mine),
+                if (video.status == 'published') Suggestions(video.id, key: ValueKey('suite-${video.id}')),
               ],
             ),
           ),

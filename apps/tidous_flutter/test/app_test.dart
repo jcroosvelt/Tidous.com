@@ -195,14 +195,20 @@ void main() {
     });
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [apiClientProvider.overrideWithValue(client(api, MemoryStore('r1'))), pickerProvider.overrideWithValue((_) async => PickedFile('clip.mp4', 3, () => Stream.value(Uint8List(3))))],
+        overrides: [
+          apiClientProvider.overrideWithValue(client(api, MemoryStore('r1'))),
+          deviceGalleryProvider.overrideWithValue(false),
+          mediaPickerProvider.overrideWithValue(() async => [PickedFile('clip.mp4', 3, () => Stream.value(Uint8List(3)))]),
+        ],
         child: const TidousApp(),
       ),
     );
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Publier'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Choisir une vidéo'));
+    await tester.tap(find.text('Photos et vidéos'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Continuer (1)'));
     await tester.pumpAndSettle();
     await tester.enterText(find.widgetWithText(TextField, 'Titre'), 'Mon clip');
     await tester.tap(find.text('Humour'));

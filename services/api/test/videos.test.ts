@@ -483,3 +483,62 @@ describe('abonnement à un créateur', () => {
   });
 });
 
+describe('créateurs, messages vocaux et clé de messagerie', () => {
+  it('laisse un créateur vérifié écrire à un autre créateur sans abonnement', async () => {
+    expect((await call('POST', '/v1/conversations', moderator, { username: 'auteur' })).statusCode).toBe(201);
+  });
+
+  it('fait payer le suivi quand le créateur a un prix d’abonnement', async () => {
+    const fan = await account('neuvieme');
+    const follow = () => call('PUT', '/v1/creators/auteur/follow', fan);
+    expect((await call('PUT', '/v1/creator/prices', author, { priceHtg: 100000, priceUsd: 800 })).statusCode).toBeLessThan(300);
+    expect((await follow()).json().code).toBe('subscription_required');
+    expect((await call('POST', '/v1/admin/subscriptions', admin, { username: 'neuvieme', plan: 'monthly', creator: 'auteur' })).statusCode).toBe(204);
+    expect((await call('GET', '/v1/creators/auteur', fan)).json()).toMatchObject({ followed: true, subscribed: true });
+    expect((await follow()).statusCode).toBe(204);
+  });
+
+  it('garde les messages vocaux entre les deux participants', async () => {
+    const [a, b, c] = [await account('voixune'), await account('voixdeux'), await account('voixtrois')];
+    const id = (await call('POST', '/v1/conversations', a, { username: 'voixdeux' })).json().id;
+    const data = Buffer.alloc(200_000, 7).toString('base64');
+    const audio = (await call('POST', `/v1/conversations/${id}/audio`, a, { data })).json().id;
+    expect((await call('GET', `/v1/conversations/${id}/audio/${audio}`, b)).json().data).toBe(data);
+    expect((await call('GET', `/v1/conversations/${id}/audio/${audio}`, c)).statusCode).toBe(404);
+    expect((await call('POST', `/v1/conversations/${id}/audio`, c, { data })).statusCode).toBe(404);
+  });
+
+  it('rend la clé sauvegardée à son seul propriétaire', async () => {
+    const [a, b] = [await account('cleune'), await account('cledeux')];
+    expect((await call('GET', '/v1/key-backup', a)).json().backup).toBeNull();
+    const backup = { salt: Buffer.alloc(16, 1).toString('base64'), box: Buffer.alloc(120, 2).toString('base64') };
+    expect((await call('PUT', '/v1/key-backup', a, backup)).statusCode).toBe(204);
+    expect((await call('GET', '/v1/key-backup', a)).json().backup).toEqual(backup);
+    expect((await call('GET', '/v1/key-backup', b)).json().backup).toBeNull();
+  });
+});
+
+
+describe('publication à plusieurs médias', () => {
+  it('apparaît une seule fois dans le fil, avec tous ses médias sur sa page', async () => {
+    const groupId = '7d0b3c1e-8a2f-4f6b-9c3d-1e2f3a4b5c6d';
+    const ids: string[] = [];
+    for (const title of ['Album un', 'Album deux']) {
+      execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=navy:size=640x480', '-frames:v', '1', join(dir, 'album.png')]);
+      const up = await upload(author, 'photo', 'image/png', readFileSync(join(dir, 'album.png')));
+      const res = await call('POST', '/v1/videos', author, { uploadId: up.id, kind: 'photo', groupId, title, description: '', categoryId: category, visibility: 'public', performerIds: [], noPeople: true, attestRights: true });
+      ids.push(res.json().id);
+      await processed();
+      await decide('videos', res.json().id, moderator);
+    }
+    const feed = (await call('GET', '/v1/videos?limit=50', viewer)).json().items as { id: string; groupCount: number }[];
+    expect(feed.filter((v) => ids.includes(v.id))).toEqual([expect.objectContaining({ id: ids[0], groupCount: 2 })]);
+    const detail = (await call('GET', `/v1/videos/${ids[1]}`, await account('dixieme'))).json();
+    expect(detail.group.map((m: { id: string }) => m.id)).toEqual(ids);
+    // Personne d'autre ne peut glisser un média dans ce groupe.
+    execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=red:size=640x480', '-frames:v', '1', join(dir, 'intrus.png')]);
+    const up = await upload(moderator, 'photo', 'image/png', readFileSync(join(dir, 'intrus.png')));
+    const intrus = await call('POST', '/v1/videos', moderator, { uploadId: up.id, kind: 'photo', groupId, title: 'Intrus', description: '', categoryId: category, visibility: 'public', performerIds: [], noPeople: true, attestRights: true });
+    expect(intrus.json().code).toBe('invalid_group');
+  });
+});

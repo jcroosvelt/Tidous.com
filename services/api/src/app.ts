@@ -16,6 +16,10 @@ export async function createApp(config: Config, options: { email?: EmailSender; 
     trustProxy: config.trustedProxyHops ? (_address: string, hop: number) => hop < config.trustedProxyHops : false,
     bodyLimit: 100_000,
   });
+  // Seul l'envoi d'un message vocal a besoin d'un corps plus gros.
+  adapter.getInstance().addHook('onRoute', (route) => {
+    if (route.method === 'POST' && route.url.endsWith('/conversations/:id/audio')) route.bodyLimit = 800_000;
+  });
   const app = await NestFactory.create<NestFastifyApplication>(AppModule.register(config, options.email), adapter, options.logger === false ? { logger: false } : {});
   await app.register(fastifyCookie);
   await app.register(fastifyStatic, { root: resolve(config.storageDir ?? '.'), serve: false });

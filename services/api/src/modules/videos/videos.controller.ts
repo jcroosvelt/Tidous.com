@@ -11,7 +11,7 @@ import { MAX_PRICE } from '../billing/billing.controller.js';
 import { like } from '../social/social.controller.js';
 import { claimUpload } from '../performers/performers.controller.js';
 import { Processor } from './processor.service.js';
-import { STORY_MS, VideoQueries } from './videos.service.js';
+import { STORY_MS, VideoQueries, type VideoRow } from './videos.service.js';
 
 export class CreateVideoDto {
   @IsUUID() uploadId: string;
@@ -27,6 +27,8 @@ export class CreateVideoDto {
   /** Vide : suit le taux de change. */
   @IsOptional() @IsInt() @Min(100) @Max(MAX_PRICE) priceHtg?: number;
   @ValidateIf((o) => o.access === 'paid') @IsInt() @Min(50) @Max(MAX_PRICE) priceUsd?: number;
+  /** Relie les médias d'une même publication. */
+  @IsOptional() @IsUUID() groupId?: string;
   /** Story : visible 24 h après sa validation. */
   @IsOptional() @IsBoolean() story: boolean = false;
   /** L'auteur certifie détenir les droits et le consentement de toute personne visible. */
@@ -78,12 +80,16 @@ export class VideosController {
       const creator = await trx.selectFrom('creator_accounts').select(['id', 'status', 'sub_price_usd']).where('user_id', '=', user.id).executeTakeFirstOrThrow();
       if (creator.status !== 'active') throw new Problem(403, 'creator_suspended', 'Votre chaîne est suspendue.');
       if (dto.access === 'subscribers' && creator.sub_price_usd === null) throw new Problem(400, 'subscription_price_required', "Fixez d'abord le prix de votre abonnement.");
+      if (dto.groupId) {
+        const members = await trx.selectFrom('videos').select('creator_id').where('group_id', '=', dto.groupId).execute();
+        if (dto.story || members.length >= 10 || members.some((m) => m.creator_id !== creator.id)) throw new Problem(400, 'invalid_group', 'Publication groupée impossible (10 éléments au maximum).');
+      }
       const asset = await trx.insertInto('media_assets').values({ owner_user_id: user.id, upload_id: dto.uploadId }).returning('id').executeTakeFirstOrThrow();
       if (dto.access === 'paid' && dto.priceHtg == null) {
         const { htg_per_usd } = await trx.selectFrom('platform_settings').select('htg_per_usd').executeTakeFirstOrThrow();
         if (htg_per_usd === null) throw new Problem(400, 'htg_price_required', 'Indiquez le prix en gourdes : le taux de change n’est pas encore fixé.');
       }
-      const video = await trx.insertInto('videos').values({ creator_id: creator.id, media_asset_id: asset.id, title: dto.title.trim(), description: dto.description.trim(), category_id: dto.categoryId, visibility: dto.visibility, no_people: dto.noPeople, is_story: dto.story, kind: dto.kind, access: dto.access, price_htg: dto.access === 'paid' ? dto.priceHtg : null, price_usd: dto.access === 'paid' ? dto.priceUsd : null }).returning('id').executeTakeFirstOrThrow();
+      const video = await trx.insertInto('videos').values({ creator_id: creator.id, media_asset_id: asset.id, title: dto.title.trim(), description: dto.description.trim(), category_id: dto.categoryId, visibility: dto.visibility, no_people: dto.noPeople, is_story: dto.story, group_id: dto.groupId ?? null, kind: dto.kind, access: dto.access, price_htg: dto.access === 'paid' ? dto.priceHtg : null, price_usd: dto.access === 'paid' ? dto.priceUsd : null }).returning('id').executeTakeFirstOrThrow();
       if (dto.performerIds.length) await trx.insertInto('video_performers').values(dto.performerIds.map((performer_id) => ({ video_id: video.id, performer_id }))).execute();
       return video.id;
     });
@@ -103,6 +109,8 @@ export class VideosController {
     if (page.author) query = query.where(sql<string>`lower(user_profiles.username)`, '=', page.author.toLowerCase());
     // Short : vidéo verticale de 90 secondes au plus.
     if (page.shorts === 'true') query = query.where('videos.kind', '=', 'video').where('media_assets.duration_ms', '<=', '90000').where(sql<boolean>`media_assets.height > media_assets.width`);
+    // Une publication à plusieurs médias n'apparaît qu'une fois, par son premier élément validé.
+    if (page.shorts !== 'true') query = query.where(sql<boolean>`videos.group_id IS NULL OR videos.id = (SELECT g.id FROM videos g WHERE g.group_id = videos.group_id AND g.status = 'published' AND g.visibility = 'public' AND g.deleted_at IS NULL ORDER BY g.created_at, g.id LIMIT 1)`);
     if (page.before) query = query.where('videos.published_at', '<', new Date(page.before));
     const rows = await query.execute();
     const open = user ? await this.videos.unlocked(user, rows) : null;
@@ -170,12 +178,23 @@ export class VideosController {
   @OptionalAuth() @Get('videos/:id')
   async show(@CurrentUser() user: AuthUser | undefined, @Param('id', ParseUUIDPipe) id: string) {
     const row = await this.videos.visible(user, id);
-    if (!user) return { ...this.videos.view(row, null), myReaction: 0, saved: false, mine: false };
+    const group = await this.group(user, row);
+    if (!user) return { ...this.videos.view(row, null), group, myReaction: 0, saved: false, mine: false };
     const open = await this.videos.unlocked(user, [row]);
     // Une vue par compte, hors auteur, sur un contenu publié réellement ouvert.
     if (row.status === 'published' && row.ownerId !== user.id && open.has(id)) row.views = String(Number(row.views) + (await this.videos.addView(user.id, id)));
-    return { ...this.videos.view(row, open, user.id), myReaction: await this.videos.myReaction(user.id, id), mine: row.ownerId === user.id,
+    return { ...this.videos.view(row, open, user.id), group, myReaction: await this.videos.myReaction(user.id, id), mine: row.ownerId === user.id,
       saved: Boolean(await this.db.selectFrom('saved_videos').select('video_id').where('user_id', '=', user.id).where('video_id', '=', id).executeTakeFirst()) };
+  }
+
+  /** Les autres médias de la même publication ; l'auteur voit aussi ceux qui attendent la validation. */
+  private async group(user: AuthUser | undefined, row: VideoRow) {
+    if (!row.group_id) return [];
+    let query = this.videos.base().where('videos.group_id', '=', row.group_id).orderBy('videos.created_at').orderBy('videos.id');
+    if (row.ownerId !== user?.id) query = query.where('videos.status', '=', 'published').where('videos.visibility', '=', 'public');
+    const rows = await query.execute();
+    const open = user ? await this.videos.unlocked(user, rows) : null;
+    return rows.map((r) => this.videos.view(r, open)).map(({ id, kind, thumbnailUrl }) => ({ id, kind, thumbnailUrl }));
   }
 
   /** Téléchargement : réservé aux abonnés Tidous, sur un contenu qu'ils peuvent déjà ouvrir. */

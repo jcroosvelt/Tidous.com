@@ -11,7 +11,8 @@ String clock(Duration d) => '${d.inMinutes.toString().padLeft(2, '0')}:${(d.inSe
 
 /// Lecteur Tidous : commandes dessinées pour l'application, plein écran compris.
 class TidousPlayer extends StatefulWidget {
-  const TidousPlayer(this.url, {super.key, this.viewer});
+  const TidousPlayer(this.url, {super.key, this.viewer, this.onDownload});
+  final VoidCallback? onDownload;
   final String url;
 
   /// Nom du spectateur, affiché en transparence pour identifier l'auteur d'un enregistrement d'écran.
@@ -53,7 +54,19 @@ class _TidousPlayerState extends State<TidousPlayer> {
       PageRouteBuilder<void>(
         pageBuilder: (context, _, _) => Scaffold(
           backgroundColor: Colors.black,
-          body: _Surface(_controller, viewer: widget.viewer, fullscreen: true, onFullscreen: () => Navigator.of(context).pop()),
+          body: _Surface(
+            _controller,
+            viewer: widget.viewer,
+            fullscreen: true,
+            onFullscreen: () => Navigator.of(context).pop(),
+            // On quitte le plein écran d'abord : la page d'abonnement s'ouvrirait sinon derrière.
+            onDownload: widget.onDownload == null
+                ? null
+                : () {
+                    Navigator.of(context).pop();
+                    widget.onDownload!();
+                  },
+          ),
         ),
       ),
     );
@@ -78,7 +91,7 @@ class _TidousPlayerState extends State<TidousPlayer> {
       child: LayoutBuilder(
         builder: (context, box) => SizedBox(
           height: (box.maxWidth / _controller.value.aspectRatio).clamp(200.0, 460.0),
-          child: _Surface(_controller, viewer: widget.viewer, fullscreen: false, onFullscreen: _fullscreen),
+          child: _Surface(_controller, viewer: widget.viewer, fullscreen: false, onFullscreen: _fullscreen, onDownload: widget.onDownload),
         ),
       ),
     );
@@ -86,7 +99,8 @@ class _TidousPlayerState extends State<TidousPlayer> {
 }
 
 class _Surface extends StatefulWidget {
-  const _Surface(this.controller, {required this.fullscreen, required this.onFullscreen, this.viewer});
+  const _Surface(this.controller, {required this.fullscreen, required this.onFullscreen, this.viewer, this.onDownload});
+  final VoidCallback? onDownload;
   final VideoPlayerController controller;
   final String? viewer;
   final bool fullscreen;
@@ -223,6 +237,7 @@ class _SurfaceState extends State<_Surface> {
                                 ),
                               ),
                             ),
+                            if (widget.onDownload case final download?) _button(Icons.download, 'Télécharger la vidéo', download),
                             _button(widget.fullscreen ? Icons.fullscreen_exit : Icons.fullscreen, widget.fullscreen ? 'Quitter le plein écran' : 'Plein écran', widget.onFullscreen),
                           ],
                         ),

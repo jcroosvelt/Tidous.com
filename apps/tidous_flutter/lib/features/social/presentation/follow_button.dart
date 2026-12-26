@@ -4,9 +4,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/network/api_error.dart';
 import '../../auth/presentation/session_provider.dart';
+import '../../billing/data/billing.dart';
+import '../../home/presentation/home_page.dart';
 import '../data/social.dart';
 
-/// Suivre est gratuit ; l'abonnement payant est affiché à part.
+/// Suivre est gratuit, sauf si le créateur a fixé un abonnement : il faut alors être abonné.
 class FollowButton extends ConsumerWidget {
   const FollowButton(this.username, {super.key});
   final String username;
@@ -15,6 +17,24 @@ class FollowButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final channel = ref.watch(channelProvider(username)).value;
     if (channel == null || channel.self) return const SizedBox.shrink();
+    if (!channel.followed && !channel.subscribed && channel.subscriptionUsd != null) {
+      final price = money(channel.subscriptionHtg, channel.subscriptionUsd, ref.watch(currencyProvider).value ?? 'USD');
+      return FilledButton(
+        style: FilledButton.styleFrom(minimumSize: const Size(0, 38)),
+        onPressed: () {
+          if (ref.read(sessionProvider).value == null) return context.go('/connexion');
+          showDialog<void>(
+            context: context,
+            builder: (context) => AlertDialog(
+              title: Text('S’abonner à @$username'),
+              content: Text('$price par mois.\n\nLe paiement n’est pas encore activé.'),
+              actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Fermer'))],
+            ),
+          );
+        },
+        child: const Text('S’abonner'),
+      );
+    }
     return FilledButton(
       style: FilledButton.styleFrom(minimumSize: const Size(0, 38), backgroundColor: channel.followed ? Colors.white24 : null),
       onPressed: () async {

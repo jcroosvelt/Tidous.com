@@ -1,8 +1,9 @@
 import 'dart:async';
-import 'dart:typed_data';
+import 'dart:math';
 
 import 'package:dio/dio.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/app_config.dart';
@@ -10,7 +11,10 @@ import '../../../core/network/api_client.dart';
 import '../../auth/presentation/session_provider.dart';
 
 class PickedFile {
-  const PickedFile(this.name, this.size, this.open);
+  const PickedFile(this.name, this.size, this.open, {this.thumbnail});
+
+  /// Petite image pour la galerie, quand il y en a une.
+  final Future<Uint8List?> Function()? thumbnail;
   final String name;
   final int size;
   final Stream<Uint8List> Function() open;
@@ -36,10 +40,38 @@ final pickerProvider = Provider<Picker>(
   },
 );
 
+/// Identifiant (UUID v4) qui relie les médias d'une même publication.
+String newGroupId() {
+  final random = Random.secure();
+  final bytes = List.generate(16, (_) => random.nextInt(256));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  final hex = bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+  return '${hex.substring(0, 8)}-${hex.substring(8, 12)}-${hex.substring(12, 16)}-${hex.substring(16, 20)}-${hex.substring(20)}';
+}
+
+/// Plusieurs photos et vidéos, choisies avec le sélecteur du système (Web).
+final mediaPickerProvider = Provider<Future<List<PickedFile>> Function()>(
+  (ref) => () async {
+    final files = await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: ['jpg', 'jpeg', 'png', 'mp4', 'mov', 'webm']);
+    return [
+      for (final file in files)
+        PickedFile(file.name, await file.length() ?? 0, file.readAsByteStream, thumbnail: RegExp(r'\.(jpe?g|png)$', caseSensitive: false).hasMatch(file.name) ? file.readAsBytes : null),
+    ];
+  },
+);
+
+/// La galerie intégrée lit les fichiers du téléphone ; un navigateur ne le permet pas.
+final deviceGalleryProvider = Provider<bool>((ref) => !kIsWeb && defaultTargetPlatform == TargetPlatform.android);
+
 class Video {
+  final int groupCount;
+  final List<({String id, String kind, String? thumbnailUrl})> group;
   Video.fromJson(Map<String, dynamic> j)
     : id = j['id'] as String,
       title = j['title'] as String,
+      groupCount = j['groupCount'] as int? ?? 1,
+      group = [for (final m in j['group'] as List? ?? const []) (id: m['id'] as String, kind: m['kind'] as String, thumbnailUrl: _absolute(m['thumbnailUrl']))],
       description = j['description'] as String,
       status = j['status'] as String,
       author = j['author'] as String,
@@ -119,6 +151,12 @@ class VideoRepository {
   Future<List<Performer>> performers() => _list('/v1/performers', Performer.fromJson);
   Future<List<Video>> feed() => _list('/v1/videos', Video.fromJson);
 
+  /// Une page du fil, à partir de [before].
+  Future<({List<Video> items, String? next})> page(int limit, [String? before]) async {
+    final data = (await api.dio.get<Map<String, dynamic>>('/v1/videos', queryParameters: {'limit': limit, 'before': ?before})).data!;
+    return (items: [for (final item in data['items'] as List) Video.fromJson(item as Map<String, dynamic>)], next: data['nextBefore'] as String?);
+  }
+
   /// Jeton d'un lien de partage, valable une heure.
   Future<String> share(String id) async => (await api.dio.post<Map<String, dynamic>>('/v1/videos/$id/share')).data!['token'] as String;
   Future<String> shared(String token) async => (await api.dio.get<Map<String, dynamic>>('/v1/share/$token')).data!['id'] as String;
@@ -159,6 +197,7 @@ class VideoRepository {
     int? priceHtg,
     int? priceUsd,
     bool story = false,
+    String? groupId,
   }) => api.dio.post<void>(
     '/v1/videos',
     data: {
@@ -172,6 +211,7 @@ class VideoRepository {
       'attestRights': true,
       'kind': kind,
       'story': story,
+      'groupId': ?groupId,
       'access': access,
       if (access == 'paid') ...{'priceHtg': priceHtg, 'priceUsd': priceUsd},
     },

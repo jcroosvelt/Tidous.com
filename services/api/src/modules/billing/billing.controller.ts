@@ -100,15 +100,19 @@ export class BillingController {
     const target = await this.db.selectFrom('user_profiles').select('user_id').where('username', '=', dto.username.toLowerCase()).executeTakeFirst();
     if (!target) throw new Problem(404, 'user_not_found', 'Utilisateur introuvable.');
     let creator_id: string | null = null;
+    let creator_user: string | null = null;
     if (dto.creator) {
       const creator = await this.db.selectFrom('creator_accounts').innerJoin('user_profiles', 'user_profiles.user_id', 'creator_accounts.user_id')
-        .select('creator_accounts.id').where('username', '=', dto.creator.toLowerCase()).executeTakeFirst();
+        .select(['creator_accounts.id', 'creator_accounts.user_id']).where('username', '=', dto.creator.toLowerCase()).executeTakeFirst();
       if (!creator) throw new Problem(404, 'creator_not_found', 'Créateur introuvable.');
       creator_id = creator.id;
+      creator_user = creator.user_id;
     }
     const ends = new Date();
     ends.setMonth(ends.getMonth() + (dto.plan === 'annual' ? 12 : 1));
     await this.db.insertInto('entitlements').values({ user_id: target.user_id, kind: creator_id ? 'creator' : 'platform', creator_id, ends_at: ends, source: 'admin', granted_by: user.id }).execute();
+    // S'abonner à un créateur, c'est aussi le suivre.
+    if (creator_user && creator_user !== target.user_id) await this.db.insertInto('follows').values({ follower_user_id: target.user_id, creator_user_id: creator_user }).onConflict((c) => c.doNothing()).execute();
     await this.db.insertInto('audit_logs').values({ actor_user_id: user.id, action: 'subscription.grant', target_type: 'user', target_id: target.user_id, metadata_json: JSON.stringify({ plan: dto.plan, creator: dto.creator ?? null }) }).execute();
   }
 

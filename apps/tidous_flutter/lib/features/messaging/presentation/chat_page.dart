@@ -8,8 +8,13 @@ import '../../../app/theme/color_tokens.dart';
 import '../../../core/network/api_error.dart';
 import '../../../core/widgets/ui.dart';
 import '../../auth/presentation/session_provider.dart';
+import '../data/content.dart';
 import '../data/e2ee.dart';
 import '../data/messaging.dart';
+import 'audio_bubble.dart';
+import 'composer.dart';
+import 'key_gate.dart';
+import 'stickers.dart';
 
 class ChatPage extends ConsumerStatefulWidget {
   const ChatPage({super.key, required this.id});
@@ -20,9 +25,7 @@ class ChatPage extends ConsumerStatefulWidget {
 }
 
 class _ChatPageState extends ConsumerState<ChatPage> {
-  final _input = TextEditingController();
   late final Timer _poll;
-  bool _sending = false;
 
   @override
   void initState() {
@@ -34,7 +37,6 @@ class _ChatPageState extends ConsumerState<ChatPage> {
   @override
   void dispose() {
     _poll.cancel();
-    _input.dispose();
     super.dispose();
   }
 
@@ -47,23 +49,36 @@ class _ChatPageState extends ConsumerState<ChatPage> {
     }
   }
 
-  Future<void> _send() async {
-    final text = _input.text.trim();
-    if (text.isEmpty || _sending) return;
-    _sending = true;
+  /// Envoie et rend vrai si le message est parti.
+  Future<bool> _deliver(Future<void> Function(Thread thread, String me) send) async {
     final thread = ref.read(threadProvider(widget.id)).value;
     final me = ref.read(sessionProvider).value;
-    if (thread != null && me != null) {
-      await _run(() async {
-        try {
-          await ref.read(messagingRepositoryProvider).send(widget.id, thread, me.id, text);
-          _input.clear();
-        } on RecipientNotReady {
-          if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${thread.displayName} doit d’abord rouvrir Tidous pour recevoir des messages chiffrés.')));
-        }
-      });
-    }
-    _sending = false;
+    if (thread == null || me == null) return false;
+    var sent = false;
+    await _run(() async {
+      try {
+        await send(thread, me.id);
+        sent = true;
+      } on RecipientNotReady {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${thread.displayName} doit d’abord rouvrir Tidous pour recevoir des messages chiffrés.')));
+      }
+    });
+    return sent;
+  }
+
+  Widget _bubble(Message m) {
+    final content = m.content;
+    if (content?.type == 'sticker') return Sticker(content!.sticker!);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(color: m.mine ? TidousColors.purple : TidousColors.surface, borderRadius: BorderRadius.circular(18)),
+      child: content?.type == 'audio'
+          ? AudioBubble(widget.id, content!, key: ValueKey(content.audioId))
+          : Text(
+              content == null ? '🔒 Illisible sur cet appareil' : maskLinks(content.text),
+              style: TextStyle(color: Colors.white, fontStyle: content == null ? FontStyle.italic : null),
+            ),
+    );
   }
 
   Future<void> _showCode(Thread thread) async {
@@ -117,96 +132,69 @@ class _ChatPageState extends ConsumerState<ChatPage> {
             ),
         ],
       ),
-      body: thread == null
-          ? Center(child: loaded.hasError ? Text(errorMessage(loaded.error!)) : const CircularProgressIndicator())
-          : Column(
-              children: [
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                  child: Text(
-                    '🔒 Messages chiffrés de bout en bout : Tidous ne peut pas les lire.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 11, color: TidousColors.muted),
-                  ),
-                ),
-                Expanded(
-                  child: ListView(
-                    reverse: true,
-                    padding: const EdgeInsets.all(14),
-                    children: [
-                      for (final m in thread.items.reversed)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 12),
-                          child: Row(
-                            mainAxisAlignment: m.mine ? MainAxisAlignment.end : MainAxisAlignment.start,
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              if (!m.mine) ...[Avatar(thread.displayName, radius: 14), const SizedBox(width: 8)],
-                              Flexible(
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                                  decoration: BoxDecoration(color: m.mine ? TidousColors.purple : TidousColors.surface, borderRadius: BorderRadius.circular(18)),
-                                  child: Text(
-                                    m.body ?? '🔒 Illisible sur cet appareil',
-                                    style: TextStyle(color: Colors.white, fontStyle: m.body == null ? FontStyle.italic : null),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              Text('${m.at.hour}:${m.at.minute.toString().padLeft(2, '0')}', style: const TextStyle(fontSize: 10, color: TidousColors.muted)),
-                              if (m.mine) Icon(m.read ? Icons.done_all : Icons.done, size: 14, color: m.read ? const Color(0xFF2F9BFF) : TidousColors.muted),
-                            ],
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                if (thread.blocked)
+      body: KeyGate(
+        child: thread == null
+            ? Center(child: loaded.hasError ? Text(errorMessage(loaded.error!)) : const CircularProgressIndicator())
+            : Column(
+                children: [
                   const Padding(
-                    padding: EdgeInsets.all(16),
-                    child: Text('Vous ne pouvez plus vous écrire.', style: TextStyle(color: TidousColors.muted)),
-                  )
-                else if (!thread.canWrite)
-                  Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      children: [
-                        Text(
-                          'Seuls les abonnés de ${thread.displayName} peuvent lui écrire.',
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(color: TidousColors.muted),
-                        ),
-                        TextButton(onPressed: () => context.push('/c/${thread.username}'), child: const Text('Voir sa chaîne')),
-                      ],
+                    padding: EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                    child: Text(
+                      '🔒 Messages chiffrés de bout en bout : Tidous ne peut pas les lire.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 11, color: TidousColors.muted),
                     ),
-                  )
-                else
-                  SafeArea(
-                    top: false,
-                    child: Padding(
-                      padding: const EdgeInsets.all(10),
-                      child: Row(
-                        spacing: 8,
-                        children: [
-                          Expanded(
-                            child: TextField(
-                              controller: _input,
-                              maxLength: 1000,
-                              onSubmitted: (_) => _send(),
-                              decoration: const InputDecoration(hintText: 'Écrire un message…', isDense: true, counterText: ''),
+                  ),
+                  Expanded(
+                    child: ListView(
+                      reverse: true,
+                      padding: const EdgeInsets.all(14),
+                      children: [
+                        for (final m in thread.items.reversed)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: Row(
+                              mainAxisAlignment: m.mine ? MainAxisAlignment.end : MainAxisAlignment.start,
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                if (!m.mine) ...[Avatar(thread.displayName, radius: 14), const SizedBox(width: 8)],
+                                Flexible(child: _bubble(m)),
+                                const SizedBox(width: 6),
+                                Text('${m.at.hour}:${m.at.minute.toString().padLeft(2, '0')}', style: const TextStyle(fontSize: 10, color: TidousColors.muted)),
+                                if (m.mine) Icon(m.read ? Icons.done_all : Icons.done, size: 14, color: m.read ? const Color(0xFF2F9BFF) : TidousColors.muted),
+                              ],
                             ),
                           ),
-                          IconButton.filled(
-                            tooltip: 'Envoyer',
-                            onPressed: _send,
-                            icon: const Icon(Icons.send, color: Colors.white),
-                          ),
-                        ],
-                      ),
+                      ],
                     ),
                   ),
-              ],
-            ),
+                  if (thread.blocked)
+                    const Padding(
+                      padding: EdgeInsets.all(16),
+                      child: Text('Vous ne pouvez plus vous écrire.', style: TextStyle(color: TidousColors.muted)),
+                    )
+                  else if (!thread.canWrite)
+                    Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        children: [
+                          Text(
+                            'Seuls les abonnés de ${thread.displayName} peuvent lui écrire.',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(color: TidousColors.muted),
+                          ),
+                          TextButton(onPressed: () => context.push('/c/${thread.username}'), child: const Text('Voir sa chaîne')),
+                        ],
+                      ),
+                    )
+                  else
+                    Composer(
+                      onSend: (content) => _deliver((thread, me) => ref.read(messagingRepositoryProvider).send(widget.id, thread, me, content)),
+                      onAudio: (bytes, mime, seconds) => _deliver((thread, me) => ref.read(messagingRepositoryProvider).sendAudio(widget.id, thread, me, bytes, mime: mime, seconds: seconds)),
+                    ),
+                ],
+              ),
+      ),
     );
   }
 }

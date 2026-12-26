@@ -15,7 +15,9 @@ class Comment {
       liked = j['liked'] as bool? ?? false,
       edited = j['edited'] as bool? ?? false,
       mine = j['mine'] as bool? ?? false,
-      canDelete = j['canDelete'] as bool? ?? false;
+      canDelete = j['canDelete'] as bool? ?? false,
+      createdAt = DateTime.tryParse(j['createdAt'] as String? ?? '') ?? DateTime(0);
+  final DateTime createdAt;
   final String id, authorId, author, body;
   final String? parentId;
   final int likes;
@@ -35,7 +37,9 @@ class Channel {
       followed = j['followed'] as bool,
       self = j['self'] as bool,
       subscriptionHtg = j['subscriptionHtg'] as int?,
-      subscriptionUsd = j['subscriptionUsd'] as int?;
+      subscriptionUsd = j['subscriptionUsd'] as int?,
+      subscribed = j['subscribed'] as bool? ?? false;
+  final bool subscribed;
   final String username, displayName, bio;
   final int followers, views;
   final bool followed, self;

@@ -31,6 +31,16 @@ export class MessageDto {
   @IsDefined() @ValidateNested() @Type(() => EnvelopeDto) envelope: EnvelopeDto;
 }
 
+export class BackupDto {
+  @Matches(/^[A-Za-z0-9+/]{22}==$/) salt: string;
+  @Length(40, 2000) @Matches(/^[A-Za-z0-9+/=]+$/) box: string;
+}
+
+export class AudioDto {
+  /** Son déjà chiffré par l'appareil. */
+  @Length(40, 700_000) @Matches(/^[A-Za-z0-9+/=]+$/) data: string;
+}
+
 /** Appareils par compte qui reçoivent les nouveaux messages : les plus récents. */
 const DEVICES = 5;
 
@@ -46,6 +56,24 @@ export class DevicesController {
     await this.db.insertInto('device_keys').values({ user_id: user.id, device_id: deviceId, public_key: dto.publicKey }).onConflict((c) => c.doNothing()).execute();
     const row = await this.db.selectFrom('device_keys').select('public_key').where('user_id', '=', user.id).where('device_id', '=', deviceId).executeTakeFirstOrThrow();
     if (row.public_key !== dto.publicKey) throw new Problem(409, 'device_key_conflict', 'Cet appareil a déjà une autre clé.');
+  }
+}
+
+/** La clé de messagerie, chiffrée, pour retrouver ses conversations sur un autre téléphone. */
+@Controller({ path: 'key-backup', version: '1' })
+export class KeyBackupController {
+  constructor(@Inject(DB) private readonly db: Db) {}
+
+  // Peu d'essais : la sauvegarde ne doit pas se télécharger en boucle.
+  @Throttle({ default: { limit: 20, ttl: 60_000 } }) @Get()
+  async show(@CurrentUser() user: AuthUser) {
+    return { backup: await this.db.selectFrom('key_backups').select(['salt', 'box']).where('user_id', '=', user.id).executeTakeFirst() ?? null };
+  }
+
+  @Throttle({ default: { limit: 10, ttl: 60_000 } }) @Put() @HttpCode(204)
+  async save(@CurrentUser() user: AuthUser, @Body() dto: BackupDto) {
+    await this.db.insertInto('key_backups').values({ user_id: user.id, salt: dto.salt, box: dto.box })
+      .onConflict((c) => c.column('user_id').doUpdateSet({ salt: dto.salt, box: dto.box, updated_at: new Date() })).execute();
   }
 }
 
@@ -121,13 +149,33 @@ export class MessagingController {
     await this.db.updateTable('conversations').set({ updated_at: new Date() }).where('id', '=', id).execute();
   }
 
-  /** Un créateur ne reçoit que les messages de ses abonnés ; un compte ordinaire les reçoit de tous. */
+  @Throttle({ default: { limit: 20, ttl: 60_000 } }) @Post(':id/audio')
+  async upload(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: AudioDto) {
+    const other = await this.other(user, id);
+    if (await this.videos.blocked(user.id, other)) throw new Problem(403, 'blocked', 'Vous ne pouvez plus vous écrire.');
+    await this.requireSubscription(user.id, other);
+    return this.db.insertInto('message_audio').values({ conversation_id: id, sender_id: user.id, data: dto.data }).returning('id').executeTakeFirstOrThrow();
+  }
+
+  @Get(':id/audio/:audioId')
+  async audio(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Param('audioId', ParseUUIDPipe) audioId: string) {
+    await this.other(user, id);
+    const row = await this.db.selectFrom('message_audio').select('data').where('id', '=', audioId).where('conversation_id', '=', id).executeTakeFirst();
+    if (!row) throw new Problem(404, 'not_found', 'Message vocal introuvable.');
+    return row;
+  }
+
+  /** Un créateur reçoit les messages de ses abonnés et des autres créateurs ; un compte ordinaire les reçoit de tous. */
   private async canWrite(sender: string, recipient: string) {
-    const creator = await this.db.selectFrom('creator_accounts').innerJoin('performers', 'performers.declared_by', 'creator_accounts.user_id').select('creator_accounts.id')
-      .where('creator_accounts.user_id', '=', recipient).where('performers.is_self', '=', true).where('performers.status', '=', 'verified').executeTakeFirst();
-    if (!creator) return true;
+    const creator = await this.verifiedCreator(recipient);
+    if (!creator || (await this.verifiedCreator(sender))) return true;
     const right = await this.db.selectFrom('entitlements').select('id').where('user_id', '=', sender).where('kind', '=', 'creator').where('creator_id', '=', creator.id).where('ends_at', '>', new Date()).executeTakeFirst();
     return Boolean(right);
+  }
+
+  private verifiedCreator(userId: string) {
+    return this.db.selectFrom('creator_accounts').innerJoin('performers', 'performers.declared_by', 'creator_accounts.user_id').select('creator_accounts.id')
+      .where('creator_accounts.user_id', '=', userId).where('performers.is_self', '=', true).where('performers.status', '=', 'verified').executeTakeFirst();
   }
 
   private async requireSubscription(sender: string, recipient: string) {

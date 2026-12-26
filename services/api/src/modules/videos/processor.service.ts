@@ -20,13 +20,14 @@ const even = (n: number) => Math.max(2, Math.round(n / 2) * 2);
 function branded(width: number, height: number, max: number, author: string, y: 'bottom' | 'middle') {
   const ratio = Math.min(1, max / Math.max(width, height));
   const w = even(width * ratio), h = even(height * ratio);
-  const logo = even(Math.min(w * 0.28, Math.max(w, h) * 0.2));
+  const logo = even(Math.min(w * 0.21, Math.max(w, h) * 0.15));
   const margin = even(w * 0.025);
-  const size = even(Math.max(14, Math.min(w, h) * 0.05));
+  // 8 pt sur un téléphone, où l'image occupe environ 360 points de large.
+  const size = Math.max(8, Math.round((w * 8) / 360));
   // Un pseudo ne contient que des lettres, chiffres et « _ » : rien à échapper dans le filtre.
   const name = author.replace(/[^a-zA-Z0-9_]/g, '');
   return `[0:v]scale=${w}:${h}[v];[1:v]scale=${logo}:-1,format=rgba,colorchannelmixer=aa=0.85[l];[v][l]overlay=W-w-${margin}:${margin},` +
-    `drawtext=fontfile='${FONT}':text='@${name}':fontsize=${size}:fontcolor=white@0.9:borderw=2:bordercolor=black@0.55:x=w-tw-${margin}:y=${y === 'bottom' ? `h-th-${margin}` : '(h-th)/2'}`;
+    `drawtext=fontfile='${FONT}':text='@${name}':fontsize=${size}:fontcolor=white@0.9:shadowcolor=black@0.6:shadowx=1:shadowy=1:x=w-tw-${margin}:y=${y === 'bottom' ? `h-th-${margin}` : '(h-th)/2'}`;
 }
 // Seuls des fichiers locaux peuvent être lus : un fichier piégé ne doit pas déclencher d'accès réseau.
 const SAFE = ['-protocol_whitelist', 'file'];

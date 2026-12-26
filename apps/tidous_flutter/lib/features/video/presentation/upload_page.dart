@@ -7,10 +7,8 @@ import '../../../core/network/api_error.dart';
 import '../../billing/data/billing.dart';
 import '../../billing/presentation/price_fields.dart';
 import '../data/video_repository.dart';
+import 'media_gallery.dart';
 import 'performer_sheet.dart';
-
-const _maxVideo = 500 * 1024 * 1024;
-const _maxPhoto = 15 * 1024 * 1024;
 
 class UploadPage extends ConsumerStatefulWidget {
   const UploadPage({super.key, this.story = false});
@@ -28,9 +26,18 @@ class _UploadPageState extends ConsumerState<UploadPage> {
   final _people = <String>{};
   final _htg = TextEditingController();
   final _usd = TextEditingController();
-  String _kind = 'video', _access = 'free';
-  PickedFile? _file;
-  String? _category, _uploadId, _error;
+  String _access = 'free';
+  List<PickedFile> _files = [];
+
+  /// Faux tant que l'on choisit dans la galerie.
+  bool _chosen = false;
+
+  /// Après un échec, ce qui est déjà envoyé ou publié n'est pas refait.
+  final _uploads = <PickedFile, String>{};
+  final _published = <PickedFile>{};
+  final _group = newGroupId();
+  int _current = 0;
+  String? _category, _error;
   bool _private = false, _nobody = false, _attest = false, _busy = false, _appears = false;
   double _progress = 0;
 
@@ -43,30 +50,12 @@ class _UploadPageState extends ConsumerState<UploadPage> {
     super.dispose();
   }
 
-  Future<void> _choose() async {
-    final photo = _kind == 'photo';
-    final picked = await ref.read(pickerProvider)(photo ? ['jpg', 'jpeg', 'png'] : ['mp4', 'mov', 'webm']);
-    if (picked == null || !mounted) return;
-    final error = picked.mime == null || picked.mime!.startsWith('image/') != photo
-        ? (photo ? 'Formats acceptés : JPG ou PNG.' : 'Formats acceptés : MP4, MOV ou WebM.')
-        : picked.size > (photo ? _maxPhoto : _maxVideo)
-        ? (photo ? 'La photo dépasse 15 Mo.' : 'La vidéo dépasse 500 Mo.')
-        : null;
-    setState(() {
-      _error = error;
-      if (error != null) return;
-      _file = picked;
-      _uploadId = null;
-      _progress = 0;
-    });
-  }
-
   Future<void> _publish() async {
     final me = ref.read(performersProvider).value?.where((p) => p.isSelf && p.status != 'rejected').firstOrNull;
     final error = me == null
         ? 'Envoyez d’abord votre pièce d’identité (une seule fois).'
-        : _file == null
-        ? 'Choisissez un fichier.'
+        : _files.isEmpty
+        ? 'Choisissez au moins une photo ou une vidéo.'
         : !widget.story && _title.text.trim().length < 3
         ? 'Le titre doit faire au moins 3 caractères.'
         : !widget.story && _category == null
@@ -85,27 +74,38 @@ class _UploadPageState extends ConsumerState<UploadPage> {
     });
     final repository = ref.read(videoRepositoryProvider);
     try {
-      // Après un échec de publication, le fichier déjà envoyé est réutilisé.
-      _uploadId ??= await repository.upload(
-        _kind,
-        _file!,
-        onProgress: (p) {
-          if (mounted) setState(() => _progress = p);
-        },
-      );
-      await repository.publish(
-        uploadId: _uploadId!,
-        title: widget.story && _title.text.trim().length < 3 ? 'Story' : _title.text.trim(),
-        description: _description.text.trim(),
-        categoryId: _category ?? ref.read(categoriesProvider).value!.first.id,
-        story: widget.story,
-        private: _private,
-        performerIds: _nobody ? [] : [if (_appears) me!.id, ..._people],
-        kind: _kind,
-        access: _access,
-        priceHtg: parsePrice(_htg.text),
-        priceUsd: parsePrice(_usd.text),
-      );
+      for (final (index, file) in _files.indexed) {
+        if (_published.contains(file)) continue;
+        if (mounted) {
+          setState(() {
+            _current = index + 1;
+            _progress = 0;
+          });
+        }
+        final kind = file.mime!.startsWith('image/') ? 'photo' : 'video';
+        _uploads[file] ??= await repository.upload(
+          kind,
+          file,
+          onProgress: (p) {
+            if (mounted) setState(() => _progress = p);
+          },
+        );
+        await repository.publish(
+          uploadId: _uploads[file]!,
+          title: widget.story && _title.text.trim().length < 3 ? 'Story' : _title.text.trim(),
+          description: _description.text.trim(),
+          categoryId: _category ?? ref.read(categoriesProvider).value!.first.id,
+          story: widget.story,
+          groupId: widget.story || _files.length == 1 ? null : _group,
+          private: _private,
+          performerIds: _nobody ? [] : [if (_appears) me!.id, ..._people],
+          kind: kind,
+          access: _access,
+          priceHtg: parsePrice(_htg.text),
+          priceUsd: parsePrice(_usd.text),
+        );
+        _published.add(file);
+      }
       ref.invalidate(myVideosProvider);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Envoyé. La publication sera visible après validation.')));
@@ -174,69 +174,45 @@ class _UploadPageState extends ConsumerState<UploadPage> {
       );
     }
 
+    if (!_chosen) {
+      return Scaffold(
+        appBar: AppBar(
+          leading: IconButton(tooltip: 'Fermer', icon: const Icon(Icons.close), onPressed: () => context.canPop() ? context.pop() : context.go('/')),
+          title: Text(widget.story ? 'Nouvelle story' : 'Nouvelle publication'),
+        ),
+        body: MediaGallery(
+          initial: _files,
+          onContinue: (files) => setState(() {
+            _files = files;
+            _chosen = true;
+            _error = null;
+          }),
+        ),
+      );
+    }
+
     return Scaffold(
       appBar: AppBar(
-        leading: IconButton(tooltip: 'Fermer', icon: const Icon(Icons.close), onPressed: _busy ? null : () => context.canPop() ? context.pop() : context.go('/')),
+        leading: IconButton(tooltip: 'Retour à la galerie', icon: const Icon(Icons.arrow_back), onPressed: _busy || _published.isNotEmpty ? null : () => setState(() => _chosen = false)),
         title: Text(widget.story ? 'Nouvelle story' : 'Publier'),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
         children: [
-          SegmentedButton<String>(
-            segments: const [
-              ButtonSegment(value: 'video', label: Text('Vidéo'), icon: Icon(Icons.movie_outlined)),
-              ButtonSegment(value: 'photo', label: Text('Photo'), icon: Icon(Icons.photo_outlined)),
-            ],
-            selected: {_kind},
-            onSelectionChanged: _busy
-                ? null
-                : (v) => setState(() {
-                    _kind = v.first;
-                    _file = null;
-                    _uploadId = null;
-                  }),
-          ),
-          const SizedBox(height: 12),
-          InkWell(
-            onTap: _busy ? null : _choose,
-            borderRadius: BorderRadius.circular(20),
-            child: Container(
-              height: 160,
-              decoration: BoxDecoration(
-                color: TidousColors.surface,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: TidousColors.pink, width: 1.5),
-              ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    _file == null
-                        ? Icons.cloud_upload_outlined
-                        : _kind == 'photo'
-                        ? Icons.photo_outlined
-                        : Icons.movie_outlined,
-                    size: 44,
-                    color: TidousColors.pink,
-                  ),
-                  const SizedBox(height: 8),
+          SizedBox(
+            height: 110,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              children: [
+                for (final file in _files)
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Text(
-                      _file?.name ?? (_kind == 'photo' ? 'Choisir une photo' : 'Choisir une vidéo'),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(14),
+                      child: SizedBox(width: 110, child: MediaThumb(file, key: ObjectKey(file))),
                     ),
                   ),
-                  Text(
-                    _file == null
-                        ? (_kind == 'photo' ? 'JPG ou PNG, 15 Mo maximum' : 'MP4, MOV ou WebM, 500 Mo maximum')
-                        : '${(_file!.size / 1024 / 1024).toStringAsFixed(1)} Mo — toucher pour changer',
-                    style: const TextStyle(color: TidousColors.muted, fontSize: 12),
-                  ),
-                ],
-              ),
+              ],
             ),
           ),
           if (widget.story)
@@ -336,7 +312,7 @@ class _UploadPageState extends ConsumerState<UploadPage> {
               child: LinearProgressIndicator(value: _progress > 0 && _progress < 1 ? _progress : null),
             ),
           const SizedBox(height: 16),
-          FilledButton(onPressed: _busy ? null : _publish, child: Text(_busy ? 'Envoi en cours…' : 'Publier')),
+          FilledButton(onPressed: _busy ? null : _publish, child: Text(_busy ? (_files.length > 1 ? 'Envoi $_current sur ${_files.length}…' : 'Envoi en cours…') : 'Publier')),
         ],
       ),
     );

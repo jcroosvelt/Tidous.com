@@ -32,7 +32,7 @@ class VideoTile extends StatelessWidget {
     contentPadding: const EdgeInsets.symmetric(vertical: 4),
     leading: SizedBox(width: 104, height: 60, child: VideoThumbnail(video)),
     title: Text(
-      video.title,
+      video.groupCount > 1 ? '${video.title} (+${video.groupCount - 1})' : video.title,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: const TextStyle(fontWeight: FontWeight.w700),

@@ -22,9 +22,10 @@ export class VideoQueries {
       .innerJoin('user_profiles', 'user_profiles.user_id', 'creator_accounts.user_id')
       .innerJoin('video_categories', 'video_categories.id', 'videos.category_id')
       .select(['videos.id', 'videos.title', 'videos.description', 'videos.status', 'videos.visibility', 'videos.created_at', 'videos.published_at', 'videos.rejection_reason', 'videos.no_people',
-        'creator_accounts.user_id as ownerId', 'user_profiles.username as author', 'video_categories.name as category', 'media_assets.duration_ms', 'media_assets.thumbnail_key', 'media_assets.playback_key', 'media_assets.preview_key', 'videos.is_story', 'videos.comments_enabled', 'videos.kind', 'videos.access', 'videos.price_usd', 'videos.creator_id', 'creator_accounts.sub_price_usd'])
+        'creator_accounts.user_id as ownerId', 'user_profiles.username as author', 'video_categories.name as category', 'media_assets.duration_ms', 'media_assets.thumbnail_key', 'media_assets.playback_key', 'media_assets.preview_key', 'videos.is_story', 'videos.group_id', 'videos.comments_enabled', 'videos.kind', 'videos.access', 'videos.price_usd', 'videos.creator_id', 'creator_accounts.sub_price_usd'])
       .select([gourdes('videos.price_htg', 'videos.price_usd').as('price_htg'), gourdes('creator_accounts.sub_price_htg', 'creator_accounts.sub_price_usd').as('sub_price_htg')])
       .select([
+        sql<string>`(SELECT count(*) FROM videos g WHERE g.group_id = videos.group_id AND g.status = 'published' AND g.deleted_at IS NULL)`.as('group_count'),
         sql<string>`(SELECT count(*) FROM video_reactions r WHERE r.video_id = videos.id AND r.value = 1)`.as('likes'),
         sql<string>`(SELECT count(*) FROM video_reactions r WHERE r.video_id = videos.id AND r.value = -1)`.as('dislikes'),
         sql<string>`(SELECT count(*) FROM video_views w WHERE w.video_id = videos.id)`.as('views'),
@@ -67,13 +68,16 @@ export class VideoQueries {
   }
 
   /** Ce que [user] a le droit d'ouvrir parmi ces publications. */
-  async unlocked(user: AuthUser | undefined, rows: { id: string; ownerId: string; access: string; creator_id: string }[]) {
+  async unlocked(user: AuthUser | undefined, rows: { id: string; ownerId: string; access: string; creator_id: string; group_id: string | null }[]) {
     if (!user) return new Set<string>();
     const staff = user.roles.some((r) => r === 'admin' || r === 'moderator');
     const rights = await this.db.selectFrom('entitlements').select(['kind', 'creator_id', 'video_id']).where('user_id', '=', user.id)
       .where((eb) => eb.or([eb('ends_at', 'is', null), eb('ends_at', '>', new Date())])).execute();
+    // Acheter une publication à plusieurs médias les débloque tous.
+    const bought = rights.flatMap((r) => (r.kind === 'post' && r.video_id ? [r.video_id] : []));
+    const groups = new Set(bought.length ? (await this.db.selectFrom('videos').select('group_id').where('id', 'in', bought).execute()).map((v) => v.group_id).filter(Boolean) : []);
     return new Set(rows.filter((row) => staff || row.ownerId === user.id || row.access === 'free'
-      || rights.some((r) => (row.access === 'subscribers' && r.kind === 'creator' && r.creator_id === row.creator_id) || (row.access === 'paid' && r.kind === 'post' && r.video_id === row.id))).map((row) => row.id));
+      || rights.some((r) => (row.access === 'subscribers' && r.kind === 'creator' && r.creator_id === row.creator_id) || (row.access === 'paid' && r.kind === 'post' && (r.video_id === row.id || (row.group_id !== null && groups.has(row.group_id)))))).map((row) => row.id));
   }
 
   /** Le temps de regarder, avec des pauses : deux fois la durée, dix minutes au moins. */
@@ -102,7 +106,7 @@ export class VideoQueries {
     // La vignette d'une photo la montrerait presque en entier : floutée si elle n'est pas ouverte.
     const thumbnail = row.kind === 'photo' && (open === null || locked) ? row.preview_key : row.thumbnail_key;
     return {
-      id: row.id, isStory: row.is_story, commentsEnabled: row.comments_enabled, kind: row.kind, title: row.title, description: row.description, status: row.status, visibility: row.visibility,
+      id: row.id, groupCount: Math.max(1, Number(row.group_count)), isStory: row.is_story, commentsEnabled: row.comments_enabled, kind: row.kind, title: row.title, description: row.description, status: row.status, visibility: row.visibility,
       author: row.author, category: row.category, noPeople: row.no_people, rejectionReason: row.rejection_reason,
       likes: Number(row.likes), dislikes: Number(row.dislikes), views: Number(row.views), comments: Number(row.comments),
       access: row.access, locked, priceHtg: money(row.price_htg), priceUsd: money(row.price_usd),

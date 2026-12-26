@@ -27,6 +27,9 @@ class _CommentsSectionState extends ConsumerState<CommentsSection> {
   String _sort = 'recent';
   Comment? _replyTo, _editing;
 
+  /// Replié, seul le dernier commentaire est montré.
+  bool _expanded = false;
+
   @override
   void dispose() {
     _input.dispose();
@@ -63,6 +66,7 @@ class _CommentsSectionState extends ConsumerState<CommentsSection> {
     final body = _input.text.trim();
     if (body.isEmpty) return;
     final editing = _editing, replyTo = _replyTo;
+    if (replyTo != null || editing != null) setState(() => _expanded = true);
     _run(() async {
       editing == null ? await _repository.addComment(widget.videoId, body, parentId: replyTo?.id) : await _repository.editComment(editing.id, body);
       if (mounted) _compose();
@@ -107,6 +111,14 @@ class _CommentsSectionState extends ConsumerState<CommentsSection> {
         await _run(() => _repository.block(c.authorId));
         _say('@${c.author} est bloqué : vous ne verrez plus ses messages.');
     }
+  }
+
+  Comment? _latest(List<Comment> items) {
+    Comment? last;
+    for (final c in items) {
+      if (c.parentId == null && (last == null || c.createdAt.isAfter(last.createdAt))) last = c;
+    }
+    return last;
   }
 
   Widget _tile(Comment c, bool signedIn) => Padding(
@@ -176,7 +188,12 @@ class _CommentsSectionState extends ConsumerState<CommentsSection> {
               tooltip: 'Options des commentaires',
               icon: const Icon(Icons.tune),
               onSelected: (option) async {
-                if (option != 'toggle') return setState(() => _sort = option);
+                if (option != 'toggle') {
+                  return setState(() {
+                    _sort = option;
+                    _expanded = true;
+                  });
+                }
                 await _run(() => _repository.enableComments(widget.videoId, !enabled));
               },
               itemBuilder: (_) => [
@@ -226,10 +243,14 @@ class _CommentsSectionState extends ConsumerState<CommentsSection> {
                 child: Text('Aucun commentaire.', style: TextStyle(color: TidousColors.muted)),
               ),
             // Chaque commentaire est suivi de ses réponses, les plus anciennes d'abord.
-            for (final top in data.items.where((c) => c.parentId == null)) ...[
-              _tile(top, signedIn),
-              for (final reply in data.items.reversed.where((c) => c.parentId == top.id)) _tile(reply, signedIn),
-            ],
+            if (_expanded)
+              for (final top in data.items.where((c) => c.parentId == null)) ...[
+                _tile(top, signedIn),
+                for (final reply in data.items.reversed.where((c) => c.parentId == top.id)) _tile(reply, signedIn),
+              ]
+            else if (_latest(data.items) case final last?)
+              _tile(last, signedIn),
+            if (data.items.length > 1) TextButton(onPressed: () => setState(() => _expanded = !_expanded), child: Text(_expanded ? 'Voir moins' : 'Voir plus')),
           ],
         ),
       ],

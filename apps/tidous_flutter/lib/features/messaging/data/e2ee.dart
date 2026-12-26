@@ -86,3 +86,38 @@ Future<String> safetyCode(List<DeviceKey> devices) async {
   final hash = await Sha256().hash(utf8.encode(lines.join('\n')));
   return [for (var i = 0; i < 12; i += 2) ((hash.bytes[i] << 8 | hash.bytes[i + 1]) % 100000).toString().padLeft(5, '0')].join(' ');
 }
+
+// Sauvegarde de la clé : chiffrée ici avec un mot de passe que le serveur ne reçoit jamais.
+// Elle permet de retrouver ses conversations sur un autre téléphone.
+const backupIterations = 310000;
+
+List<int> _randomBytes(int length) {
+  final random = Random.secure();
+  return List.generate(length, (_) => random.nextInt(256));
+}
+
+Future<SecretKey> _passwordKey(String password, List<int> salt, int iterations) =>
+    Pbkdf2(macAlgorithm: Hmac.sha256(), iterations: iterations, bits: 256).deriveKeyFromPassword(password: password, nonce: salt);
+
+Future<({String salt, String box})> sealBackup(DeviceIdentity identity, String password, {int iterations = backupIterations}) async {
+  final salt = _randomBytes(16);
+  return (salt: base64Encode(salt), box: await _seal(utf8.encode(await identity.serialize()), await _passwordKey(password, salt, iterations), 'tidous-backup-v1'));
+}
+
+/// La clé retrouvée, ou null si le mot de passe n'est pas le bon.
+Future<DeviceIdentity?> openBackup(({String salt, String box}) backup, String password, {int iterations = backupIterations}) async {
+  try {
+    final clear = await _open(backup.box, await _passwordKey(password, base64Decode(backup.salt), iterations), 'tidous-backup-v1');
+    return await DeviceIdentity.restore(utf8.decode(clear));
+  } on SecretBoxAuthenticationError {
+    return null;
+  }
+}
+
+/// Chiffre un son avec une clé neuve ; la clé voyage ensuite dans le message.
+Future<({String data, String key})> sealAudio(List<int> bytes) async {
+  final key = await _cipher.newSecretKey();
+  return (data: await _seal(bytes, key, 'tidous-audio-v1'), key: base64Encode(await key.extractBytes()));
+}
+
+Future<List<int>> openAudio(String data, String key) => _open(data, SecretKey(base64Decode(key)), 'tidous-audio-v1');

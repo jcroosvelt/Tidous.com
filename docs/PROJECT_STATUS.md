@@ -51,9 +51,9 @@ Statuts : NOT_STARTED, IN_PROGRESS, BLOCKED, TESTING, DONE.
 - Limite de débit en mémoire : une seule instance d'API (Redis à brancher ensuite).
 - Les conditions d'utilisation et la politique de cookies ne sont pas rédigées (version `2026-12-draft`).
 - L'envoi depuis le Web charge le fichier en mémoire : à remplacer par l'envoi reprenable de Bunny.
-- La base Neon « tidous » a la migration `0001_identity` seulement (`0002` à `0006` à appliquer) ; aucune API n'y est encore reliée.
+- La base Neon « tidous » a la migration `0001_identity` seulement (`0002` à `0008` à appliquer) ; aucune API n'y est encore reliée.
 - Appels, direct, cadeaux et Aide affichent « Pas encore disponible ».
-- Messagerie : la clé reste sur l'appareil ; un nouvel appareil ne lit pas les anciens messages. L'équipe ne peut pas lire les messages (blocage seulement, pas de signalement de message). Sur le Web, le chiffrement dépend du code servi par le site.
+- Messagerie : sans le mot de passe de messagerie, un nouveau téléphone ne lit pas les anciens messages ; un mot de passe faible pourrait être deviné par qui détient la base. L'équipe ne peut pas lire les messages (blocage seulement). L'interdiction des liens est appliquée par l'application, le serveur ne pouvant pas lire les messages. Sur le Web, le chiffrement dépend du code servi par le site.
 - Captures d'écran : un navigateur ne permet pas de les interdire ; filmer l'écran reste toujours possible.
 - Téléchargement : un utilisateur outillé peut encore enregistrer un contenu qu'il a le droit de voir ; seul un DRM le bloquerait.
 - L'APK pointe sur `http://localhost:3000` tant qu'aucune API n'est déployée.

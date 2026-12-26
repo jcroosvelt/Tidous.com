@@ -160,7 +160,7 @@ export class SocialController {
     const followed = user && await this.db.selectFrom('follows').select('creator_user_id').where('follower_user_id', '=', user.id).where('creator_user_id', '=', row.userId).executeTakeFirst();
     return {
       username: row.username, displayName: row.displayName, bio: row.bio, self: user?.id === row.userId,
-      followers: Number(followers.n), views: Number(views.n), followed: Boolean(followed),
+      followers: Number(followers.n), views: Number(views.n), followed: Boolean(followed), subscribed: user ? await this.subscribed(user.id, row.userId) : false,
       subscriptionHtg: row.htg === null ? null : Number(row.htg), subscriptionUsd: row.usd === null ? null : Number(row.usd),
     };
   }
@@ -169,6 +169,8 @@ export class SocialController {
   async follow(@CurrentUser() user: AuthUser, @Param('username') username: string) {
     const row = await this.creator(user, username);
     if (row.userId === user.id) throw new Problem(400, 'cannot_follow_self', 'Vous ne pouvez pas vous suivre.');
+    // Gratuit si le créateur n'a pas fixé d'abonnement ; sinon il faut être abonné.
+    if (row.usd !== null && !(await this.subscribed(user.id, row.userId))) throw new Problem(403, 'subscription_required', 'Pour suivre ce créateur, il faut vous abonner.');
     await this.db.insertInto('follows').values({ follower_user_id: user.id, creator_user_id: row.userId }).onConflict((c) => c.doNothing()).execute();
   }
 
@@ -176,6 +178,13 @@ export class SocialController {
   async unfollow(@CurrentUser() user: AuthUser, @Param('username') username: string) {
     const row = await this.creator(user, username);
     await this.db.deleteFrom('follows').where('follower_user_id', '=', user.id).where('creator_user_id', '=', row.userId).execute();
+  }
+
+  private async subscribed(userId: string, creatorUserId: string) {
+    const right = await this.db.selectFrom('entitlements').innerJoin('creator_accounts', 'creator_accounts.id', 'entitlements.creator_id').select('entitlements.id')
+      .where('entitlements.user_id', '=', userId).where('entitlements.kind', '=', 'creator').where('creator_accounts.user_id', '=', creatorUserId)
+      .where('entitlements.ends_at', '>', new Date()).executeTakeFirst();
+    return Boolean(right);
   }
 
   private async creator(viewer: AuthUser | undefined, username: string) {

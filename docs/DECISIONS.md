@@ -22,14 +22,14 @@
 | D16 | Sans compte : aperçu seulement (10 s au plus) ; la vidéo entière demande une connexion. La majorité est demandée au visiteur et la catégorie Adulte ne lui est pas montrée |
 | D17 | Contenus gratuits, réservés aux abonnés du créateur, ou à l'unité ; le créateur fixe ses prix en HTG et en USD |
 | D18 | Abonnement Tidous mensuel et annuel : permet de télécharger vidéos et photos |
-| D19 | Le logo Tidous reste incrusté en haut à droite de chaque vidéo et photo publiée ; le pseudo du créateur est incrusté à droite, en bas sur une photo, au milieu sur une vidéo |
-| D20 | « Suivre » un créateur est gratuit ; l'abonnement payant reste un droit distinct |
+| D19 | Logo Tidous (réduit d'un quart) en haut à droite de chaque vidéo et photo ; pseudo du créateur en Poppins, 8 pt vu sur téléphone, à droite : en bas sur une photo, au milieu sur une vidéo |
+| D20 | Suivre un créateur est gratuit s'il n'a pas fixé d'abonnement ; sinon il faut être abonné |
 | D21 | Un Short est une vidéo verticale de 90 s au plus |
 | D22 | Une vue est comptée une fois par compte, hors auteur ; un commentaire peut être retiré par son auteur, l'auteur de la publication ou l'équipe |
 | D23 | Catégories Musique, Sport et Cinéma retirées |
-| D24 | Seul un créateur (pièce validée par un administrateur) publie et met des stories. Les autres comptes regardent et commentent ; ils gardent « j'aime », suivre, enregistrer et messagerie |
+| D24 | Seul un créateur (pièce validée par un administrateur) publie et met des stories. Les autres comptes aiment, commentent, regardent et suivent (selon D20) |
 | D25 | Story : 24 h après validation, vidéo de 2 min au plus, même contrôle qu'une publication |
-| D26 | Messagerie chiffrée de bout en bout ; seuls les abonnés d'un créateur peuvent lui écrire |
+| D26 | Messagerie chiffrée de bout en bout ; seuls les abonnés d'un créateur et les autres créateurs vérifiés peuvent lui écrire |
 | D27 | Téléchargement réservé à l'abonnement Tidous. Fichier complet servi au lecteur seulement, liens courts liés au compte, nom du spectateur en filigrane dans le lecteur |
 | D28 | Captures d'écran réservées aux abonnés Tidous : bloquées sur Android ; sur le Web, seulement dissuadées (aucun navigateur ne permet de les interdire) |
 | D29 | Un lien partagé expire au bout d'une heure |
@@ -37,6 +37,13 @@
 | D31 | Les administrateurs fixent les prix des offres, le taux HTG/USD et la part de Tidous sur les revenus des créateurs |
 | D32 | En Haïti, les prix s'affichent en HTG et en USD ; un prix en gourdes laissé vide suit le taux |
 | D33 | À l'inscription, on demande un pseudo (pas de nom réel) |
+| D34 | Messages : texte, message vocal (2 min), stickers, émoticônes. Ni média ni lien |
+| D35 | Un nouveau téléphone retrouve les conversations avec un mot de passe de messagerie, inconnu de Tidous |
+| D36 | Tidous n'est pas destiné aux boutiques d'applications |
+| D37 | Bouton télécharger dans le lecteur : un abonné Tidous télécharge, les autres vont à la page d'abonnement |
+| D38 | Sous une vidéo : le dernier commentaire et « Voir plus », puis 10 autres vidéos et « Voir plus » |
+| D39 | Captures d'écran et icônes : abonnement Tidous, pas l'abonnement à un créateur |
+| D40 | Publier comme sur Facebook : galerie intégrée (Android ; sélecteur du navigateur sur le Web), jusqu'à 10 photos et vidéos, « Continuer », puis les détails. Elles forment une seule publication, validée média par média |
 
 ## Ouvertes
 
