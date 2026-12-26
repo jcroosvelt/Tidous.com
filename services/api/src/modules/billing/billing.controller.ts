@@ -1,3 +1,6 @@
+import { randomUUID } from 'node:crypto';
+import { Payments } from '../../integrations/payments/payments.js';
+import { fulfil, openOrder, type Sale } from './sales.js';
 import { requireCreator } from '../performers/creator.js';
 import { gourdes } from '../../database/money.js';
 import { Body, Controller, Get, HttpCode, Inject, Param, Post, Put } from '@nestjs/common';
@@ -35,19 +38,16 @@ export class GrantDto {
   @IsOptional() @IsBoolean() paid?: boolean;
 }
 
-/**
- * Offres et droits. Aucun paiement n'est encaissé ici : tant que MonCash, NatCash ou la carte ne sont pas
- * reliés, personne ne peut acheter, et seul un administrateur peut accorder un abonnement.
- */
+/** Offres, réglages et abonnements accordés par un administrateur. Les achats passent par PaymentsController. */
 @Controller({ version: '1' })
 export class BillingController {
-  constructor(@Inject(DB) private readonly db: Db) {}
+  constructor(@Inject(DB) private readonly db: Db, private readonly payments: Payments) {}
 
   @OptionalAuth() @Get('plans')
   async plans(@CurrentUser() user: AuthUser | undefined) {
     const rows = await this.db.selectFrom('platform_plans').select(['code', 'price_usd']).select(gourdes('price_htg', 'price_usd').as('price_htg')).orderBy('months').execute();
     const active = user && await this.db.selectFrom('entitlements').select('ends_at').where('user_id', '=', user.id).where('kind', '=', 'platform').where('ends_at', '>', new Date()).orderBy('ends_at', 'desc').executeTakeFirst();
-    return { items: rows.map((r) => ({ code: r.code, priceHtg: price(r.price_htg), priceUsd: price(r.price_usd) })), activeUntil: active?.ends_at ?? null, paymentsAvailable: false };
+    return { items: rows.map((r) => ({ code: r.code, priceHtg: price(r.price_htg), priceUsd: price(r.price_usd) })), activeUntil: active?.ends_at ?? null, paymentsAvailable: Boolean(this.payments.current) };
   }
 
   /** Visible par tout créateur : il doit savoir quelle part Tidous retient. */
@@ -112,19 +112,21 @@ export class BillingController {
       creator_user = creator.user_id;
       price_usd = creator.sub_price_usd;
     }
-    let sale: { amount_usd: number; commission_bps: number } | undefined;
+    const months = dto.plan === 'annual' ? 12 : 1;
     if (dto.paid) {
       if (!creator_id || price_usd === null) throw new Problem(409, 'creator_price_missing', 'Ce créateur n’a pas fixé le prix de son abonnement.');
       const { commission_bps } = await this.db.selectFrom('platform_settings').select('commission_bps').executeTakeFirstOrThrow();
       if (commission_bps === null) throw new Problem(409, 'commission_missing', 'Fixez d’abord la part de Tidous.');
-      sale = { amount_usd: Number(price_usd) * (dto.plan === 'annual' ? 12 : 1), commission_bps };
+      const sale: Sale = { buyer: target.user_id, kind: 'creator', creatorId: creator_id, months, amountUsd: Number(price_usd) * months, commissionBps: commission_bps, provider: 'manual', idempotencyKey: randomUUID() };
+      await this.db.transaction().execute(async (trx) => fulfil(trx, await openOrder(trx, sale), user.id));
+    } else {
+      const ends = new Date();
+      ends.setMonth(ends.getMonth() + months);
+      await this.db.insertInto('entitlements').values({ user_id: target.user_id, kind: creator_id ? 'creator' : 'platform', creator_id, ends_at: ends, source: 'admin', granted_by: user.id }).execute();
+      // S'abonner à un créateur, c'est aussi le suivre.
+      if (creator_user && creator_user !== target.user_id) await this.db.insertInto('follows').values({ follower_user_id: target.user_id, creator_user_id: creator_user }).onConflict((c) => c.doNothing()).execute();
     }
-    const ends = new Date();
-    ends.setMonth(ends.getMonth() + (dto.plan === 'annual' ? 12 : 1));
-    await this.db.insertInto('entitlements').values({ user_id: target.user_id, kind: creator_id ? 'creator' : 'platform', creator_id, ends_at: ends, source: 'admin', granted_by: user.id, ...sale }).execute();
-    // S'abonner à un créateur, c'est aussi le suivre.
-    if (creator_user && creator_user !== target.user_id) await this.db.insertInto('follows').values({ follower_user_id: target.user_id, creator_user_id: creator_user }).onConflict((c) => c.doNothing()).execute();
-    await this.db.insertInto('audit_logs').values({ actor_user_id: user.id, action: 'subscription.grant', target_type: 'user', target_id: target.user_id, metadata_json: JSON.stringify({ plan: dto.plan, creator: dto.creator ?? null, paid: sale?.amount_usd ?? null }) }).execute();
+    await this.db.insertInto('audit_logs').values({ actor_user_id: user.id, action: 'subscription.grant', target_type: 'user', target_id: target.user_id, metadata_json: JSON.stringify({ plan: dto.plan, creator: dto.creator ?? null, paid: Boolean(dto.paid) }) }).execute();
   }
 
   private async requireGourdes(dto: PricesDto) {

@@ -8,6 +8,7 @@ import '../../../app/theme/color_tokens.dart';
 import '../../../core/network/api_error.dart';
 import '../../home/presentation/home_page.dart';
 import '../data/billing.dart';
+import 'checkout.dart';
 
 /// Abonnement Tidous, mensuel ou annuel.
 class PlansPage extends ConsumerWidget {
@@ -16,6 +17,7 @@ class PlansPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final currency = ref.watch(currencyProvider).value ?? 'USD';
+    final payable = ref.watch(paymentsProvider).value?.available ?? false;
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(tooltip: tr('Retour'), icon: const Icon(Icons.arrow_back), onPressed: () => context.canPop() ? context.pop() : context.go('/')),
@@ -76,15 +78,30 @@ class PlansPage extends ConsumerWidget {
                               ],
                             ),
                           ),
-                          FilledButton(onPressed: null, child: Text(tr('Bientôt'))),
+                          FilledButton(
+                            onPressed: !payable || plan.usd == null
+                                ? null
+                                : () async {
+                                    final paid = await checkout(
+                                      context,
+                                      title: '${tr('Abonnement Tidous')} · ${plan.label}',
+                                      price: money(plan.htg, plan.usd, currency),
+                                      terms: tr('Payé une fois, sans renouvellement automatique.'),
+                                      item: {'kind': 'platform', 'plan': plan.code},
+                                    );
+                                    if (paid) ref.invalidate(plansProvider);
+                                  },
+                            child: Text(payable ? tr('Choisir') : tr('Bientôt')),
+                          ),
                         ],
                       ),
                     ),
                   ),
-                Padding(
-                  padding: EdgeInsets.only(top: 18),
-                  child: Text(tr('Le paiement par MonCash, NatCash et carte bancaire n’est pas encore activé.'), style: TextStyle(color: TidousColors.muted)),
-                ),
+                if (!payable)
+                  Padding(
+                    padding: EdgeInsets.only(top: 18),
+                    child: Text(tr('Le paiement par MonCash, NatCash et carte bancaire n’est pas encore activé.'), style: TextStyle(color: TidousColors.muted)),
+                  ),
               ],
             ),
           ),

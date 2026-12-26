@@ -38,7 +38,8 @@ Statuts : NOT_STARTED, IN_PROGRESS, BLOCKED, TESTING, DONE.
 | 2 | J’aime, commentaires, suivi, vues, recherche, chaînes publiques, Shorts | TESTING | hébergement et vrai volume ; modération des commentaires signalés |
 | 1 | Vérification e-mail, mot de passe oublié | BLOCKED | domaine et fournisseur e-mail ; écrans Flutter |
 | 1 | Âge et consentement des personnes filmées | IN_PROGRESS | tables et contraintes faites ; envoi des pièces (Bunny), contrôle et blocage de publication en Phase 2 |
-| 3 | MonCash, NatCash, carte, portefeuille, ledger | NOT_STARTED | comptes marchands |
+| 3 | Commandes, paiement de test, webhook, registre, remboursements, finances | TESTING | hébergement ; rapprochement avec les relevés d'un vrai fournisseur |
+| 3 | MonCash, NatCash, carte | BLOCKED | comptes marchands |
 | 4 | Stories, notifications dans l'application | TESTING | notifications poussées sur le téléphone |
 | 4 | Messagerie chiffrée de bout en bout | TESTING | temps réel (WebSocket), signalement d'un message, essai sur appareil |
 | 3 | Taux de change, commission de la plateforme (réglages) | TESTING | la commission ne sera prélevée qu'avec les paiements |
@@ -52,7 +53,7 @@ Statuts : NOT_STARTED, IN_PROGRESS, BLOCKED, TESTING, DONE.
 - Limite de débit en mémoire : une seule instance d'API (Redis à brancher ensuite).
 - Les conditions d'utilisation et la politique de cookies ne sont pas rédigées (version `2026-12-draft`).
 - L'envoi depuis le Web charge le fichier en mémoire : à remplacer par l'envoi reprenable de Bunny.
-- La base Neon « tidous » a les migrations `0001` à `0016` ; aucune API n'y est encore reliée.
+- La base Neon « tidous » a les migrations `0001` à `0017` ; aucune API n'y est encore reliée.
 - Cadeaux et Aide affichent « Pas encore disponible » ; appels et directs aussi tant que LiveKit n'est pas configuré.
 - Un appel acheté et jamais fait n'est pas remboursé automatiquement. Les appels et directs ne sont pas enregistrés : la modération d'un direct se fait pendant le direct.
 - Messagerie : sans le mot de passe de messagerie, un nouveau téléphone ne lit pas les anciens messages ; un mot de passe faible pourrait être deviné par qui détient la base. L'équipe ne peut pas lire les messages (blocage seulement). L'interdiction des liens est appliquée par l'application, le serveur ne pouvant pas lire les messages. Sur le Web, le chiffrement dépend du code servi par le site.

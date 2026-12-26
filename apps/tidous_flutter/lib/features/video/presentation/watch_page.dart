@@ -24,6 +24,7 @@ import '../data/video_repository.dart';
 import 'report_sheet.dart';
 import 'suggestions.dart';
 import '../data/saver.dart';
+import '../../billing/presentation/checkout.dart';
 
 /// Adresse publique de Tidous, quand elle existera.
 const publicUrl = String.fromEnvironment('PUBLIC_URL');
@@ -149,7 +150,20 @@ class WatchPage extends ConsumerWidget {
                             ? tr('Prix : {0}', [money(video.priceHtg, video.priceUsd, currency)])
                             : tr('Réservé aux abonnés : {0} / mois', [money(video.subscriptionHtg, video.subscriptionUsd, currency)]),
                       ),
-                      subtitle: Text(tr('Le paiement n’est pas encore activé.')),
+                      trailing: FilledButton(
+                        onPressed: () async {
+                          final sale = video.access == 'paid';
+                          final paid = await checkout(
+                            context,
+                            title: sale ? video.title : tr('S’abonner à @{0}', [video.author]),
+                            price: sale ? money(video.priceHtg, video.priceUsd, currency) : money(video.subscriptionHtg, video.subscriptionUsd, currency),
+                            terms: sale ? tr('Accès à ce contenu, payé une fois.') : tr('Un mois d’abonnement, sans renouvellement automatique.'),
+                            item: sale ? {'kind': 'post', 'videoId': video.id} : {'kind': 'creator', 'creator': video.author},
+                          );
+                          if (paid) ref.invalidate(videoProvider(id));
+                        },
+                        child: Text(video.access == 'paid' ? tr('Acheter') : tr('S’abonner')),
+                      ),
                     ),
                   ),
                 if (!signedIn)

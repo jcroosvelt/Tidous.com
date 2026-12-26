@@ -7,8 +7,21 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/network/api_error.dart';
 import '../../auth/presentation/session_provider.dart';
 import '../../billing/data/billing.dart';
+import '../../billing/presentation/checkout.dart';
 import '../../home/presentation/home_page.dart';
 import '../data/social.dart';
+
+/// Un mois d'abonnement au créateur [username].
+Future<void> subscribeTo(BuildContext context, WidgetRef ref, String username, String price) async {
+  final paid = await checkout(
+    context,
+    title: tr('S’abonner à @{0}', [username]),
+    price: price,
+    terms: tr('Un mois d’abonnement, sans renouvellement automatique.'),
+    item: {'kind': 'creator', 'creator': username},
+  );
+  if (paid && context.mounted) ref.invalidate(channelProvider(username));
+}
 
 /// Suivre est gratuit, sauf si le créateur a fixé un abonnement : il faut alors être abonné.
 class FollowButton extends ConsumerWidget {
@@ -25,14 +38,7 @@ class FollowButton extends ConsumerWidget {
         style: FilledButton.styleFrom(minimumSize: const Size(0, 38)),
         onPressed: () {
           if (ref.read(sessionProvider).value == null) return context.go('/connexion');
-          showDialog<void>(
-            context: context,
-            builder: (context) => AlertDialog(
-              title: Text(tr('S’abonner à @{0}', [username])),
-              content: Text(tr('{0} par mois.\n\nLe paiement n’est pas encore activé.', [price])),
-              actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Fermer')))],
-            ),
-          );
+          subscribeTo(context, ref, username, price);
         },
         child: Text(tr('S’abonner')),
       );

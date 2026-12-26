@@ -74,6 +74,7 @@ class _Period extends StatelessWidget {
       'paid' => tr('Payé : {0}, transaction {1}', [tr(payoutMethods[p.method]!), p.reference]),
       'due' => tr('Paiement attendu avant le {0}', [to]),
       'late' => tr('En retard depuis le {0}', [to]),
+      'offset' => tr('Retenu pour un remboursement'),
       _ => tr('En cours : se paie à partir du {0}', [from]),
     };
     return Card(
@@ -85,6 +86,7 @@ class _Period extends StatelessWidget {
           children: [
             Text(tr('Période {0} — ventes : {1}', [p.period.split('-').reversed.join('/'), p.sales]), style: const TextStyle(fontWeight: FontWeight.w700)),
             Text(tr('Encaissé : {0} — part Tidous : {1}', [money(null, p.grossUsd, 'USD'), money(null, p.commissionUsd, 'USD')])),
+            if (p.deductedUsd > 0) Text(tr('Remboursements retenus : {0}', [money(null, p.deductedUsd, 'USD')])),
             Text(tr('Pour vous : {0}', [money(p.netHtg, p.netUsd, p.netHtg == null ? 'USD' : 'HTG')]), style: const TextStyle(fontWeight: FontWeight.w800)),
             Text(status, style: TextStyle(color: p.status == 'late' ? TidousColors.pink : TidousColors.muted)),
           ],

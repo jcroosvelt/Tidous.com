@@ -55,6 +55,7 @@ class AdminPayouts extends ConsumerWidget {
       'paid' => tr('Payé : {0}, transaction {1}', [tr(payoutMethods[p.method]!), p.reference]),
       'due' => tr('À payer avant le {0}', [to]),
       'late' => tr('En retard depuis le {0}', [to]),
+      'offset' => tr('Retenu pour un remboursement'),
       _ => tr('En cours : se paie à partir du {0}', [from]),
     };
     return Card(
@@ -67,6 +68,7 @@ class AdminPayouts extends ConsumerWidget {
             Text('${p.displayName} (@${p.username})', style: const TextStyle(fontWeight: FontWeight.w700)),
             Text(tr('Période {0} — ventes : {1}', [p.period.split('-').reversed.join('/'), p.sales])),
             Text(tr('Encaissé : {0} — part Tidous : {1}', [money(null, p.grossUsd, 'USD'), money(null, p.commissionUsd, 'USD')])),
+            if (p.deductedUsd > 0) Text(tr('Remboursements retenus : {0}', [money(null, p.deductedUsd, 'USD')])),
             Text(tr('À verser : {0}', [money(p.netHtg, p.netUsd, p.netHtg == null ? 'USD' : 'HTG')]), style: const TextStyle(fontWeight: FontWeight.w800)),
             if (p.status != 'paid') SelectableText(p.destination == null ? tr('Le créateur n’a pas encore indiqué son compte.') : tr('Compte : {0}', [p.destination])),
             if (p.status == 'paid' && p.destination != null) Text(tr('Compte : {0}', [p.destination])),

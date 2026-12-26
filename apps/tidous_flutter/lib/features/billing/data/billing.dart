@@ -33,6 +33,7 @@ class Payout {
       grossUsd = j['grossUsd'] as int,
       commissionUsd = j['commissionUsd'] as int,
       netUsd = j['netUsd'] as int,
+      deductedUsd = j['deductedUsd'] as int,
       netHtg = j['netHtg'] as int?,
       status = j['status'] as String,
       method = j['method'] as String?,
@@ -41,7 +42,7 @@ class Payout {
       accountMethod = j['accountMethod'] as String?;
 
   final String username, displayName, period, status;
-  final int sales, grossUsd, commissionUsd, netUsd;
+  final int sales, grossUsd, commissionUsd, netUsd, deductedUsd;
   final int? netHtg;
   final String? method, reference, destination, accountMethod;
 
@@ -66,6 +67,34 @@ class Plan {
 
 typedef Plans = ({List<Plan> items, DateTime? activeUntil});
 
+/// Une commande, vue par l'acheteur ou par l'administrateur.
+class Order {
+  Order.fromJson(Map<String, dynamic> j)
+    : id = j['id'] as String,
+      kind = j['kind'] as String,
+      status = j['status'] as String,
+      amountMinor = j['amountMinor'] as int,
+      amountUsd = j['amountUsd'] as int?,
+      currency = j['currency'] as String,
+      test = j['test'] as bool,
+      createdAt = DateTime.parse(j['createdAt'] as String).toLocal(),
+      buyer = j['buyer'] as String?,
+      creator = j['creator'] as String?,
+      title = j['title'] as String?;
+
+  final String id, kind, status, currency;
+  final int amountMinor;
+  final int? amountUsd;
+  final bool test;
+  final DateTime createdAt;
+  final String? buyer, creator, title;
+
+  /// Le montant dans la devise où il a été payé.
+  String get amount => currency == 'HTG' ? money(amountMinor, null, 'HTG') : money(null, amountMinor, 'USD');
+}
+
+typedef Finance = ({int sales, int platform, int refunded, int owed, int paid, int test, int orders, int errors});
+
 class BillingRepository {
   BillingRepository(this.api);
   final ApiClient api;
@@ -89,6 +118,26 @@ class BillingRepository {
   Future<void> setPlanPrices(String code, int? htg, int usd) => api.dio.put<void>('/v1/admin/plans/$code', data: {'priceHtg': htg, 'priceUsd': usd});
   Future<void> grant(String username, String plan, {String creator = '', bool paid = false}) =>
       api.dio.post<void>('/v1/admin/subscriptions', data: {'username': username, 'plan': plan, if (creator.isNotEmpty) 'creator': creator, if (paid) 'paid': true});
+
+  Future<({bool available, bool test})> paymentsConfig() async {
+    final data = (await api.dio.get<Map<String, dynamic>>('/v1/payments/config')).data!;
+    return (available: data['available'] as bool, test: data['test'] as bool);
+  }
+
+  Future<Order> createOrder(Map<String, dynamic> item, String key) async => Order.fromJson((await api.dio.post<Map<String, dynamic>>('/v1/orders', data: {...item, 'idempotencyKey': key})).data!);
+
+  /// Paiement de test seulement.
+  Future<Order> simulate(String id, bool success) async =>
+      Order.fromJson((await api.dio.post<Map<String, dynamic>>('/v1/payments/sandbox/$id', data: {'outcome': success ? 'succeeded' : 'failed'})).data!);
+  Future<List<Order>> myOrders() => _orders('/v1/orders/mine');
+  Future<List<Order>> allOrders() => _orders('/v1/admin/orders');
+  Future<List<Order>> _orders(String path) async => [for (final o in (await api.dio.get<Map<String, dynamic>>(path)).data!['items'] as List) Order.fromJson(o as Map<String, dynamic>)];
+  Future<void> refund(String id, String reference) => api.dio.post<void>('/v1/admin/orders/$id/refund', data: {'reference': reference});
+  Future<Finance> finance() async {
+    final d = (await api.dio.get<Map<String, dynamic>>('/v1/admin/finance')).data!;
+    int n(String key) => d[key] as int;
+    return (sales: n('salesUsd'), platform: n('platformUsd'), refunded: n('refundedUsd'), owed: n('owedUsd'), paid: n('paidUsd'), test: n('testUsd'), orders: n('orders'), errors: n('errors'));
+  }
 
   Future<List<Payout>> payouts() => _payouts('/v1/admin/payouts');
   Future<PayoutAccount?> payoutAccount() async {
@@ -135,4 +184,17 @@ final earningsProvider = FutureProvider.autoDispose((ref) {
 final exchangeRateProvider = FutureProvider.autoDispose((ref) {
   ref.watch(sessionProvider);
   return ref.watch(billingRepositoryProvider).exchangeRate();
+});
+final paymentsProvider = FutureProvider.autoDispose((ref) => ref.watch(billingRepositoryProvider).paymentsConfig());
+final myOrdersProvider = FutureProvider.autoDispose((ref) {
+  ref.watch(sessionProvider);
+  return ref.watch(billingRepositoryProvider).myOrders();
+});
+final allOrdersProvider = FutureProvider.autoDispose((ref) {
+  ref.watch(sessionProvider);
+  return ref.watch(billingRepositoryProvider).allOrders();
+});
+final financeProvider = FutureProvider.autoDispose((ref) {
+  ref.watch(sessionProvider);
+  return ref.watch(billingRepositoryProvider).finance();
 });

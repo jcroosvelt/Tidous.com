@@ -19,6 +19,8 @@ import { CommunicationController } from './modules/communication/communication.c
 import { LiveController } from './modules/communication/live.controller.js';
 import { Storage } from './integrations/storage/storage.js';
 import { BillingController } from './modules/billing/billing.controller.js';
+import { PaymentsController } from './modules/billing/payments.controller.js';
+import { Payments } from './integrations/payments/payments.js';
 import { PayoutsController } from './modules/billing/payouts.controller.js';
 import { SocialController } from './modules/social/social.controller.js';
 import { DevicesController, KeyBackupController, MessagingController } from './modules/messaging/messaging.controller.js';
@@ -40,7 +42,7 @@ export class AppModule implements OnApplicationShutdown {
       module: AppModule,
       // Compteurs en mémoire : suffisant avec une seule instance, à déplacer dans Redis ensuite.
       imports: [ThrottlerModule.forRoot([{ limit: 120, ttl: 60_000 }])],
-      controllers: [AuthController, ProfilesController, ConsentsController, ContextController, AdminController, HealthController, MediaController, PerformersController, VideosController, ModerationController, BillingController, PayoutsController, SocialController, LibraryController, CommunicationController, CallsController, LiveController, MessagingController, DevicesController, KeyBackupController, NotificationsController],
+      controllers: [AuthController, ProfilesController, ConsentsController, ContextController, AdminController, HealthController, MediaController, PerformersController, VideosController, ModerationController, BillingController, PayoutsController, PaymentsController, SocialController, LibraryController, CommunicationController, CallsController, LiveController, MessagingController, DevicesController, KeyBackupController, NotificationsController],
       providers: [
         { provide: CONFIG, useValue: config },
         { provide: DB, useFactory: () => createDb(config.databaseUrl) },
@@ -53,6 +55,7 @@ export class AppModule implements OnApplicationShutdown {
         Processor,
         VideoQueries,
         Rooms,
+        Payments,
       ],
     };
   }

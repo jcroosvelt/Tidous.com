@@ -44,3 +44,9 @@ Routes sous `/v1/communication` : `config`, `calls` (offre, prix, vente par l'ad
 Essai local : compiler le serveur depuis le module Go `github.com/livekit/livekit`, le lancer avec `--dev --bind 127.0.0.1` (clés `devkey` / `secret`, réservées à cette machine).
 
 Limites : un serveur LiveKit seul ne révoque pas les jetons ; un spectateur exclu qui revient avec un ancien jeton est ressorti au prochain contrôle (toutes les 5 s tant que l'application du créateur est ouverte). Sans notification « push », un appel ne sonne que si l'application est ouverte. Selon les réseaux mobiles, un serveur propre demandera TURN.
+
+## Paiements
+
+Contrat `PaymentProvider` (`services/api/src/integrations/payments`). Un seul fournisseur existe : le test. MonCash, NatCash et carte : BLOCKED, comptes marchands requis ; leur confirmation passera par `POST /v1/payments/webhooks/{fournisseur}`.
+
+Test : `PAYMENT_SANDBOX_SECRET` (32 caractères minimum, hors production). En-tête `x-tidous-signature: t=<secondes>,v1=<HMAC-SHA256 de « t. » + corps>`, valable 5 minutes ; chaque événement traité une fois ; montant et devise vérifiés.

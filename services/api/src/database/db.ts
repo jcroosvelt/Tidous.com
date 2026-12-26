@@ -44,6 +44,10 @@ export interface Database {
   message_audio: { id: Generated<string>; conversation_id: string; sender_id: string; data: string; created_at: Generated<Date> };
   messages: { id: Generated<string>; conversation_id: string; sender_id: string; body: string; created_at: Generated<Date>; read_at: Nullable<Date> };
   notifications: { id: Generated<string>; user_id: string; kind: string; actor_id: Nullable<string>; video_id: Nullable<string>; created_at: Generated<Date>; read_at: Nullable<Date> };
+  orders: { id: Generated<string>; buyer_user_id: string; kind: OrderKind; creator_id: Nullable<string>; video_id: Nullable<string>; months: Nullable<number>; amount_minor: ColumnType<string, number, number>; currency: 'USD' | 'HTG'; amount_usd: number; commission_bps: Nullable<number>; status: Generated<'pending' | 'succeeded' | 'failed' | 'canceled' | 'refunded' | 'disputed'>; provider: string; idempotency_key: string; entitlement_id: Nullable<string>; created_at: Generated<Date>; paid_at: Nullable<Date>; refunded_at: Nullable<Date> };
+  payment_transactions: { id: Generated<string>; order_id: string; provider: string; provider_transaction_id: string; amount_minor: number; currency: string; status: 'succeeded' | 'failed' | 'refunded' | 'disputed'; created_at: Generated<Date>; updated_at: ColumnType<Date, Date | undefined, Date> };
+  payment_webhook_events: { id: Generated<string>; provider: string; event_id: string; signature_valid: boolean; processing_status: Generated<'processed' | 'ignored' | 'error' | 'rejected'>; error_message: Nullable<string>; received_at: Generated<Date>; processed_at: Nullable<Date> };
+  creator_ledger_entries: { id: Generated<string>; creator_id: string; order_id: Nullable<string>; entry_type: 'sale' | 'commission' | 'refund' | 'commission_refund'; amount_usd: number; created_at: Generated<Date> };
   platform_settings: { id: Generated<boolean>; commission_bps: Nullable<number>; htg_per_usd: Nullable<string> };
   audit_logs: { id: Generated<string>; actor_user_id: Nullable<string>; action: string; target_type: string; target_id: Nullable<string>; metadata_json: Generated<unknown>; ip_hash: Nullable<string>; created_at: Time };
 }
@@ -51,6 +55,7 @@ export interface Database {
 export type VideoStatus = 'processing' | 'failed' | 'in_review' | 'published' | 'rejected' | 'removed';
 export type Role = 'member' | 'creator' | 'moderator' | 'admin';
 export type Db = Kysely<Database>;
+export type OrderKind = 'platform' | 'creator' | 'post' | 'call';
 export type PayoutMethod = 'moncash' | 'natcash' | 'bank' | 'western_union' | 'other';
 export const DB = Symbol('DB');
 

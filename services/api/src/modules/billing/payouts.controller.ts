@@ -38,19 +38,19 @@ const describeAccount = (method: PayoutMethod, name: string, number: string, det
  */
 const lines = sql`
   WITH sales AS (
-    SELECT coalesce(e.creator_id, v.creator_id) AS creator_id,
-           date_trunc('month', ((e.created_at AT TIME ZONE 'America/Port-au-Prince')::date - 24) + interval '1 month')::date AS period,
-           e.amount_usd, round(e.amount_usd * e.commission_bps / 10000.0)::int AS commission
-    FROM entitlements e LEFT JOIN videos v ON v.id = e.video_id
-    WHERE e.amount_usd IS NOT NULL AND e.kind IN ('creator', 'post', 'call')
+    SELECT creator_id, date_trunc('month', ((created_at AT TIME ZONE 'America/Port-au-Prince')::date - 24) + interval '1 month')::date AS period,
+           entry_type, amount_usd
+    FROM creator_ledger_entries
   ), due AS (
-    SELECT creator_id, period, count(*)::int AS sales, sum(amount_usd)::int AS gross, sum(commission)::int AS commission
+    SELECT creator_id, period, count(*) FILTER (WHERE entry_type = 'sale')::int AS sales,
+           coalesce(sum(amount_usd) FILTER (WHERE entry_type = 'sale'), 0)::int AS gross,
+           coalesce(-sum(amount_usd) FILTER (WHERE entry_type = 'commission'), 0)::int AS commission,
+           coalesce(-sum(amount_usd) FILTER (WHERE entry_type IN ('refund','commission_refund')), 0)::int AS refunded
     FROM sales GROUP BY creator_id, period
   )
   SELECT p.username, p.display_name, to_char(d.period, 'YYYY-MM') AS period,
          coalesce(x.sales, d.sales) AS sales, coalesce(x.gross_usd, d.gross) AS gross, coalesce(x.commission_usd, d.commission) AS commission,
-         coalesce(x.net_usd, d.gross - d.commission) AS net,
-         CASE WHEN x.id IS NOT NULL THEN x.net_htg ELSE round((d.gross - d.commission) * s.htg_per_usd)::bigint END AS net_htg,
+         d.gross - d.commission AS earned, d.refunded, x.net_usd AS paid_net, x.net_htg AS paid_htg, s.htg_per_usd AS rate,
          CASE WHEN x.id IS NOT NULL THEN 'paid'
               WHEN today.date < d.period + 24 THEN 'open'
               WHEN today.date <= (d.period + interval '1 month')::date + 4 THEN 'due'
@@ -66,8 +66,8 @@ const lines = sql`
   LEFT JOIN creator_payout_accounts a ON a.creator_id = d.creator_id`;
 
 interface Line {
-  username: string; display_name: string; period: string; sales: number; gross: number; commission: number; net: number;
-  net_htg: string | null; status: 'open' | 'due' | 'late' | 'paid'; method: PayoutMethod | null; reference: string | null; paid_at: Date | null; creator_id: string;
+  username: string; display_name: string; period: string; sales: number; gross: number; commission: number; earned: number; refunded: number;
+  paid_net: number | null; paid_htg: string | null; rate: string | null; status: 'open' | 'due' | 'late' | 'paid'; method: PayoutMethod | null; reference: string | null; paid_at: Date | null; creator_id: string;
   destination: string | null; account_method: PayoutMethod | null; holder_name: string | null; account_number: string | null; detail: string | null;
 }
 
@@ -77,12 +77,32 @@ function looksLikeCard(value: string) {
   return sum % 10 === 0;
 }
 
-const item = (r: Line) => ({
-  username: r.username, displayName: r.display_name, period: r.period, sales: r.sales, grossUsd: r.gross, commissionUsd: r.commission,
-  netUsd: r.net, netHtg: r.net_htg === null ? null : Number(r.net_htg), status: r.status, method: r.method, reference: r.reference, paidAt: r.paid_at,
-  accountMethod: r.account_method,
-  destination: r.status === 'paid' ? r.destination || null : r.account_method && describeAccount(r.account_method, r.holder_name!, r.account_number!, r.detail),
-});
+/**
+ * Les lignes à payer ou payées. Un remboursement se retient sur la plus ancienne période non payée,
+ * sinon sur les ventes suivantes : une période déjà payée ne change jamais.
+ */
+export async function payoutLines(db: Db, creatorUser?: string) {
+  // Toutes les périodes sont lues : une coupe fausserait les retenues.
+  const { rows } = await sql<Line>`${lines} ${creatorUser ? sql`WHERE c.user_id = ${creatorUser}` : sql``} ORDER BY d.period, p.username`.execute(db);
+  const debt = new Map<string, number>();
+  for (const r of rows) debt.set(r.creator_id, (debt.get(r.creator_id) ?? 0) + r.refunded - (r.paid_net === null ? 0 : r.earned - r.paid_net));
+  return rows.map((r) => {
+    const paid = r.paid_net !== null;
+    const taken = paid ? r.earned - r.paid_net! : Math.min(debt.get(r.creator_id)!, r.earned);
+    if (!paid) debt.set(r.creator_id, debt.get(r.creator_id)! - taken);
+    const net = r.earned - taken;
+    const htg = paid ? r.paid_htg : r.rate === null ? null : Math.round(net * Number(r.rate));
+    const status = !paid && net === 0 && r.status !== 'open' ? 'offset' as const : r.status;
+    return {
+      creatorId: r.creator_id, username: r.username, displayName: r.display_name, period: r.period, sales: r.sales, grossUsd: r.gross, commissionUsd: r.commission,
+      deductedUsd: taken, netUsd: net, netHtg: htg === null ? null : Number(htg), status, method: r.method, reference: r.reference, paidAt: r.paid_at,
+      accountMethod: r.account_method,
+      destination: paid ? r.destination || null : r.account_method && describeAccount(r.account_method, r.holder_name!, r.account_number!, r.detail),
+    };
+  }).reverse();
+}
+
+const item = (line: Awaited<ReturnType<typeof payoutLines>>[number]) => ({ ...line, creatorId: undefined });
 
 @Controller({ version: '1' })
 export class PayoutsController {
@@ -90,8 +110,7 @@ export class PayoutsController {
 
   @Roles('admin') @Get('admin/payouts')
   async list() {
-    const { rows } = await sql<Line>`${lines} ORDER BY d.period DESC, p.username LIMIT 500`.execute(this.db);
-    return { items: rows.map(item) };
+    return { items: (await payoutLines(this.db)).slice(0, 500).map(item) };
   }
 
   @Get('creator/payout-account')
@@ -122,23 +141,22 @@ export class PayoutsController {
   /** Les revenus du créateur connecté, et seulement les siens. */
   @Get('creator/earnings')
   async mine(@CurrentUser() user: AuthUser) {
-    const { rows } = await sql<Line>`${lines} WHERE c.user_id = ${user.id} ORDER BY d.period DESC LIMIT 120`.execute(this.db);
-    return { items: rows.map(item) };
+    return { items: (await payoutLines(this.db, user.id)).slice(0, 120).map(item) };
   }
 
   @Roles('admin') @Post('admin/payouts') @HttpCode(204)
   async pay(@CurrentUser() user: AuthUser, @Body() dto: PayoutDto) {
-    const { rows } = await sql<Line>`${lines} WHERE p.username = ${dto.username.toLowerCase()} AND to_char(d.period, 'YYYY-MM') = ${dto.period}`.execute(this.db);
-    const line = rows[0];
+    const line = (await payoutLines(this.db)).find((l) => l.username === dto.username.toLowerCase() && l.period === dto.period);
     if (!line) throw new Problem(404, 'payout_not_found', 'Rien à payer pour ce créateur sur cette période.');
     if (line.status === 'paid') throw new Problem(409, 'already_paid', 'Cette période est déjà payée.');
     if (line.status === 'open') throw new Problem(409, 'period_open', 'Cette période se paie à partir du 25.');
+    if (line.status === 'offset') throw new Problem(404, 'payout_not_found', 'Rien à payer pour ce créateur sur cette période.');
     const inserted = await this.db.insertInto('creator_payouts').values({
-      creator_id: line.creator_id, period: `${line.period}-01`, sales: line.sales, gross_usd: line.gross, commission_usd: line.commission, net_usd: line.net,
-      net_htg: line.net_htg === null ? null : Number(line.net_htg), method: dto.method, reference: dto.reference.trim(), paid_by: user.id,
-      destination: line.account_method ? describeAccount(line.account_method, line.holder_name!, line.account_number!, line.detail) : '',
+      creator_id: line.creatorId, period: `${line.period}-01`, sales: line.sales, gross_usd: line.grossUsd, commission_usd: line.commissionUsd, net_usd: line.netUsd,
+      net_htg: line.netHtg, method: dto.method, reference: dto.reference.trim(), paid_by: user.id,
+      destination: line.destination ?? '',
     }).onConflict((c) => c.columns(['creator_id', 'period']).doNothing()).executeTakeFirst();
     if (!inserted.numInsertedOrUpdatedRows) throw new Problem(409, 'already_paid', 'Cette période est déjà payée.');
-    await this.db.insertInto('audit_logs').values({ actor_user_id: user.id, action: 'payout.record', target_type: 'creator', target_id: line.creator_id, metadata_json: JSON.stringify({ ...dto, netUsd: line.net }) }).execute();
+    await this.db.insertInto('audit_logs').values({ actor_user_id: user.id, action: 'payout.record', target_type: 'creator', target_id: line.creatorId, metadata_json: JSON.stringify({ ...dto, netUsd: line.netUsd }) }).execute();
   }
 }

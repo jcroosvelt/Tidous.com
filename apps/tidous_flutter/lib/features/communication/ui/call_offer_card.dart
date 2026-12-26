@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/theme/color_tokens.dart';
 import '../../../core/i18n/i18n.dart';
 import '../../billing/data/billing.dart';
+import '../../billing/presentation/checkout.dart';
 import '../data/communication.dart';
 import 'call_page.dart';
 
@@ -16,12 +17,13 @@ class CallOfferCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final offer = ref.watch(callOfferProvider(username)).value;
     if (offer == null || !offer.available) return const SizedBox.shrink();
+    final payable = ref.watch(paymentsProvider).value?.available ?? false;
     return Card(
       color: TidousColors.surface,
       child: ListTile(
         leading: const Icon(Icons.videocam_outlined, color: TidousColors.pink),
         title: Text(offer.usd == null ? tr('Appel vidéo') : tr('Appel vidéo à deux : {0}', [money(offer.htg, offer.usd, currency)])),
-        subtitle: Text(offer.paid ? tr('Appel payé, à faire') : tr('Le paiement n’est pas encore activé.')),
+        subtitle: Text(offer.paid ? tr('Appel payé, à faire') : payable ? tr('Un achat donne un appel.') : tr('Le paiement n’est pas encore activé.')),
         trailing: offer.paid
             ? IconButton.filled(
                 tooltip: tr('Appel vidéo'),
@@ -30,6 +32,20 @@ class CallOfferCard extends ConsumerWidget {
                   await startCall(context, ref, username);
                   ref.invalidate(callOfferProvider(username));
                 },
+              )
+            : payable
+            ? FilledButton(
+                onPressed: () async {
+                  final paid = await checkout(
+                    context,
+                    title: tr('Appel vidéo avec @{0}', [username]),
+                    price: money(offer.htg, offer.usd, currency),
+                    terms: tr('Un achat donne un appel, valable un an.'),
+                    item: {'kind': 'call', 'creator': username},
+                  );
+                  if (paid) ref.invalidate(callOfferProvider(username));
+                },
+                child: Text(tr('Acheter')),
               )
             : null,
       ),

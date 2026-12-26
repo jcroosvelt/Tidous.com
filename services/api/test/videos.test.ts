@@ -569,7 +569,6 @@ describe('paiement des créateurs', () => {
     const sell = (paid: boolean) => call('POST', '/v1/admin/subscriptions', admin, { username: 'payeur', plan: 'monthly', creator: 'auteur', paid });
     await call('PUT', '/v1/creator/prices', author, { priceHtg: 100000, priceUsd: 800 });
     await call('PUT', '/v1/admin/commission', admin, { percent: 25 });
-    await sql.query('UPDATE entitlements SET amount_usd = NULL, commission_bps = NULL');
     expect((await sell(true)).statusCode).toBe(204);
     expect((await sell(false)).statusCode).toBe(204); // offert : ne rapporte rien
     expect((await call('GET', '/v1/admin/payouts', fan)).statusCode).toBe(403);
@@ -599,12 +598,19 @@ describe('paiement des créateurs', () => {
     expect((await pay((await items())[0].period)).json().code).toBe('period_open');
 
     // La même vente faite le 24 puis le 25 juin 2025 tombe dans deux périodes différentes.
-    await sql.query("UPDATE entitlements SET created_at = '2025-06-24T12:00:00-04:00' WHERE amount_usd IS NOT NULL");
+    // Le registre refuse toute modification ; seul ce test la force pour voyager dans le temps.
+    const move = async (at: string) => {
+      await sql.query('ALTER TABLE creator_ledger_entries DISABLE TRIGGER creator_ledger_immutable');
+      await sql.query('UPDATE creator_ledger_entries SET created_at = $1', [at]);
+      await sql.query('ALTER TABLE creator_ledger_entries ENABLE TRIGGER creator_ledger_immutable');
+    };
+    await expect(sql.query('DELETE FROM creator_ledger_entries')).rejects.toThrow('registre');
+    await move('2025-06-24T12:00:00-04:00');
     expect((await items())[0]).toMatchObject({ period: '2025-06', status: 'late' });
     expect((await pay('2025-06')).statusCode).toBe(204);
     expect((await pay('2025-06')).json().code).toBe('already_paid');
     expect((await items())[0]).toMatchObject({ status: 'paid', reference: 'TX-1234', netUsd: 600 });
-    await sql.query("UPDATE entitlements SET created_at = '2025-06-25T12:00:00-04:00' WHERE amount_usd IS NOT NULL");
+    await move('2025-06-25T12:00:00-04:00');
     expect((await items()).map((i: { period: string }) => i.period)).toContain('2025-07');
   });
 });

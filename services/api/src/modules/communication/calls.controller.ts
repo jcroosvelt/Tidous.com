@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { Body, Controller, Get, HttpCode, Inject, Param, ParseUUIDPipe, Post, Put } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { IsBoolean, IsString, Length } from 'class-validator';
@@ -11,6 +12,7 @@ import { Rooms } from '../../integrations/rooms/rooms.js';
 import { PricesDto } from '../billing/billing.controller.js';
 import { requireCreator } from '../performers/creator.js';
 import { VideoQueries } from '../videos/videos.service.js';
+import { fulfil, openOrder, type Sale } from '../billing/sales.js';
 
 export class CallDto {
   /** La personne à appeler : le créateur dont on a payé l'appel, ou celle qui a payé le vôtre. */
@@ -121,17 +123,18 @@ export class CallsController {
     const seller = await this.seller(dto.creator);
     if (!seller) throw new Problem(404, 'creator_not_found', 'Créateur introuvable.');
     if (seller.user_id === buyer.user_id) throw new Problem(400, 'cannot_call_self', 'Vous ne pouvez pas vous appeler.');
-    let sale: { amount_usd: number; commission_bps: number } | undefined;
     if (dto.paid) {
       if (seller.call_price_usd === null) throw new Problem(409, 'call_price_missing', 'Ce créateur n’a pas fixé le prix de son appel vidéo.');
       const { commission_bps } = await this.db.selectFrom('platform_settings').select('commission_bps').executeTakeFirstOrThrow();
       if (commission_bps === null) throw new Problem(409, 'commission_missing', 'Fixez d’abord la part de Tidous.');
-      sale = { amount_usd: seller.call_price_usd, commission_bps };
+      const sale: Sale = { buyer: buyer.user_id, kind: 'call', creatorId: seller.id, months: null, amountUsd: seller.call_price_usd, commissionBps: commission_bps, provider: 'manual', idempotencyKey: randomUUID() };
+      await this.db.transaction().execute(async (trx) => fulfil(trx, await openOrder(trx, sale), user.id));
+    } else {
+      const ends = new Date();
+      ends.setFullYear(ends.getFullYear() + 1);
+      await this.db.insertInto('entitlements').values({ user_id: buyer.user_id, kind: 'call', creator_id: seller.id, ends_at: ends, source: 'admin', granted_by: user.id }).execute();
     }
-    const ends = new Date();
-    ends.setFullYear(ends.getFullYear() + 1);
-    await this.db.insertInto('entitlements').values({ user_id: buyer.user_id, kind: 'call', creator_id: seller.id, ends_at: ends, source: 'admin', granted_by: user.id, ...sale }).execute();
-    await this.db.insertInto('audit_logs').values({ actor_user_id: user.id, action: 'call.grant', target_type: 'user', target_id: buyer.user_id, metadata_json: JSON.stringify({ creator: dto.creator, paid: sale?.amount_usd ?? null }) }).execute();
+    await this.db.insertInto('audit_logs').values({ actor_user_id: user.id, action: 'call.grant', target_type: 'user', target_id: buyer.user_id, metadata_json: JSON.stringify({ creator: dto.creator, paid: Boolean(dto.paid) }) }).execute();
   }
 
   @Throttle({ default: { limit: 10, ttl: 60_000 } }) @Post()

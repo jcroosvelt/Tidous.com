@@ -10,7 +10,9 @@ import '../../features/auth/presentation/login_page.dart';
 import '../../features/auth/presentation/register_page.dart';
 import '../../features/auth/presentation/session_provider.dart';
 import '../../features/billing/presentation/creator_prices_page.dart';
+import '../../features/billing/presentation/finance_page.dart';
 import '../../features/billing/presentation/plans_page.dart';
+import '../../features/billing/presentation/purchases_page.dart';
 import '../../features/creator_channel/presentation/channel_page.dart';
 import '../../features/demo/presentation/demo_data.dart';
 import '../../features/discovery/presentation/explore_page.dart';
@@ -111,6 +113,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/studio', builder: (_, _) => const StudioPage()),
       GoRoute(path: '/abonnement', builder: (_, _) => const PlansPage()),
       GoRoute(path: '/tarifs', builder: (_, _) => const CreatorPricesPage()),
+      GoRoute(path: '/achats', builder: (_, _) => const PurchasesPage()),
+      GoRoute(path: '/finances', builder: (_, _) => const FinancePage()),
       GoRoute(path: '/revenus', builder: (_, _) => const EarningsPage()),
       GoRoute(
         path: '/publier',

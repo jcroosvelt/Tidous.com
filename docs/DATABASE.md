@@ -53,3 +53,7 @@ Sessions expirées : 30 jours. Événements bruts de paiement : durée légale c
 ## 0016 : appels vidéo payants et directs
 
 `communication_sessions` (appel ou direct, statut, accès), `live_bans`, `live_reports`. Aucun son, image ni jeton. `creator_accounts.call_price_htg` et `call_price_usd` ; un droit `entitlements.kind = 'call'` vaut un appel, consommé à `used_at`.
+
+## 0017 : paiements
+
+`orders`, `payment_transactions`, `payment_webhook_events` (le corps reçu n'est pas conservé), `creator_ledger_entries` (modification et effacement refusés par la base). Les paiements aux créateurs (0012) se calculent désormais sur le registre.

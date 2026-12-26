@@ -85,7 +85,10 @@ class PublicChannelPage extends ConsumerWidget {
                     child: ListTile(
                       leading: const Icon(Icons.lock_outline, color: TidousColors.pink),
                       title: Text(tr('Abonnement : {0} / mois', [money(channel.subscriptionHtg, channel.subscriptionUsd, currency)])),
-                      subtitle: Text(tr('Le paiement n’est pas encore activé.')),
+                      subtitle: Text(channel.subscribed ? tr('Abonnement actif') : tr('Toucher pour s’abonner')),
+                      onTap: () => ref.read(sessionProvider).value == null
+                          ? context.go('/connexion')
+                          : subscribeTo(context, ref, username, money(channel.subscriptionHtg, channel.subscriptionUsd, currency)),
                     ),
                   ),
                 if (!channel.self) CallOfferCard(username, currency: currency),

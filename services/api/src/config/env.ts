@@ -10,6 +10,8 @@ export interface Config {
   storageDir?: string;
   /** Serveur LiveKit ; absent, les appels et les directs sont désactivés. */
   livekit?: { url: string; key: string; secret: string };
+  /** Active le paiement de test, sans argent réel. Refusé en production. */
+  paymentSandboxSecret?: string;
   /** Modules de communication activés : rien par défaut. */
   modules: { video: boolean; live: boolean };
 }
@@ -27,8 +29,12 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
   const livekit = url && key && secret ? { url, key, secret } : undefined;
   if (livekit && env === 'production' && !livekit.url.startsWith('wss://')) throw new Error('LIVEKIT_URL doit commencer par wss://');
   const wanted = new Set((source.COMMUNICATION_MODULES ?? '').split(',').map((m) => m.trim()));
+  const sandbox = source.PAYMENT_SANDBOX_SECRET || undefined;
+  if (sandbox && env === 'production') throw new Error('PAYMENT_SANDBOX_SECRET est interdit en production');
+  if (sandbox && sandbox.length < 32) throw new Error('PAYMENT_SANDBOX_SECRET : 32 caractères minimum');
   return {
     env,
+    paymentSandboxSecret: sandbox,
     livekit,
     modules: { video: Boolean(livekit) && wanted.has('video'), live: Boolean(livekit) && wanted.has('live') },
     port: Number(source.PORT ?? 3000),
