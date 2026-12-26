@@ -52,7 +52,7 @@ class _RealtimeSyncState extends ConsumerState<RealtimeSync> {
     final api = ref.read(apiClientProvider);
     final token = api.accessToken;
     if (token == null) return _later();
-    final channel = _channel = WebSocketChannel.connect(Uri.parse('${apiUrl.replaceFirst('http', 'ws')}/v1/realtime'));
+    final channel = _channel = WebSocketChannel.connect(Uri.parse('${realtimeUrl.replaceFirst('http', 'ws')}/v1/realtime'));
     channel.ready.then((_) {
       if (generation == _generation) channel.sink.add(jsonEncode({'token': token}));
     }, onError: (_) {});

@@ -5,6 +5,8 @@ export interface Config {
   /** Connexion directe pour le temps réel : une connexion passant par un répartiteur ne peut pas écouter. */
   realtimeDatabaseUrl: string;
   jwtSecret: string;
+  /** Protège les tâches programmées ; absent, elles sont refusées. */
+  cronSecret?: string;
   webOrigins: string[];
   trustedProxyHops: number;
   geoOverride?: string;
@@ -41,7 +43,9 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
     modules: { video: Boolean(livekit) && wanted.has('video'), live: Boolean(livekit) && wanted.has('live') },
     port: Number(source.PORT ?? 3000),
     databaseUrl: source.DATABASE_URL,
-    realtimeDatabaseUrl: source.REALTIME_DATABASE_URL || source.DATABASE_URL,
+    // DATABASE_URL_UNPOOLED est la connexion directe fournie par l'intégration Neon de Vercel.
+    realtimeDatabaseUrl: source.REALTIME_DATABASE_URL || source.DATABASE_URL_UNPOOLED || source.DATABASE_URL,
+    cronSecret: source.CRON_SECRET || undefined,
     jwtSecret: source.JWT_SECRET,
     webOrigins: (source.WEB_ORIGINS ?? '').split(',').map((o) => o.trim()).filter(Boolean),
     trustedProxyHops: hops,
