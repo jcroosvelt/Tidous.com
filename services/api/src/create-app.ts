@@ -20,7 +20,7 @@ export async function createApp(config: Config, options: { email?: EmailSender; 
   adapter.getInstance().addHook('onRoute', (route) => {
     if (route.method === 'POST' && route.url.endsWith('/conversations/:id/audio')) route.bodyLimit = 800_000;
   });
-  const app = await NestFactory.create<NestFastifyApplication>(AppModule.register(config, options.email), adapter, { rawBody: true, ...(options.logger === false && { logger: false as const }) });
+  const app = await NestFactory.create<NestFastifyApplication>(AppModule.register(config, options.email), adapter, { rawBody: true, abortOnError: false, ...(options.logger === false && { logger: false as const }) });
   await app.register(fastifyCookie);
   await app.register(fastifyStatic, { root: resolve(config.storageDir ?? '.'), serve: false });
   // Les fichiers envoyés sont lus en flux ; leur taille est contrôlée à l'écriture.

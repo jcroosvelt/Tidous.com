@@ -30,4 +30,11 @@ try {
   // Ces messages nomment la variable en cause, jamais sa valeur.
   misconfigured((error as Error).message);
 }
-if (config) await start(config);
+// Sans « await » : l'hébergeur doit pouvoir finir de charger ce fichier pendant que le serveur se prépare.
+if (config) {
+  start(config).catch((error: Error & { code?: string }) => {
+    console.error(error);
+    // Le code seul : un message d'erreur pourrait contenir une adresse de base de données.
+    misconfigured(`démarrage impossible : ${error.code ?? error.name}`);
+  });
+}
