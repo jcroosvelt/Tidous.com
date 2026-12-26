@@ -8,8 +8,10 @@ import '../../../core/widgets/brand.dart';
 import '../../../core/widgets/ui.dart';
 import '../../auth/presentation/session_provider.dart';
 import '../../demo/presentation/demo_data.dart';
+import '../../notifications/data/notifications.dart';
 import '../../shell/presentation/app_drawer.dart';
 import '../../shell/presentation/nav_bar.dart';
+import '../../stories/presentation/stories_row.dart';
 import '../../video/data/video_repository.dart';
 import '../../video/presentation/video_tile.dart';
 
@@ -19,21 +21,15 @@ final currencyProvider = FutureProvider<String>((ref) async {
   return res.data!['currency'] as String;
 });
 
-class HomePage extends ConsumerStatefulWidget {
+class HomePage extends ConsumerWidget {
   const HomePage({super.key});
 
   @override
-  ConsumerState<HomePage> createState() => _HomePageState();
-}
-
-class _HomePageState extends ConsumerState<HomePage> {
-  String _category = demoCategories.first;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final signedIn = ref.watch(sessionProvider).value != null;
     final published = ref.watch(feedProvider).value ?? [];
-    final videos = demoVideos.where((v) => _category == 'Tous' || v.category == _category).toList();
+    final unread = signedIn ? ref.watch(inboxProvider).value?.unread ?? 0 : 0;
+    const videos = demoVideos;
     return Scaffold(
       drawer: signedIn ? const AppDrawer() : null,
       appBar: AppBar(
@@ -48,35 +44,25 @@ class _HomePageState extends ConsumerState<HomePage> {
         actions: [
           if (!signedIn) TextButton(onPressed: () => context.go('/connexion'), child: const Text('Se connecter')),
           IconButton(tooltip: 'Rechercher', icon: const Icon(Icons.search), onPressed: () => context.go('/explorer')),
-          if (signedIn) IconButton(tooltip: 'Notifications', icon: const Icon(Icons.notifications_none), onPressed: () => notAvailable(context)),
+          if (signedIn)
+            IconButton(
+              tooltip: 'Notifications',
+              icon: Badge(isLabelVisible: unread > 0, label: Text('$unread'), backgroundColor: TidousColors.pink, child: const Icon(Icons.notifications_none)),
+              onPressed: () async {
+                await context.push('/notifications');
+                ref.invalidate(inboxProvider);
+              },
+            ),
         ],
       ),
       bottomNavigationBar: const TidousNavBar(current: '/'),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
         children: [
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              spacing: 8,
-              children: [
-                for (final c in demoCategories)
-                  ChoiceChip(
-                    label: Text(c),
-                    selected: c == _category,
-                    showCheckmark: false,
-                    selectedColor: const Color(0xFFD6006F),
-                    backgroundColor: TidousColors.surface,
-                    side: BorderSide.none,
-                    shape: const StadiumBorder(),
-                    onSelected: (_) => setState(() => _category = c),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
+          if (signedIn) const StoriesRow(),
+          const SizedBox(height: 8),
           if (published.isNotEmpty) ...[const Text('Nouveautés', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)), for (final v in published) VideoTile(v), const SizedBox(height: 14)],
-          if (videos.isNotEmpty) _Hero(videos.first),
+          _Hero(videos.first),
           const SizedBox(height: 18),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -125,7 +111,7 @@ class _Hero extends StatelessWidget {
           aspectRatio: 1.25,
           child: DemoArt(
             video.id,
-            icon: Icons.mic_external_on,
+            icon: Icons.favorite_outline,
             radius: 20,
             child: Align(
               alignment: Alignment.bottomLeft,

@@ -5,10 +5,25 @@ import '../../auth/presentation/session_provider.dart';
 import '../../video/data/video_repository.dart';
 
 class Comment {
-  Comment.fromJson(Map<String, dynamic> j) : id = j['id'] as String, author = j['author'] as String, body = j['body'] as String, canDelete = j['canDelete'] as bool? ?? false;
-  final String id, author, body;
-  final bool canDelete;
+  Comment.fromJson(Map<String, dynamic> j)
+    : id = j['id'] as String,
+      parentId = j['parentId'] as String?,
+      authorId = j['authorId'] as String? ?? '',
+      author = j['author'] as String,
+      body = j['body'] as String,
+      likes = j['likes'] as int? ?? 0,
+      liked = j['liked'] as bool? ?? false,
+      edited = j['edited'] as bool? ?? false,
+      mine = j['mine'] as bool? ?? false,
+      canDelete = j['canDelete'] as bool? ?? false;
+  final String id, authorId, author, body;
+  final String? parentId;
+  final int likes;
+  final bool liked, edited, mine, canDelete;
 }
+
+typedef Comments = ({bool enabled, List<Comment> items});
+typedef CommentsKey = ({String videoId, String sort});
 
 class Channel {
   Channel.fromJson(Map<String, dynamic> j)
@@ -39,9 +54,18 @@ class SocialRepository {
   ];
 
   Future<void> react(String videoId, int value) => api.dio.put<void>('/v1/videos/$videoId/reaction', data: {'value': value});
-  Future<List<Comment>> comments(String videoId) => _list('/v1/videos/$videoId/comments', Comment.fromJson);
-  Future<void> addComment(String videoId, String body) => api.dio.post<void>('/v1/videos/$videoId/comments', data: {'body': body});
+  Future<Comments> comments(String videoId, String sort) async {
+    final data = await _get('/v1/videos/$videoId/comments', {'sort': sort});
+    return (enabled: data['enabled'] as bool? ?? true, items: [for (final item in data['items'] as List) Comment.fromJson(item as Map<String, dynamic>)]);
+  }
+
+  Future<void> addComment(String videoId, String body, {String? parentId}) => api.dio.post<void>('/v1/videos/$videoId/comments', data: {'body': body, 'parentId': ?parentId});
+  Future<void> editComment(String id, String body) => api.dio.put<void>('/v1/comments/$id', data: {'body': body});
   Future<void> deleteComment(String id) => api.dio.delete<void>('/v1/comments/$id');
+  Future<void> likeComment(String id, bool liked) => api.dio.put<void>('/v1/comments/$id/like', data: {'liked': liked});
+  Future<void> reportComment(String id, String reason) => api.dio.post<void>('/v1/comments/$id/reports', data: {'reason': reason});
+  Future<void> enableComments(String videoId, bool enabled) => api.dio.put<void>('/v1/videos/$videoId/comments-enabled', data: {'enabled': enabled});
+  Future<void> block(String userId) => api.dio.put<void>('/v1/users/$userId/block');
 
   Future<Channel> channel(String username) async => Channel.fromJson(await _get('/v1/creators/$username'));
   Future<void> follow(String username, bool follow) => follow ? api.dio.put<void>('/v1/creators/$username/follow') : api.dio.delete<void>('/v1/creators/$username/follow');
@@ -53,9 +77,9 @@ class SocialRepository {
 final socialRepositoryProvider = Provider((ref) => SocialRepository(ref.watch(apiClientProvider)));
 
 /// Rechargées quand l'utilisateur change.
-final commentsProvider = FutureProvider.autoDispose.family<List<Comment>, String>((ref, id) {
+final commentsProvider = FutureProvider.autoDispose.family<Comments, CommentsKey>((ref, key) {
   ref.watch(sessionProvider);
-  return ref.watch(socialRepositoryProvider).comments(id);
+  return ref.watch(socialRepositoryProvider).comments(key.videoId, key.sort);
 });
 final channelProvider = FutureProvider.autoDispose.family<Channel, String>((ref, username) {
   ref.watch(sessionProvider);

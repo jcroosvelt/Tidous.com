@@ -1,3 +1,4 @@
+import { gourdes } from '../../database/money.js';
 import { Inject, Injectable } from '@nestjs/common';
 import { sql } from 'kysely';
 import { Problem } from '../../common/problem.js';
@@ -6,6 +7,8 @@ import { Storage } from '../../integrations/storage/storage.js';
 import type { AuthUser } from '../../common/auth.guard.js';
 
 export type VideoRow = Awaited<ReturnType<ReturnType<VideoQueries['base']>['executeTakeFirstOrThrow']>>;
+
+export const STORY_MS = 24 * 3600 * 1000;
 
 /** Lecture commune des vidéos : jointures et liens signés. */
 @Injectable()
@@ -19,7 +22,8 @@ export class VideoQueries {
       .innerJoin('user_profiles', 'user_profiles.user_id', 'creator_accounts.user_id')
       .innerJoin('video_categories', 'video_categories.id', 'videos.category_id')
       .select(['videos.id', 'videos.title', 'videos.description', 'videos.status', 'videos.visibility', 'videos.created_at', 'videos.published_at', 'videos.rejection_reason', 'videos.no_people',
-        'creator_accounts.user_id as ownerId', 'user_profiles.username as author', 'video_categories.name as category', 'media_assets.duration_ms', 'media_assets.thumbnail_key', 'media_assets.playback_key', 'media_assets.preview_key', 'videos.kind', 'videos.access', 'videos.price_htg', 'videos.price_usd', 'videos.creator_id', 'creator_accounts.sub_price_htg', 'creator_accounts.sub_price_usd'])
+        'creator_accounts.user_id as ownerId', 'user_profiles.username as author', 'video_categories.name as category', 'media_assets.duration_ms', 'media_assets.thumbnail_key', 'media_assets.playback_key', 'media_assets.preview_key', 'videos.is_story', 'videos.comments_enabled', 'videos.kind', 'videos.access', 'videos.price_usd', 'videos.creator_id', 'creator_accounts.sub_price_usd'])
+      .select([gourdes('videos.price_htg', 'videos.price_usd').as('price_htg'), gourdes('creator_accounts.sub_price_htg', 'creator_accounts.sub_price_usd').as('sub_price_htg')])
       .select([
         sql<string>`(SELECT count(*) FROM video_reactions r WHERE r.video_id = videos.id AND r.value = 1)`.as('likes'),
         sql<string>`(SELECT count(*) FROM video_reactions r WHERE r.video_id = videos.id AND r.value = -1)`.as('dislikes'),
@@ -46,6 +50,7 @@ export class VideoQueries {
     const staff = user?.roles.some((r) => r === 'admin' || r === 'moderator') ?? false;
     if (own || staff) return row;
     if (row.status !== 'published' || row.visibility !== 'public') throw notFound;
+    if (row.is_story && row.published_at!.getTime() < Date.now() - STORY_MS) throw notFound;
     if (!user && row.slug === 'adulte') throw new Problem(401, 'unauthenticated', 'Connectez-vous pour voir cette vidéo.');
     if (user && (await this.blocked(row.ownerId, user.id))) throw notFound;
     return row;
@@ -71,15 +76,33 @@ export class VideoQueries {
       || rights.some((r) => (row.access === 'subscribers' && r.kind === 'creator' && r.creator_id === row.creator_id) || (row.access === 'paid' && r.kind === 'post' && r.video_id === row.id))).map((row) => row.id));
   }
 
+  /** Le temps de regarder, avec des pauses : deux fois la durée, dix minutes au moins. */
+  private lifetime(row: VideoRow) {
+    return Math.max(600, Math.ceil((Number(row.duration_ms ?? 0) / 1000) * 2));
+  }
+
+  /** Lien de téléchargement, valable deux minutes. */
+  downloadUrl(row: VideoRow, viewer: string) {
+    return this.storage.signedUrl(row.playback_key!, { viewer, download: true, seconds: 120 });
+  }
+
+  share(id: string) {
+    return this.storage.shareToken(id);
+  }
+
+  readShare(token: string) {
+    return this.storage.readShareToken(token);
+  }
+
   /** [open] : null pour un visiteur, sinon l'ensemble des publications ouvertes à l'utilisateur. */
-  view(row: VideoRow, open: Set<string> | null, withPlayback = false) {
+  view(row: VideoRow, open: Set<string> | null, viewer?: string) {
     const locked = open !== null && !open.has(row.id);
     const sign = (key: string | null) => (key ? this.storage.signedUrl(key) : null);
     const money = (value: string | null) => (value === null ? null : Number(value));
     // La vignette d'une photo la montrerait presque en entier : floutée si elle n'est pas ouverte.
     const thumbnail = row.kind === 'photo' && (open === null || locked) ? row.preview_key : row.thumbnail_key;
     return {
-      id: row.id, kind: row.kind, title: row.title, description: row.description, status: row.status, visibility: row.visibility,
+      id: row.id, isStory: row.is_story, commentsEnabled: row.comments_enabled, kind: row.kind, title: row.title, description: row.description, status: row.status, visibility: row.visibility,
       author: row.author, category: row.category, noPeople: row.no_people, rejectionReason: row.rejection_reason,
       likes: Number(row.likes), dislikes: Number(row.dislikes), views: Number(row.views), comments: Number(row.comments),
       access: row.access, locked, priceHtg: money(row.price_htg), priceUsd: money(row.price_usd),
@@ -89,7 +112,7 @@ export class VideoQueries {
       thumbnailUrl: sign(thumbnail),
       previewUrl: sign(row.preview_key),
       // Le fichier entier n'est lié que pour un compte connecté qui y a droit.
-      ...(withPlayback && open !== null && !locked && { playbackUrl: sign(row.playback_key) }),
+      ...(viewer && open !== null && !locked && row.playback_key && { playbackUrl: this.storage.signedUrl(row.playback_key, { viewer, seconds: this.lifetime(row) }) }),
     };
   }
 }

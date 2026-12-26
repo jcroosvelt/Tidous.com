@@ -53,7 +53,7 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
           TextFormField(
             controller: _name,
             maxLength: 60,
-            decoration: const InputDecoration(labelText: 'Nom affiché'),
+            decoration: const InputDecoration(labelText: 'Pseudo affiché'),
             validator: (v) => v != null && v.trim().isNotEmpty ? null : 'Entrez un nom.',
           ),
           const SizedBox(height: 8),

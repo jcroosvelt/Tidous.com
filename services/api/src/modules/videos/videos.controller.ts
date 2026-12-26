@@ -1,4 +1,5 @@
-import { Body, Controller, Delete, Get, HttpCode, Inject, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
+import { requireCreator } from '../performers/creator.js';
+import { Body, Controller, Delete, Get, HttpCode, Inject, Param, ParseUUIDPipe, Post, Put, Query } from '@nestjs/common';
 import { Type } from 'class-transformer';
 import { ArrayMaxSize, ArrayUnique, Equals, IsArray, IsBoolean, IsDateString, IsIn, IsInt, IsOptional, IsString, IsUUID, Length, Max, MaxLength, Min, ValidateIf } from 'class-validator';
 import { Throttle } from '@nestjs/throttler';
@@ -10,7 +11,7 @@ import { MAX_PRICE } from '../billing/billing.controller.js';
 import { like } from '../social/social.controller.js';
 import { claimUpload } from '../performers/performers.controller.js';
 import { Processor } from './processor.service.js';
-import { VideoQueries } from './videos.service.js';
+import { STORY_MS, VideoQueries } from './videos.service.js';
 
 export class CreateVideoDto {
   @IsUUID() uploadId: string;
@@ -23,10 +24,17 @@ export class CreateVideoDto {
   @IsBoolean() noPeople: boolean;
   @IsOptional() @IsIn(['video', 'photo']) kind: 'video' | 'photo' = 'video';
   @IsOptional() @IsIn(['free', 'subscribers', 'paid']) access: 'free' | 'subscribers' | 'paid' = 'free';
-  @ValidateIf((o) => o.access === 'paid') @IsInt() @Min(100) @Max(MAX_PRICE) priceHtg?: number;
+  /** Vide : suit le taux de change. */
+  @IsOptional() @IsInt() @Min(100) @Max(MAX_PRICE) priceHtg?: number;
   @ValidateIf((o) => o.access === 'paid') @IsInt() @Min(50) @Max(MAX_PRICE) priceUsd?: number;
+  /** Story : visible 24 h après sa validation. */
+  @IsOptional() @IsBoolean() story: boolean = false;
   /** L'auteur certifie détenir les droits et le consentement de toute personne visible. */
   @Equals(true) attestRights: boolean;
+}
+
+export class SavedDto {
+  @IsBoolean() saved: boolean;
 }
 
 export class ReportDto {
@@ -63,16 +71,19 @@ export class VideosController {
       }
       const category = await trx.selectFrom('video_categories').select('id').where('id', '=', dto.categoryId).where('active', '=', true).executeTakeFirst();
       if (!category) throw new Problem(400, 'unknown_category', 'Catégorie inconnue.');
-      const identity = await trx.selectFrom('performers').select('id').where('declared_by', '=', user.id).where('is_self', '=', true).where('status', '<>', 'rejected').executeTakeFirst();
-      if (!identity) throw new Problem(400, 'identity_required', "Envoyez d'abord votre pièce d'identité (une seule fois).");
+      await requireCreator(trx, user.id);
       await claimUpload(trx, user.id, dto.uploadId, dto.kind);
       await trx.insertInto('creator_accounts').values({ user_id: user.id }).onConflict((c) => c.doNothing()).execute();
       await trx.insertInto('user_roles').values({ user_id: user.id, role_key: 'creator' }).onConflict((c) => c.doNothing()).execute();
-      const creator = await trx.selectFrom('creator_accounts').select(['id', 'status', 'sub_price_htg']).where('user_id', '=', user.id).executeTakeFirstOrThrow();
+      const creator = await trx.selectFrom('creator_accounts').select(['id', 'status', 'sub_price_usd']).where('user_id', '=', user.id).executeTakeFirstOrThrow();
       if (creator.status !== 'active') throw new Problem(403, 'creator_suspended', 'Votre chaîne est suspendue.');
-      if (dto.access === 'subscribers' && creator.sub_price_htg === null) throw new Problem(400, 'subscription_price_required', "Fixez d'abord le prix de votre abonnement.");
+      if (dto.access === 'subscribers' && creator.sub_price_usd === null) throw new Problem(400, 'subscription_price_required', "Fixez d'abord le prix de votre abonnement.");
       const asset = await trx.insertInto('media_assets').values({ owner_user_id: user.id, upload_id: dto.uploadId }).returning('id').executeTakeFirstOrThrow();
-      const video = await trx.insertInto('videos').values({ creator_id: creator.id, media_asset_id: asset.id, title: dto.title.trim(), description: dto.description.trim(), category_id: dto.categoryId, visibility: dto.visibility, no_people: dto.noPeople, kind: dto.kind, access: dto.access, price_htg: dto.access === 'paid' ? dto.priceHtg : null, price_usd: dto.access === 'paid' ? dto.priceUsd : null }).returning('id').executeTakeFirstOrThrow();
+      if (dto.access === 'paid' && dto.priceHtg == null) {
+        const { htg_per_usd } = await trx.selectFrom('platform_settings').select('htg_per_usd').executeTakeFirstOrThrow();
+        if (htg_per_usd === null) throw new Problem(400, 'htg_price_required', 'Indiquez le prix en gourdes : le taux de change n’est pas encore fixé.');
+      }
+      const video = await trx.insertInto('videos').values({ creator_id: creator.id, media_asset_id: asset.id, title: dto.title.trim(), description: dto.description.trim(), category_id: dto.categoryId, visibility: dto.visibility, no_people: dto.noPeople, is_story: dto.story, kind: dto.kind, access: dto.access, price_htg: dto.access === 'paid' ? dto.priceHtg : null, price_usd: dto.access === 'paid' ? dto.priceUsd : null }).returning('id').executeTakeFirstOrThrow();
       if (dto.performerIds.length) await trx.insertInto('video_performers').values(dto.performerIds.map((performer_id) => ({ video_id: video.id, performer_id }))).execute();
       return video.id;
     });
@@ -83,7 +94,7 @@ export class VideosController {
   /** Visible sans compte (titres, vignettes, aperçus) ; la vidéo entière demande une connexion. */
   @OptionalAuth() @Get('videos')
   async feed(@CurrentUser() user: AuthUser | undefined, @Query() page: FeedDto) {
-    let query = this.videos.base().where('videos.status', '=', 'published').where('videos.visibility', '=', 'public')
+    let query = this.videos.base().where('videos.status', '=', 'published').where('videos.visibility', '=', 'public').where('videos.is_story', '=', false)
       .orderBy('videos.published_at', 'desc').limit(page.limit);
     if (user) query = query.where(sql<boolean>`NOT EXISTS (SELECT 1 FROM user_blocks b WHERE (b.blocker_user_id = creator_accounts.user_id AND b.blocked_user_id = ${user.id}) OR (b.blocker_user_id = ${user.id} AND b.blocked_user_id = creator_accounts.user_id))`);
     // Sans compte, l'âge n'est pas connu : la catégorie adulte n'est pas montrée.
@@ -98,6 +109,57 @@ export class VideosController {
     return { items: rows.map((r) => this.videos.view(r, open)), nextBefore: rows.length === page.limit ? rows.at(-1)!.published_at : null };
   }
 
+  /** Stories de moins de 24 h : d'abord les chaînes suivies et la sienne. */
+  @Get('stories')
+  async stories(@CurrentUser() user: AuthUser) {
+    const rows = await this.videos.base()
+      .select([
+        sql<boolean>`EXISTS (SELECT 1 FROM video_views w WHERE w.video_id = videos.id AND w.user_id = ${user.id})`.as('seen'),
+        sql<boolean>`creator_accounts.user_id = ${user.id} OR EXISTS (SELECT 1 FROM follows f WHERE f.follower_user_id = ${user.id} AND f.creator_user_id = creator_accounts.user_id)`.as('near'),
+      ])
+      .where('videos.is_story', '=', true).where('videos.status', '=', 'published').where('videos.visibility', '=', 'public')
+      .where('videos.published_at', '>', new Date(Date.now() - STORY_MS))
+      .where(sql<boolean>`NOT EXISTS (SELECT 1 FROM user_blocks b WHERE (b.blocker_user_id = creator_accounts.user_id AND b.blocked_user_id = ${user.id}) OR (b.blocker_user_id = ${user.id} AND b.blocked_user_id = creator_accounts.user_id))`)
+      .orderBy(sql`near`, 'desc').orderBy('videos.published_at', 'desc').limit(100).execute();
+    const open = await this.videos.unlocked(user, rows);
+    return { items: rows.map((r) => ({ ...this.videos.view(r, open), seen: r.seen || r.ownerId === user.id })) };
+  }
+
+  /** Publications enregistrées, tant qu'elles restent visibles. */
+  @Get('videos/saved')
+  async saved(@CurrentUser() user: AuthUser) {
+    const rows = await this.videos.base().innerJoin('saved_videos', 'saved_videos.video_id', 'videos.id').where('saved_videos.user_id', '=', user.id)
+      .where('videos.status', '=', 'published').where('videos.visibility', '=', 'public')
+      .where((eb) => eb.or([eb('videos.is_story', '=', false), eb('videos.published_at', '>', new Date(Date.now() - STORY_MS))]))
+      .where(sql<boolean>`NOT EXISTS (SELECT 1 FROM user_blocks b WHERE (b.blocker_user_id = creator_accounts.user_id AND b.blocked_user_id = ${user.id}) OR (b.blocker_user_id = ${user.id} AND b.blocked_user_id = creator_accounts.user_id))`)
+      .orderBy('saved_videos.created_at', 'desc').limit(100).execute();
+    const open = await this.videos.unlocked(user, rows);
+    return { items: rows.map((r) => this.videos.view(r, open)) };
+  }
+
+  @Put('videos/:id/saved') @HttpCode(204)
+  async save(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: SavedDto) {
+    await this.videos.visible(user, id);
+    if (dto.saved) await this.db.insertInto('saved_videos').values({ user_id: user.id, video_id: id }).onConflict((c) => c.doNothing()).execute();
+    else await this.db.deleteFrom('saved_videos').where('user_id', '=', user.id).where('video_id', '=', id).execute();
+  }
+
+  /** Lien de partage d'une publication visible de tous les comptes. */
+  @Throttle({ default: { limit: 30, ttl: 60_000 } }) @Post('videos/:id/share')
+  async share(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
+    const row = await this.videos.visible(user, id);
+    if (row.status !== 'published' || row.visibility !== 'public') throw new Problem(400, 'not_shareable', 'Seule une publication publique peut être partagée.');
+    return this.videos.share(id);
+  }
+
+  @OptionalAuth() @Get('share/:token')
+  async shared(@CurrentUser() user: AuthUser | undefined, @Param('token') token: string) {
+    const id = this.videos.readShare(token);
+    if (!id) throw new Problem(410, 'link_expired', 'Ce lien a expiré. Demandez-en un nouveau.');
+    await this.videos.visible(user, id);
+    return { id };
+  }
+
   @Get('videos/mine')
   async mine(@CurrentUser() user: AuthUser) {
     const rows = await this.videos.base().where('creator_accounts.user_id', '=', user.id).orderBy('videos.created_at', 'desc').limit(100).execute();
@@ -108,24 +170,25 @@ export class VideosController {
   @OptionalAuth() @Get('videos/:id')
   async show(@CurrentUser() user: AuthUser | undefined, @Param('id', ParseUUIDPipe) id: string) {
     const row = await this.videos.visible(user, id);
-    if (!user) return { ...this.videos.view(row, null, true), myReaction: 0 };
+    if (!user) return { ...this.videos.view(row, null), myReaction: 0, saved: false, mine: false };
     const open = await this.videos.unlocked(user, [row]);
     // Une vue par compte, hors auteur, sur un contenu publié réellement ouvert.
     if (row.status === 'published' && row.ownerId !== user.id && open.has(id)) row.views = String(Number(row.views) + (await this.videos.addView(user.id, id)));
-    return { ...this.videos.view(row, open, true), myReaction: await this.videos.myReaction(user.id, id) };
+    return { ...this.videos.view(row, open, user.id), myReaction: await this.videos.myReaction(user.id, id), mine: row.ownerId === user.id,
+      saved: Boolean(await this.db.selectFrom('saved_videos').select('video_id').where('user_id', '=', user.id).where('video_id', '=', id).executeTakeFirst()) };
   }
 
   /** Téléchargement : réservé aux abonnés Tidous, sur un contenu qu'ils peuvent déjà ouvrir. */
   @Get('videos/:id/download')
   async download(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
-    const row = await this.videos.base().where('videos.id', '=', id).where('videos.status', '=', 'published').executeTakeFirst();
-    if (!row || (row.visibility !== 'public' && row.ownerId !== user.id)) throw notFound();
+    const row = await this.videos.visible(user, id);
+    if (row.status !== 'published') throw notFound();
     const open = await this.videos.unlocked(user, [row]);
-    const url = this.videos.view(row, open, true).playbackUrl;
-    if (!url) throw new Problem(403, 'locked', "Ce contenu n'est pas débloqué.");
+    if (!open.has(id) || !row.playback_key) throw new Problem(403, 'locked', "Ce contenu n'est pas débloqué.");
     const plan = await this.db.selectFrom('entitlements').select('id').where('user_id', '=', user.id).where('kind', '=', 'platform').where('ends_at', '>', new Date()).executeTakeFirst();
     if (!plan) throw new Problem(403, 'subscription_required', 'Le téléchargement est réservé aux abonnés Tidous.');
-    return { url: `${url}&download=1` };
+    await this.db.insertInto('audit_logs').values({ actor_user_id: user.id, action: 'video.download', target_type: 'video', target_id: id }).execute();
+    return { url: this.videos.downloadUrl(row, user.id) };
   }
 
   /** Signalement, possible même sans compte (une personne filmée n'en a pas forcément). */

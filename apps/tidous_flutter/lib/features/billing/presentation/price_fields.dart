@@ -13,7 +13,7 @@ class PriceFields extends StatelessWidget {
         child: TextField(
           controller: htg,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: const InputDecoration(labelText: 'Prix en gourdes'),
+          decoration: const InputDecoration(labelText: 'Prix en gourdes', hintText: 'Selon le taux', helperText: 'Vide = au taux'),
         ),
       ),
       Expanded(

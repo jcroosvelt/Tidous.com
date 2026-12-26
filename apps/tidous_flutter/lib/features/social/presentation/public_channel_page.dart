@@ -5,8 +5,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/theme/color_tokens.dart';
 import '../../../core/network/api_error.dart';
 import '../../../core/widgets/ui.dart';
+import '../../auth/presentation/session_provider.dart';
 import '../../billing/data/billing.dart';
 import '../../home/presentation/home_page.dart';
+import '../../messaging/data/messaging.dart';
 import '../../video/presentation/video_tile.dart';
 import '../data/social.dart';
 import 'follow_button.dart';
@@ -41,7 +43,7 @@ class PublicChannelPage extends ConsumerWidget {
                   style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
                 ),
                 Text(
-                  '${channel.followers} abonné${channel.followers > 1 ? 's' : ''} • ${channel.views} vue${channel.views > 1 ? 's' : ''} • ${videos.length} publication${videos.length > 1 ? 's' : ''}',
+                  '${channel.followers} fan${channel.followers > 1 ? 's' : ''} • ${channel.views} vue${channel.views > 1 ? 's' : ''} • ${videos.length} publication${videos.length > 1 ? 's' : ''}',
                   textAlign: TextAlign.center,
                   style: const TextStyle(color: TidousColors.muted),
                 ),
@@ -51,7 +53,27 @@ class PublicChannelPage extends ConsumerWidget {
                     child: Text(channel.bio, textAlign: TextAlign.center),
                   ),
                 const SizedBox(height: 12),
-                Center(child: FollowButton(username)),
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 10,
+                  children: [
+                    FollowButton(username),
+                    if (!channel.self)
+                      OutlinedButton.icon(
+                        icon: const Icon(Icons.mail_outline, size: 18),
+                        label: const Text('Message'),
+                        onPressed: () async {
+                          if (ref.read(sessionProvider).value == null) return context.go('/connexion');
+                          try {
+                            final id = await ref.read(messagingRepositoryProvider).start(username);
+                            if (context.mounted) context.push('/messages/$id');
+                          } catch (e) {
+                            if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorMessage(e))));
+                          }
+                        },
+                      ),
+                  ],
+                ),
                 if (channel.subscriptionHtg != null && !channel.self)
                   Card(
                     color: TidousColors.surface,

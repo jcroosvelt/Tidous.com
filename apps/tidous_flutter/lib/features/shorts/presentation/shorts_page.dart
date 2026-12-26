@@ -10,6 +10,7 @@ import '../../shell/presentation/nav_bar.dart';
 import '../../social/data/social.dart';
 import '../../social/presentation/follow_button.dart';
 import '../../video/data/video_repository.dart';
+import '../../video_player/data/media.dart';
 
 /// Vidéos verticales de 90 secondes au plus, à faire défiler.
 class ShortsPage extends ConsumerStatefulWidget {
@@ -65,7 +66,7 @@ class _ShortState extends ConsumerState<_Short> {
     final url = video.playbackUrl ?? video.previewUrl;
     if (url == null || _url != null) return;
     _url = url;
-    final controller = VideoPlayerController.networkUrl(Uri.parse(url));
+    final controller = mediaController(url);
     _controller = controller;
     controller.initialize().then((_) async {
       if (!mounted) return;

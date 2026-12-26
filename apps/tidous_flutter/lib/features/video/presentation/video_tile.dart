@@ -38,7 +38,7 @@ class VideoTile extends StatelessWidget {
       style: const TextStyle(fontWeight: FontWeight.w700),
     ),
     subtitle: Text(
-      [showStatus ? video.statusLabel : '@${video.author}', video.isPhoto ? 'Photo' : video.durationLabel, if (video.access != 'free') video.accessLabel].join(' • '),
+      [showStatus ? video.statusLabel : '@${video.author}', if (video.isStory) 'Story', video.isPhoto ? 'Photo' : video.durationLabel, if (video.access != 'free') video.accessLabel].join(' • '),
       style: TextStyle(color: showStatus && video.status != 'published' ? const Color(0xFFFFC300) : TidousColors.muted, fontSize: 12),
     ),
     trailing: video.locked ? const Icon(Icons.lock_outline, size: 18, color: TidousColors.pink) : null,

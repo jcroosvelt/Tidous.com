@@ -52,7 +52,7 @@ class _VideoPageState extends State<VideoPage> {
                 const SizedBox(height: 8),
                 Align(
                   alignment: Alignment.centerLeft,
-                  child: Text('${video.title}\n#${video.category} #BonneVibe #Tidous', style: const TextStyle(color: Colors.white, height: 1.5)),
+                  child: Text('${video.title}\n#BonneVibe #Tidous', style: const TextStyle(color: Colors.white, height: 1.5)),
                 ),
                 Slider(value: _position, activeColor: TidousColors.pink, onChanged: (v) => setState(() => _position = v)),
                 Text('00:42 / ${video.duration}', style: const TextStyle(color: Colors.white, fontSize: 12)),

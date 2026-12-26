@@ -22,7 +22,8 @@ class SettingsPage extends ConsumerWidget {
             onTap: () => context.push('/profil'),
           ),
           ListTile(leading: const Icon(Icons.devices), title: const Text('Mes appareils connectés'), onTap: () => context.push('/appareils')),
-          if (currency != null) ListTile(leading: const Icon(Icons.payments_outlined), title: Text(currency == 'HTG' ? 'Devise : gourdes (HTG)' : 'Devise : dollars américains (USD)')),
+          if (currency != null)
+            ListTile(leading: const Icon(Icons.payments_outlined), title: Text(currency == 'HTG' ? 'Devises : gourdes (HTG) et dollars (USD)' : 'Devise : dollars américains (USD)')),
         ],
       ),
     );

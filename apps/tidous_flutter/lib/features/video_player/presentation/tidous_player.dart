@@ -1,0 +1,294 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:video_player/video_player.dart';
+
+import '../../../app/theme/color_tokens.dart';
+import '../data/media.dart';
+
+String clock(Duration d) => '${d.inMinutes.toString().padLeft(2, '0')}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
+
+/// Lecteur Tidous : commandes dessinées pour l'application, plein écran compris.
+class TidousPlayer extends StatefulWidget {
+  const TidousPlayer(this.url, {super.key, this.viewer});
+  final String url;
+
+  /// Nom du spectateur, affiché en transparence pour identifier l'auteur d'un enregistrement d'écran.
+  final String? viewer;
+
+  @override
+  State<TidousPlayer> createState() => _TidousPlayerState();
+}
+
+class _TidousPlayerState extends State<TidousPlayer> {
+  late final _controller = mediaController(widget.url);
+  bool _failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.initialize().then(
+      (_) {
+        if (mounted) setState(() {});
+      },
+      onError: (Object _) {
+        if (mounted) setState(() => _failed = true);
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _fullscreen() async {
+    final landscape = _controller.value.aspectRatio > 1;
+    if (landscape) await SystemChrome.setPreferredOrientations([DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
+    await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    if (!mounted) return;
+    await Navigator.of(context, rootNavigator: true).push(
+      PageRouteBuilder<void>(
+        pageBuilder: (context, _, _) => Scaffold(
+          backgroundColor: Colors.black,
+          body: _Surface(_controller, viewer: widget.viewer, fullscreen: true, onFullscreen: () => Navigator.of(context).pop()),
+        ),
+      ),
+    );
+    await SystemChrome.setPreferredOrientations([]);
+    await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_failed || !_controller.value.isInitialized) {
+      return AspectRatio(
+        aspectRatio: 16 / 9,
+        child: ColoredBox(
+          color: Colors.black,
+          child: Center(child: _failed ? const Text('Lecture impossible sur cet appareil.') : const CircularProgressIndicator(color: TidousColors.pink)),
+        ),
+      );
+    }
+    // Une vidéo verticale garde une hauteur raisonnable ; les commandes occupent toute la largeur.
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(16),
+      child: LayoutBuilder(
+        builder: (context, box) => SizedBox(
+          height: (box.maxWidth / _controller.value.aspectRatio).clamp(200.0, 460.0),
+          child: _Surface(_controller, viewer: widget.viewer, fullscreen: false, onFullscreen: _fullscreen),
+        ),
+      ),
+    );
+  }
+}
+
+class _Surface extends StatefulWidget {
+  const _Surface(this.controller, {required this.fullscreen, required this.onFullscreen, this.viewer});
+  final VideoPlayerController controller;
+  final String? viewer;
+  final bool fullscreen;
+  final VoidCallback onFullscreen;
+
+  @override
+  State<_Surface> createState() => _SurfaceState();
+}
+
+class _SurfaceState extends State<_Surface> {
+  bool _visible = true;
+  Timer? _hide;
+  VideoPlayerController get _video => widget.controller;
+
+  @override
+  void dispose() {
+    _hide?.cancel();
+    super.dispose();
+  }
+
+  /// Les commandes s'effacent après 3 s de lecture.
+  void _show() {
+    _hide?.cancel();
+    setState(() => _visible = true);
+    _hide = Timer(const Duration(seconds: 3), () {
+      if (mounted && _video.value.isPlaying) setState(() => _visible = false);
+    });
+  }
+
+  void _toggle() {
+    _video.value.isPlaying ? _video.pause() : _video.play();
+    _show();
+  }
+
+  void _jump(int seconds) {
+    final value = _video.value;
+    final target = value.position + Duration(seconds: seconds);
+    _video.seekTo(target < Duration.zero ? Duration.zero : (target > value.duration ? value.duration : target));
+    _show();
+  }
+
+  Widget _button(IconData icon, String tooltip, VoidCallback onPressed, {double size = 24}) =>
+      IconButton(tooltip: tooltip, iconSize: size, color: Colors.white, onPressed: onPressed, icon: Icon(icon));
+
+  @override
+  Widget build(BuildContext context) => ColoredBox(
+    color: Colors.black,
+    child: ValueListenableBuilder(
+      valueListenable: _video,
+      builder: (context, value, _) {
+        final visible = _visible || !value.isPlaying;
+        return MouseRegion(
+          onHover: (_) => _show(),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Center(
+                child: AspectRatio(aspectRatio: value.aspectRatio, child: VideoPlayer(_video)),
+              ),
+              // Le nom change de place toutes les 10 s pour ne pas pouvoir être rogné.
+              if (widget.viewer case final viewer?)
+                IgnorePointer(
+                  child: Align(
+                    alignment: const [Alignment(-.8, -.5), Alignment(.6, -.6), Alignment(-.5, .4), Alignment(.3, .5)][(value.position.inSeconds ~/ 10) % 4],
+                    child: Text(
+                      '@$viewer',
+                      style: const TextStyle(color: Color(0x59FFFFFF), fontSize: 13, fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ),
+              // Toucher : afficher ou masquer. Double toucher : reculer ou avancer de 10 s.
+              Row(
+                children: [
+                  for (final step in const [-10, 10])
+                    Expanded(
+                      child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: () => visible && value.isPlaying ? setState(() => _visible = false) : _show(), onDoubleTap: () => _jump(step)),
+                    ),
+                ],
+              ),
+              if (value.isBuffering) const Center(child: CircularProgressIndicator(color: TidousColors.pink)),
+              if (visible) ...[
+                Center(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: 18,
+                    children: [
+                      _button(Icons.replay_10, 'Reculer de 10 secondes', () => _jump(-10), size: 34),
+                      DecoratedBox(
+                        decoration: const BoxDecoration(gradient: TidousColors.gradient, shape: BoxShape.circle),
+                        child: _button(
+                          value.isCompleted
+                              ? Icons.replay
+                              : value.isPlaying
+                              ? Icons.pause
+                              : Icons.play_arrow,
+                          value.isPlaying ? 'Pause' : 'Lire',
+                          _toggle,
+                          size: 38,
+                        ),
+                      ),
+                      _button(Icons.forward_10, 'Avancer de 10 secondes', () => _jump(10), size: 34),
+                    ],
+                  ),
+                ),
+                Align(
+                  alignment: Alignment.bottomCenter,
+                  child: DecoratedBox(
+                    decoration: const BoxDecoration(
+                      gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.transparent, Color(0xE6000000)]),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _SeekBar(_video, value),
+                        Row(
+                          children: [
+                            const SizedBox(width: 14),
+                            Text('${clock(value.position)} / ${clock(value.duration)}', style: const TextStyle(color: Colors.white, fontSize: 12)),
+                            const Spacer(),
+                            _button(value.volume == 0 ? Icons.volume_off : Icons.volume_up, value.volume == 0 ? 'Activer le son' : 'Couper le son', () => _video.setVolume(value.volume == 0 ? 1 : 0)),
+                            _button(value.isLooping ? Icons.repeat_on : Icons.repeat, 'Lire en boucle', () => _video.setLooping(!value.isLooping)),
+                            PopupMenuButton<double>(
+                              tooltip: 'Vitesse',
+                              initialValue: value.playbackSpeed,
+                              onSelected: _video.setPlaybackSpeed,
+                              itemBuilder: (_) => [
+                                for (final s in const [0.5, 1.0, 1.25, 1.5, 2.0]) PopupMenuItem(value: s, child: Text('×$s')),
+                              ],
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 8),
+                                child: Text(
+                                  '×${value.playbackSpeed}',
+                                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+                                ),
+                              ),
+                            ),
+                            _button(widget.fullscreen ? Icons.fullscreen_exit : Icons.fullscreen, widget.fullscreen ? 'Quitter le plein écran' : 'Plein écran', widget.onFullscreen),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        );
+      },
+    ),
+  );
+}
+
+/// Barre de progression en dégradé Tidous, avec la partie déjà chargée.
+class _SeekBar extends StatelessWidget {
+  const _SeekBar(this.video, this.value);
+  final VideoPlayerController video;
+  final VideoPlayerValue value;
+
+  @override
+  Widget build(BuildContext context) {
+    final total = value.duration.inMilliseconds;
+    double ratio(Duration d) => total == 0 ? 0 : (d.inMilliseconds / total).clamp(0.0, 1.0);
+    return LayoutBuilder(
+      builder: (context, box) {
+        void seek(double x) => video.seekTo(value.duration * (x / box.maxWidth).clamp(0.0, 1.0));
+        return Semantics(
+          slider: true,
+          label: 'Position',
+          value: clock(value.position),
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTapDown: (d) => seek(d.localPosition.dx),
+            onHorizontalDragUpdate: (d) => seek(d.localPosition.dx),
+            child: SizedBox(
+              height: 24,
+              width: double.infinity,
+              child: CustomPaint(painter: _SeekPainter(ratio(value.position), value.buffered.isEmpty ? 0 : ratio(value.buffered.last.end))),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _SeekPainter extends CustomPainter {
+  _SeekPainter(this.played, this.buffered);
+  final double played, buffered;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const margin = 14.0;
+    final width = size.width - 2 * margin, y = size.height / 2;
+    RRect bar(double ratio) => RRect.fromRectAndRadius(Rect.fromLTWH(margin, y - 2, width * ratio, 4), const Radius.circular(2));
+    canvas.drawRRect(bar(1), Paint()..color = Colors.white24);
+    canvas.drawRRect(bar(buffered), Paint()..color = Colors.white38);
+    canvas.drawRRect(bar(played), Paint()..shader = TidousColors.gradient.createShader(Rect.fromLTWH(margin, 0, width, size.height)));
+    final thumb = Offset(margin + width * played, y);
+    canvas.drawCircle(thumb, 7, Paint()..color = Colors.white);
+    canvas.drawCircle(thumb, 4, Paint()..color = TidousColors.pink);
+  }
+
+  @override
+  bool shouldRepaint(_SeekPainter old) => old.played != played || old.buffered != buffered;
+}

@@ -18,15 +18,23 @@ export interface Database {
   entitlements: { id: Generated<string>; user_id: string; kind: 'platform' | 'creator' | 'post'; creator_id: Nullable<string>; video_id: Nullable<string>; ends_at: Nullable<Date>; source: 'admin' | 'payment'; granted_by: Nullable<string>; created_at: Time };
   video_categories: { id: Generated<string>; name: string; slug: string; position: number; active: Generated<boolean> };
   media_assets: { id: Generated<string>; owner_user_id: string; upload_id: string; playback_key: Nullable<string>; preview_key: Nullable<string>; thumbnail_key: Nullable<string>; duration_ms: ColumnType<string | null, number | null | undefined, number | null>; width: Nullable<number>; height: Nullable<number>; processing_status: Generated<'processing' | 'ready' | 'failed'> };
-  videos: { id: Generated<string>; creator_id: string; media_asset_id: string; title: string; description: Generated<string>; category_id: string; visibility: 'public' | 'private'; status: Generated<VideoStatus>; no_people: boolean; kind: Generated<'video' | 'photo'>; access: Generated<'free' | 'subscribers' | 'paid'>; price_htg: ColumnType<string | null, number | null | undefined, number | null>; price_usd: ColumnType<string | null, number | null | undefined, number | null>; reviewed_by: Nullable<string>; reviewed_at: Nullable<Date>; rejection_reason: Nullable<string>; published_at: Nullable<Date>; created_at: Time; deleted_at: Nullable<Date> };
+  videos: { id: Generated<string>; creator_id: string; media_asset_id: string; title: string; description: Generated<string>; category_id: string; visibility: 'public' | 'private'; status: Generated<VideoStatus>; no_people: boolean; is_story: Generated<boolean>; comments_enabled: Generated<boolean>; kind: Generated<'video' | 'photo'>; access: Generated<'free' | 'subscribers' | 'paid'>; price_htg: ColumnType<string | null, number | null | undefined, number | null>; price_usd: ColumnType<string | null, number | null | undefined, number | null>; reviewed_by: Nullable<string>; reviewed_at: Nullable<Date>; rejection_reason: Nullable<string>; published_at: Nullable<Date>; created_at: Time; deleted_at: Nullable<Date> };
   video_performers: { video_id: string; performer_id: string };
   performers: { id: Generated<string>; declared_by: string; legal_name: string; date_of_birth: ColumnType<Date, string, string>; id_document_key: Nullable<string>; status: Generated<'pending' | 'verified' | 'rejected'>; verified_by: Nullable<string>; verified_at: Nullable<Date>; created_at: Time; is_self: Generated<boolean> };
   video_reports: { id: Generated<string>; video_id: string; reporter_user_id: Nullable<string>; reason: string; details: Generated<string>; status: Generated<'open' | 'upheld' | 'dismissed'>; handled_by: Nullable<string>; handled_at: Nullable<Date>; created_at: Time };
   performer_consents: { id: Generated<string>; performer_id: string; document_key: string; scope: string; signed_at: Time; revoked_at: Nullable<Date> };
   video_reactions: { video_id: string; user_id: string; value: number };
   video_views: { video_id: string; user_id: string; created_at: Generated<Date> };
-  video_comments: { id: Generated<string>; video_id: string; user_id: string; body: string; created_at: Generated<Date>; deleted_at: Nullable<Date> };
+  video_comments: { id: Generated<string>; video_id: string; user_id: string; body: string; created_at: Generated<Date>; deleted_at: Nullable<Date>; parent_id: Nullable<string>; edited_at: Nullable<Date> };
+  comment_likes: { comment_id: string; user_id: string };
+  comment_reports: { id: Generated<string>; comment_id: string; reporter_user_id: string; reason: string; status: Generated<'open' | 'upheld' | 'dismissed'>; handled_by: Nullable<string>; handled_at: Nullable<Date>; created_at: Time };
+  saved_videos: { user_id: string; video_id: string; created_at: Generated<Date> };
   follows: { follower_user_id: string; creator_user_id: string; created_at: Generated<Date> };
+  conversations: { id: Generated<string>; user_a: string; user_b: string; updated_at: Time };
+  device_keys: { user_id: string; device_id: string; public_key: string; created_at: Generated<Date> };
+  messages: { id: Generated<string>; conversation_id: string; sender_id: string; body: string; created_at: Generated<Date>; read_at: Nullable<Date> };
+  notifications: { id: Generated<string>; user_id: string; kind: string; actor_id: Nullable<string>; video_id: Nullable<string>; created_at: Generated<Date>; read_at: Nullable<Date> };
+  platform_settings: { id: Generated<boolean>; commission_bps: Nullable<number>; htg_per_usd: Nullable<string> };
   audit_logs: { id: Generated<string>; actor_user_id: Nullable<string>; action: string; target_type: string; target_id: Nullable<string>; metadata_json: Generated<unknown>; ip_hash: Nullable<string>; created_at: Time };
 }
 

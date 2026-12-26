@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/theme/color_tokens.dart';
 import '../../../core/widgets/ui.dart';
 import '../../auth/presentation/session_provider.dart';
+import '../../video/data/video_repository.dart';
 
 class AppDrawer extends ConsumerWidget {
   const AppDrawer({super.key});
@@ -16,9 +17,11 @@ class AppDrawer extends ConsumerWidget {
     ('En direct', Icons.sensors, '/direct'),
     ('Messages', Icons.mail_outline, '/messages'),
     ('Appels', Icons.call_outlined, null),
-    ('Stories', Icons.motion_photos_on_outlined, null),
+    ('Notifications', Icons.notifications_none, '/notifications'),
+    ('Enregistrés', Icons.bookmark_border, '/enregistres'),
     ('Ma chaîne', Icons.video_camera_front_outlined, '/chaine'),
     ('Abonnements', Icons.subscriptions_outlined, '/abonnement'),
+    ('Icône de l’app', Icons.apps, '/icone'),
     ('Paramètres', Icons.settings_outlined, '/parametres'),
     ('Aide & Support', Icons.help_outline, null),
   ];
@@ -54,7 +57,11 @@ class AppDrawer extends ConsumerWidget {
               child: ListView(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 children: [
-                  for (final (label, icon, path) in [..._items, if (profile?.isModerator ?? false) (profile!.isAdmin ? 'Administration' : 'Modération', Icons.verified_user_outlined, '/moderation')])
+                  for (final (label, icon, path) in [
+                    ..._items,
+                    ref.watch(creatorProvider) ? ('Nouvelle story', Icons.motion_photos_on_outlined, '/publier?story=1') : ('Devenir créateur', Icons.badge_outlined, '/publier'),
+                    if (profile?.isModerator ?? false) (profile!.isAdmin ? 'Administration' : 'Modération', Icons.verified_user_outlined, '/moderation'),
+                  ])
                     DecoratedBox(
                       decoration: BoxDecoration(gradient: path == location ? TidousColors.gradient : null, borderRadius: BorderRadius.circular(16)),
                       child: ListTile(

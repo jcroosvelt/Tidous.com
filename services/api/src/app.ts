@@ -22,7 +22,7 @@ export async function createApp(config: Config, options: { email?: EmailSender; 
   // Les fichiers envoyés sont lus en flux ; leur taille est contrôlée à l'écriture.
   adapter.getInstance().addContentTypeParser('application/octet-stream', (_request, payload, done) => done(null, payload));
   app.enableVersioning({ type: VersioningType.URI });
-  app.enableCors({ origin: config.webOrigins, credentials: true, methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE'], allowedHeaders: ['authorization', 'content-type', 'x-tidous-client'] });
+  app.enableCors({ origin: config.webOrigins, credentials: true, methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE'], allowedHeaders: ['authorization', 'content-type', 'x-tidous-client', 'x-tidous-player'] });
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
   app.useGlobalFilters(new ProblemFilter());
   app.enableShutdownHooks();

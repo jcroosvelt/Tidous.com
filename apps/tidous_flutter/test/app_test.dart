@@ -64,7 +64,7 @@ void main() {
     expect(parsePrice('250'), 25000);
     expect(parsePrice('0'), isNull);
     expect(parsePrice('-3'), isNull);
-    expect(money(25000, 200, 'HTG'), '250 HTG');
+    expect(money(25000, 200, 'HTG'), '250 HTG · 2 \$ US');
     expect(money(25000, 250, 'USD'), '2,50 \$ US');
   });
 
@@ -130,7 +130,7 @@ void main() {
     );
     await tester.tap(find.text('Paramètres'));
     await tester.pumpAndSettle();
-    expect(find.text('Devise : gourdes (HTG)'), findsOneWidget);
+    expect(find.text('Devises : gourdes (HTG) et dollars (USD)'), findsOneWidget);
   });
 
   testWidgets('profil : enregistre les changements', (tester) async {
@@ -150,7 +150,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Modifier mon profil'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.widgetWithText(TextFormField, 'Nom affiché'), 'Alice B');
+    await tester.enterText(find.widgetWithText(TextFormField, 'Pseudo affiché'), 'Alice B');
     await tester.tap(find.byType(Switch));
     await tester.tap(find.text('Enregistrer'));
     await tester.pumpAndSettle();
@@ -171,7 +171,7 @@ void main() {
           200,
           {
             'items': [
-              {'id': 'c1', 'name': 'Musique'},
+              {'id': 'c1', 'name': 'Humour'},
             ],
           },
         );
@@ -205,7 +205,7 @@ void main() {
     await tester.tap(find.text('Choisir une vidéo'));
     await tester.pumpAndSettle();
     await tester.enterText(find.widgetWithText(TextField, 'Titre'), 'Mon clip');
-    await tester.tap(find.text('Musique'));
+    await tester.tap(find.text('Humour'));
     await tester.tap(find.widgetWithText(FilledButton, 'Publier'));
     await tester.pump();
     expect(find.textContaining('Indiquez les personnes filmées'), findsOneWidget);

@@ -13,7 +13,10 @@ const _maxVideo = 500 * 1024 * 1024;
 const _maxPhoto = 15 * 1024 * 1024;
 
 class UploadPage extends ConsumerStatefulWidget {
-  const UploadPage({super.key});
+  const UploadPage({super.key, this.story = false});
+
+  /// Story : photo ou vidéo courte, visible 24 h.
+  final bool story;
 
   @override
   ConsumerState<UploadPage> createState() => _UploadPageState();
@@ -64,14 +67,14 @@ class _UploadPageState extends ConsumerState<UploadPage> {
         ? 'Envoyez d’abord votre pièce d’identité (une seule fois).'
         : _file == null
         ? 'Choisissez un fichier.'
-        : _title.text.trim().length < 3
+        : !widget.story && _title.text.trim().length < 3
         ? 'Le titre doit faire au moins 3 caractères.'
-        : _category == null
+        : !widget.story && _category == null
         ? 'Choisissez une catégorie.'
         : !_nobody && _people.isEmpty && !_appears
         ? 'Indiquez les personnes filmées, ou cochez « Personne n’apparaît ».'
-        : _access == 'paid' && (parsePrice(_htg.text) == null || parsePrice(_usd.text) == null)
-        ? 'Indiquez le prix en gourdes et en dollars.'
+        : _access == 'paid' && (parsePrice(_usd.text) == null || (parsePrice(_htg.text) == null && _htg.text.trim().isNotEmpty))
+        ? 'Indiquez le prix en dollars (les gourdes peuvent rester vides).'
         : !_attest
         ? 'Cochez l’engagement sur les droits et le consentement.'
         : null;
@@ -92,9 +95,10 @@ class _UploadPageState extends ConsumerState<UploadPage> {
       );
       await repository.publish(
         uploadId: _uploadId!,
-        title: _title.text.trim(),
+        title: widget.story && _title.text.trim().length < 3 ? 'Story' : _title.text.trim(),
         description: _description.text.trim(),
-        categoryId: _category!,
+        categoryId: _category ?? ref.read(categoriesProvider).value!.first.id,
+        story: widget.story,
         private: _private,
         performerIds: _nobody ? [] : [if (_appears) me!.id, ..._people],
         kind: _kind,
@@ -105,7 +109,7 @@ class _UploadPageState extends ConsumerState<UploadPage> {
       ref.invalidate(myVideosProvider);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Envoyé. La publication sera visible après validation.')));
-      context.go('/chaine');
+      context.go(widget.story ? '/' : '/chaine');
     } catch (e) {
       if (mounted) {
         setState(() {
@@ -138,30 +142,46 @@ class _UploadPageState extends ConsumerState<UploadPage> {
       if (added == true) ref.invalidate(performersProvider);
     }
 
+    // Publier est réservé aux créateurs : sinon, on propose de le devenir.
+    if (me?.status != 'verified') {
+      return Scaffold(
+        appBar: AppBar(
+          leading: IconButton(tooltip: 'Fermer', icon: const Icon(Icons.close), onPressed: () => context.canPop() ? context.pop() : context.go('/')),
+          title: const Text('Devenir créateur'),
+        ),
+        body: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            const Text('Seuls les créateurs vérifiés peuvent publier et mettre des stories. Sans cela, vous pouvez regarder et commenter.'),
+            const SizedBox(height: 16),
+            Card(
+              color: TidousColors.surface,
+              child: ListTile(
+                leading: Icon(me?.status == 'verified' ? Icons.verified : Icons.badge_outlined, color: me?.status == 'verified' ? const Color(0xFF4ADE80) : TidousColors.pink),
+                title: Text(
+                  me == null
+                      ? 'Vérifiez votre identité'
+                      : me.status == 'verified'
+                      ? 'Identité vérifiée'
+                      : 'Pièce en cours de vérification',
+                ),
+                subtitle: Text(me == null ? 'Une seule fois, avec votre pièce d’identité.' : 'Vous n’aurez plus à l’envoyer.'),
+                trailing: me == null ? FilledButton(onPressed: () => addPerson(self: true), child: const Text('Envoyer')) : null,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(tooltip: 'Fermer', icon: const Icon(Icons.close), onPressed: _busy ? null : () => context.canPop() ? context.pop() : context.go('/')),
-        title: const Text('Publier'),
+        title: Text(widget.story ? 'Nouvelle story' : 'Publier'),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
         children: [
-          Card(
-            color: TidousColors.surface,
-            child: ListTile(
-              leading: Icon(me?.status == 'verified' ? Icons.verified : Icons.badge_outlined, color: me?.status == 'verified' ? const Color(0xFF4ADE80) : TidousColors.pink),
-              title: Text(
-                me == null
-                    ? 'Vérifiez votre identité'
-                    : me.status == 'verified'
-                    ? 'Identité vérifiée'
-                    : 'Pièce en cours de vérification',
-              ),
-              subtitle: Text(me == null ? 'Une seule fois, avec votre pièce d’identité.' : 'Vous n’aurez plus à l’envoyer.'),
-              trailing: me == null ? FilledButton(onPressed: () => addPerson(self: true), child: const Text('Envoyer')) : null,
-            ),
-          ),
-          const SizedBox(height: 12),
           SegmentedButton<String>(
             segments: const [
               ButtonSegment(value: 'video', label: Text('Vidéo'), icon: Icon(Icons.movie_outlined)),
@@ -219,31 +239,39 @@ class _UploadPageState extends ConsumerState<UploadPage> {
               ),
             ),
           ),
+          if (widget.story)
+            const Padding(
+              padding: EdgeInsets.only(top: 12),
+              child: Text('Visible 24 h après validation. Une vidéo est coupée à 2 minutes.', style: TextStyle(color: TidousColors.muted)),
+            ),
           _section('Détails'),
           TextField(
             controller: _title,
             maxLength: 120,
-            decoration: const InputDecoration(labelText: 'Titre'),
+            decoration: InputDecoration(labelText: widget.story ? 'Légende (facultatif)' : 'Titre'),
           ),
-          TextField(
-            controller: _description,
-            maxLength: 2000,
-            maxLines: 3,
-            decoration: const InputDecoration(labelText: 'Description'),
-          ),
-          _section('Catégorie'),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [for (final c in categories) ChoiceChip(label: Text(c.name), selected: _category == c.id, onSelected: (_) => setState(() => _category = c.id))],
-          ),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text('Publication privée'),
-            subtitle: const Text('Visible par vous seul.'),
-            value: _private,
-            onChanged: (v) => setState(() => _private = v),
-          ),
+          if (!widget.story) ...[
+            TextField(
+              controller: _description,
+              maxLength: 2000,
+              maxLines: 3,
+              decoration: const InputDecoration(labelText: 'Légende'),
+            ),
+            _section('Catégorie'),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [for (final c in categories) ChoiceChip(label: Text(c.name), selected: _category == c.id, onSelected: (_) => setState(() => _category = c.id))],
+            ),
+          ],
+          if (!widget.story)
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Publication privée'),
+              subtitle: const Text('Visible par vous seul.'),
+              value: _private,
+              onChanged: (v) => setState(() => _private = v),
+            ),
           _section('Qui peut voir ?'),
           Wrap(
             spacing: 8,

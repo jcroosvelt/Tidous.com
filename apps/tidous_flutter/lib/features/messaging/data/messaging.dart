@@ -1,0 +1,85 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/network/api_client.dart';
+import '../../auth/presentation/session_provider.dart';
+import 'device_identity.dart';
+import 'e2ee.dart';
+
+typedef Conversation = ({String id, String username, String displayName, String last, DateTime lastAt, int unread});
+typedef Message = ({String id, bool mine, String? body, DateTime at, bool read});
+typedef Thread = ({String userId, String username, String displayName, bool blocked, bool iBlocked, bool canWrite, List<DeviceKey> devices, List<Message> items});
+
+/// Ce qui lie un message chiffré à sa conversation et à son expéditeur.
+String messageContext(String conversationId, String senderId) => '$conversationId|$senderId';
+
+class MessagingRepository {
+  MessagingRepository(this.api, this.identity);
+  final ApiClient api;
+  final Future<DeviceIdentity?> identity;
+
+  Future<Map<String, dynamic>> _get(String path) async => (await api.dio.get<Map<String, dynamic>>(path)).data!;
+
+  Future<String?> _read(Map<String, dynamic> j, String conversationId) async {
+    final me = await identity;
+    if (me == null) return null;
+    return decryptMessage(j['envelope'] as Map<String, dynamic>, me: me, senderKey: j['senderKey'] as String?, context: messageContext(conversationId, j['senderId'] as String));
+  }
+
+  Future<List<Conversation>> conversations() async => [
+    for (final j in ((await _get('/v1/conversations'))['items'] as List).cast<Map<String, dynamic>>())
+      (
+        id: j['id'] as String,
+        username: j['username'] as String,
+        displayName: j['displayName'] as String,
+        last: await _read(j, j['id'] as String) ?? '🔒 Message chiffré',
+        lastAt: DateTime.parse(j['lastAt'] as String).toLocal(),
+        unread: j['unread'] as int,
+      ),
+  ];
+
+  Future<String> start(String username) async => (await api.dio.post<Map<String, dynamic>>('/v1/conversations', data: {'username': username})).data!['id'] as String;
+
+  Future<Thread> thread(String id) async {
+    await identity; // la clé de cet appareil doit être connue du serveur avant de lire la liste
+    final j = await _get('/v1/conversations/$id');
+    return (
+      userId: j['userId'] as String,
+      username: j['username'] as String,
+      displayName: j['displayName'] as String,
+      blocked: j['blocked'] as bool,
+      iBlocked: j['iBlocked'] as bool,
+      canWrite: j['canWrite'] as bool? ?? true,
+      devices: [for (final d in j['devices'] as List) (userId: d['userId'] as String, deviceId: d['deviceId'] as String, publicKey: d['publicKey'] as String)],
+      items: [
+        for (final m in (j['items'] as List).cast<Map<String, dynamic>>())
+          (id: m['id'] as String, mine: m['mine'] as bool, body: await _read(m, id), at: DateTime.parse(m['createdAt'] as String).toLocal(), read: m['read'] as bool),
+      ],
+    );
+  }
+
+  /// Chiffre sur l'appareil puis envoie : le texte ne part jamais en clair.
+  Future<void> send(String id, Thread thread, String myUserId, String text) async {
+    final me = await identity;
+    if (me == null) throw StateError('no_identity');
+    if (!thread.devices.any((d) => d.userId == thread.userId)) throw const RecipientNotReady();
+    final envelope = await encryptMessage(text, me: me, devices: thread.devices, context: messageContext(id, myUserId));
+    await api.dio.post<void>('/v1/conversations/$id/messages', data: {'envelope': envelope});
+  }
+
+  Future<void> block(String userId, bool block) => block ? api.dio.put<void>('/v1/users/$userId/block') : api.dio.delete<void>('/v1/users/$userId/block');
+}
+
+/// L'autre personne n'a pas encore ouvert une version chiffrée de Tidous.
+class RecipientNotReady implements Exception {
+  const RecipientNotReady();
+}
+
+final messagingRepositoryProvider = Provider((ref) => MessagingRepository(ref.watch(apiClientProvider), ref.watch(deviceIdentityProvider.future)));
+final conversationsProvider = FutureProvider.autoDispose((ref) {
+  ref.watch(sessionProvider);
+  return ref.watch(messagingRepositoryProvider).conversations();
+});
+final threadProvider = FutureProvider.autoDispose.family<Thread, String>((ref, id) {
+  ref.watch(sessionProvider);
+  return ref.watch(messagingRepositoryProvider).thread(id);
+});

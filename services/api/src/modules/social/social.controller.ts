@@ -1,6 +1,7 @@
+import { gourdes } from '../../database/money.js';
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, ParseUUIDPipe, Post, Put, Query } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
-import { IsIn, IsOptional, IsString, Length, MaxLength } from 'class-validator';
+import { IsBoolean, IsIn, IsOptional, IsString, IsUUID, Length, MaxLength } from 'class-validator';
 import { sql } from 'kysely';
 import { CurrentUser, OptionalAuth, type AuthUser } from '../../common/auth.guard.js';
 import { Problem } from '../../common/problem.js';
@@ -13,6 +14,23 @@ export class ReactionDto {
 
 export class CommentDto {
   @IsString() @Length(1, 1000) body: string;
+  @IsOptional() @IsUUID() parentId?: string;
+}
+
+export class SortDto {
+  @IsOptional() @IsIn(['recent', 'top']) sort: 'recent' | 'top' = 'recent';
+}
+
+export class LikeDto {
+  @IsBoolean() liked: boolean;
+}
+
+export class EnabledDto {
+  @IsBoolean() enabled: boolean;
+}
+
+export class CommentReportDto {
+  @IsIn(['minor', 'harassment', 'violence', 'spam', 'other']) reason: string;
 }
 
 export class SearchDto {
@@ -40,34 +58,88 @@ export class SocialController {
   }
 
   @OptionalAuth() @Get('videos/:id/comments')
-  async comments(@CurrentUser() user: AuthUser | undefined, @Param('id', ParseUUIDPipe) id: string) {
+  async comments(@CurrentUser() user: AuthUser | undefined, @Param('id', ParseUUIDPipe) id: string, @Query() dto: SortDto) {
     const video = await this.videos.visible(user, id);
+    const me = user?.id ?? '00000000-0000-0000-0000-000000000000';
     let query = this.db.selectFrom('video_comments').innerJoin('user_profiles', 'user_profiles.user_id', 'video_comments.user_id')
-      .select(['video_comments.id', 'body', 'video_comments.created_at as createdAt', 'username as author', 'video_comments.user_id as authorId'])
-      .where('video_id', '=', id).where('deleted_at', 'is', null).orderBy('video_comments.created_at', 'desc').limit(100);
+      .select(['video_comments.id', 'parent_id as parentId', 'body', 'edited_at', 'video_comments.created_at as createdAt', 'username as author', 'video_comments.user_id as authorId'])
+      .select([
+        sql<string>`(SELECT count(*) FROM comment_likes l WHERE l.comment_id = video_comments.id)`.as('likes'),
+        sql<boolean>`EXISTS (SELECT 1 FROM comment_likes l WHERE l.comment_id = video_comments.id AND l.user_id = ${me})`.as('liked'),
+      ])
+      .where('video_id', '=', id).where('deleted_at', 'is', null).limit(200);
+    if (dto.sort === 'top') query = query.orderBy(sql`likes`, 'desc');
+    query = query.orderBy('video_comments.created_at', 'desc');
     if (user) query = query.where(sql<boolean>`NOT EXISTS (SELECT 1 FROM user_blocks b WHERE (b.blocker_user_id = video_comments.user_id AND b.blocked_user_id = ${user.id}) OR (b.blocker_user_id = ${user.id} AND b.blocked_user_id = video_comments.user_id))`);
     const staff = user?.roles.some((r) => r === 'admin' || r === 'moderator') ?? false;
     const rows = await query.execute();
-    return { items: rows.map(({ authorId, ...c }) => ({ ...c, canDelete: staff || authorId === user?.id || video.ownerId === user?.id })) };
+    return {
+      enabled: video.comments_enabled,
+      items: rows.map(({ authorId, edited_at, likes, ...c }) => ({ ...c, authorId, likes: Number(likes), edited: edited_at !== null, mine: authorId === user?.id, canDelete: staff || authorId === user?.id || video.ownerId === user?.id })),
+    };
   }
 
   @Throttle({ default: { limit: 10, ttl: 60_000 } }) @Post('videos/:id/comments') @HttpCode(204)
   async comment(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: CommentDto) {
     const video = await this.videos.visible(user, id);
     if (!(await this.videos.unlocked(user, [video])).has(id)) throw new Problem(403, 'locked', "Ce contenu n'est pas débloqué.");
+    if (!video.comments_enabled) throw new Problem(403, 'comments_disabled', 'Les commentaires sont fermés.');
     const body = dto.body.trim();
     if (!body) throw new Problem(400, 'empty_comment', 'Écrivez un commentaire.');
-    await this.db.insertInto('video_comments').values({ video_id: id, user_id: user.id, body }).execute();
+    let parent_id: string | null = null;
+    if (dto.parentId) {
+      const parent = await this.db.selectFrom('video_comments').select(['id', 'parent_id', 'user_id']).where('id', '=', dto.parentId).where('video_id', '=', id).where('deleted_at', 'is', null).executeTakeFirst();
+      if (!parent || (await this.videos.blocked(user.id, parent.user_id))) throw notFound();
+      // Un seul niveau : répondre à une réponse rejoint le même fil.
+      parent_id = parent.parent_id ?? parent.id;
+    }
+    await this.db.insertInto('video_comments').values({ video_id: id, user_id: user.id, body, parent_id }).execute();
   }
 
-  /** L'auteur du commentaire, l'auteur de la publication ou l'équipe peuvent le retirer. */
+  @Put('comments/:id') @HttpCode(204)
+  async edit(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: CommentDto) {
+    const body = dto.body.trim();
+    if (!body) throw new Problem(400, 'empty_comment', 'Écrivez un commentaire.');
+    const result = await this.db.updateTable('video_comments').set({ body, edited_at: new Date() }).where('id', '=', id).where('user_id', '=', user.id).where('deleted_at', 'is', null).executeTakeFirst();
+    if (!result.numUpdatedRows) throw notFound();
+  }
+
+  @Put('comments/:id/like') @HttpCode(204)
+  async like(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: LikeDto) {
+    await this.readable(user, id);
+    if (dto.liked) await this.db.insertInto('comment_likes').values({ comment_id: id, user_id: user.id }).onConflict((c) => c.doNothing()).execute();
+    else await this.db.deleteFrom('comment_likes').where('comment_id', '=', id).where('user_id', '=', user.id).execute();
+  }
+
+  @Throttle({ default: { limit: 5, ttl: 60_000 } }) @Post('comments/:id/reports') @HttpCode(204)
+  async report(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: CommentReportDto) {
+    await this.readable(user, id);
+    await this.db.insertInto('comment_reports').values({ comment_id: id, reporter_user_id: user.id, reason: dto.reason }).onConflict((c) => c.doNothing()).execute();
+  }
+
+  /** L'auteur de la publication ouvre ou ferme les commentaires. */
+  @Put('videos/:id/comments-enabled') @HttpCode(204)
+  async enable(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: EnabledDto) {
+    const video = await this.videos.visible(user, id);
+    if (video.ownerId !== user.id) throw notFound();
+    await this.db.updateTable('videos').set({ comments_enabled: dto.enabled }).where('id', '=', id).execute();
+  }
+
+  /** L'auteur du commentaire, l'auteur de la publication ou l'équipe peuvent le retirer, réponses comprises. */
   @Delete('comments/:id') @HttpCode(204)
   async remove(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
     const row = await this.db.selectFrom('video_comments').innerJoin('videos', 'videos.id', 'video_comments.video_id').innerJoin('creator_accounts', 'creator_accounts.id', 'videos.creator_id')
       .select(['video_comments.user_id as author', 'creator_accounts.user_id as owner']).where('video_comments.id', '=', id).where('video_comments.deleted_at', 'is', null).executeTakeFirst();
     const staff = user.roles.some((r) => r === 'admin' || r === 'moderator');
     if (!row || (!staff && row.author !== user.id && row.owner !== user.id)) throw notFound();
-    await this.db.updateTable('video_comments').set({ deleted_at: new Date() }).where('id', '=', id).execute();
+    await this.db.updateTable('video_comments').set({ deleted_at: new Date() }).where((eb) => eb.or([eb('id', '=', id), eb('parent_id', '=', id)])).where('deleted_at', 'is', null).execute();
+  }
+
+  /** Le commentaire, seulement si [user] peut voir la publication et n'est pas bloqué. */
+  private async readable(user: AuthUser, id: string) {
+    const row = await this.db.selectFrom('video_comments').select(['video_id', 'user_id']).where('id', '=', id).where('deleted_at', 'is', null).executeTakeFirst();
+    if (!row || (await this.videos.blocked(user.id, row.user_id))) throw notFound();
+    await this.videos.visible(user, row.video_id);
   }
 
   /** Chaînes dont le profil est public. */
@@ -108,7 +180,8 @@ export class SocialController {
 
   private async creator(viewer: AuthUser | undefined, username: string) {
     const row = await this.db.selectFrom('user_profiles').innerJoin('users', 'users.id', 'user_profiles.user_id').leftJoin('creator_accounts', 'creator_accounts.user_id', 'users.id')
-      .select(['users.id as userId', 'username', 'display_name as displayName', 'bio', 'visibility', 'sub_price_htg as htg', 'sub_price_usd as usd'])
+      .select(['users.id as userId', 'username', 'display_name as displayName', 'bio', 'visibility', 'sub_price_usd as usd'])
+      .select(gourdes('sub_price_htg', 'sub_price_usd').as('htg'))
       .where(sql<string>`lower(username)`, '=', username.toLowerCase()).where('users.status', '=', 'active').executeTakeFirst();
     if (!row || (row.visibility === 'private' && viewer?.id !== row.userId)) throw notFound();
     if (viewer && (await this.videos.blocked(viewer.id, row.userId))) throw notFound();

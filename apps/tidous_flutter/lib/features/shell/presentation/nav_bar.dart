@@ -1,10 +1,12 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/color_tokens.dart';
+import '../../video/data/video_repository.dart';
 
 /// Barre du bas : Accueil, Explorer, créer, Profil.
-class TidousNavBar extends StatelessWidget {
+class TidousNavBar extends ConsumerWidget {
   const TidousNavBar({super.key, this.current});
   final String? current;
 
@@ -32,7 +34,7 @@ class TidousNavBar extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => Material(
+  Widget build(BuildContext context, WidgetRef ref) => Material(
     color: TidousColors.surface,
     child: SafeArea(
       top: false,
@@ -42,18 +44,20 @@ class TidousNavBar extends StatelessWidget {
           children: [
             _tab(context, '/', 'Accueil', Icons.home_rounded),
             _tab(context, '/explorer', 'Explorer', Icons.explore_outlined),
-            Expanded(
-              child: Center(
-                child: DecoratedBox(
-                  decoration: const BoxDecoration(gradient: TidousColors.gradient, shape: BoxShape.circle),
-                  child: IconButton(
-                    tooltip: 'Publier',
-                    icon: const Icon(Icons.add, color: Colors.white),
-                    onPressed: () => context.push('/publier'),
+            // Seuls les créateurs publient.
+            if (ref.watch(creatorProvider))
+              Expanded(
+                child: Center(
+                  child: DecoratedBox(
+                    decoration: const BoxDecoration(gradient: TidousColors.gradient, shape: BoxShape.circle),
+                    child: IconButton(
+                      tooltip: 'Publier',
+                      icon: const Icon(Icons.add, color: Colors.white),
+                      onPressed: () => context.push('/publier'),
+                    ),
                   ),
                 ),
               ),
-            ),
             _tab(context, '/chaine', 'Profil', Icons.account_circle_outlined),
           ],
         ),

@@ -40,7 +40,7 @@ class _CreatorPricesPageState extends ConsumerState<CreatorPricesPage> {
   Future<void> _save() async {
     final empty = _htg.text.trim().isEmpty && _usd.text.trim().isEmpty;
     final htg = parsePrice(_htg.text), usd = parsePrice(_usd.text);
-    if (!empty && (htg == null || usd == null)) return setState(() => _message = 'Indiquez les deux prix, ou laissez les deux vides.');
+    if (!empty && (usd == null || (htg == null && _htg.text.trim().isNotEmpty))) return setState(() => _message = 'Indiquez le prix en dollars (les gourdes peuvent rester vides).');
     try {
       await ref.read(billingRepositoryProvider).setCreatorPrices(htg, usd);
       if (mounted) setState(() => _message = empty ? 'Abonnement désactivé.' : 'Prix enregistrés.');
@@ -61,6 +61,13 @@ class _CreatorPricesPageState extends ConsumerState<CreatorPricesPage> {
         const Text('Abonnement à mon profil (par mois)', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
         const SizedBox(height: 4),
         const Text('Laissez vide pour ne pas proposer d’abonnement. Le prix d’une vidéo ou d’une photo à l’unité se fixe au moment de la publier.', style: TextStyle(color: TidousColors.muted)),
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text(switch (ref.watch(commissionProvider).value) {
+            null => 'La part retenue par Tidous n’est pas encore fixée.',
+            final percent => 'Tidous retient ${percentLabel(percent)} de vos revenus.',
+          }),
+        ),
         const SizedBox(height: 16),
         PriceFields(htg: _htg, usd: _usd),
         const SizedBox(height: 16),

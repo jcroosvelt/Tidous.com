@@ -1,3 +1,4 @@
+import { requireCreator } from '../performers/creator.js';
 import { randomUUID } from 'node:crypto';
 import type { Readable } from 'node:stream';
 import { Body, Controller, Get, Headers, HttpCode, Inject, Param, ParseUUIDPipe, Post, Put, Query, Req, Res } from '@nestjs/common';
@@ -32,6 +33,7 @@ export class MediaController {
     const rule = RULES[dto.kind];
     if (!rule.mimes.includes(dto.mime)) throw new Problem(400, 'unsupported_type', "Ce type de fichier n'est pas accepté.");
     if (dto.size > rule.max) throw new Problem(400, 'too_large', `Fichier trop volumineux (maximum ${rule.max / MB} Mo).`);
+    if (dto.kind !== 'identity') await requireCreator(this.db, user.id);
     void this.storage.root; // échoue tout de suite si aucun stockage n'est configuré
     const folder = dto.kind === 'identity' ? 'private' : 'originals';
     const { id } = await this.db.insertInto('uploads').values({ owner_user_id: user.id, kind: dto.kind, mime_type: dto.mime, size_bytes: dto.size, storage_key: `${folder}/${randomUUID()}` }).returning('id').executeTakeFirstOrThrow();
@@ -57,9 +59,18 @@ export class MediaController {
 
   /** Lecture par lien signé. Les pièces d'identité ne passent jamais par ici. */
   @Public() @Throttle({ default: { limit: 600, ttl: 60_000 } }) @Get('media')
-  media(@Query('key') key = '', @Query('exp') exp = '', @Query('sig') sig = '', @Query('download') download: string | undefined, @Res() res: FastifyReply) {
-    if (!key.startsWith('media/') || !this.storage.verify(key, exp, sig)) throw new Problem(403, 'invalid_link', 'Lien expiré ou invalide.');
+  media(@Query('key') key = '', @Query('exp') exp = '', @Query('sig') sig = '', @Query('u') viewer = '', @Query('dl') dl: string | undefined, @Req() req: FastifyRequest, @Res() res: FastifyReply) {
+    const download = dl === '1';
+    if (!key.startsWith('media/') || !this.storage.verify(key, exp, sig, viewer, download)) throw new Problem(403, 'invalid_link', 'Lien expiré ou invalide.');
+    const full = /\/(video\.mp4|photo\.jpg)$/.test(key);
+    // Un fichier complet n'est servi qu'au lecteur de Tidous : un lien collé dans la barre d'adresse ou
+    // passé à un outil de téléchargement est refusé. Un outil qui imite le lecteur reste possible : seul
+    // un DRM chez l'hébergeur vidéo le bloquerait.
+    if (full && !download && req.headers['x-tidous-player'] !== '1') {
+      const expected = key.endsWith('.mp4') ? ['video', 'audio'] : ['image', 'empty'];
+      if (!expected.includes(String(req.headers['sec-fetch-dest'] ?? ''))) throw new Problem(403, 'player_only', 'Ce contenu se lit uniquement dans Tidous.');
+    }
     if (download) res.header('content-disposition', `attachment; filename="tidous.${key.split('.').pop()}"`);
-    return res.header('cache-control', 'private, max-age=3600').sendFile(key, this.storage.root);
+    return res.header('cache-control', full ? 'private, no-store' : 'private, max-age=3600').header('x-content-type-options', 'nosniff').sendFile(key, this.storage.root, { cacheControl: false });
   }
 }

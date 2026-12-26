@@ -38,7 +38,10 @@ Statuts : NOT_STARTED, IN_PROGRESS, BLOCKED, TESTING, DONE.
 | 1 | Vérification e-mail, mot de passe oublié | BLOCKED | domaine et fournisseur e-mail ; écrans Flutter |
 | 1 | Âge et consentement des personnes filmées | IN_PROGRESS | tables et contraintes faites ; envoi des pièces (Bunny), contrôle et blocage de publication en Phase 2 |
 | 3 | MonCash, NatCash, carte, portefeuille, ledger | NOT_STARTED | comptes marchands |
-| 4 | Social | NOT_STARTED | Phase 2 |
+| 4 | Stories, notifications dans l'application | TESTING | notifications poussées sur le téléphone |
+| 4 | Messagerie chiffrée de bout en bout | TESTING | temps réel (WebSocket), signalement d'un message, essai sur appareil |
+| 3 | Taux de change, commission de la plateforme (réglages) | TESTING | la commission ne sera prélevée qu'avec les paiements |
+| 2 | Protection : téléchargement, captures, partage d'une heure, icônes discrètes | TESTING | essai sur un appareil Android ; DRM chez l'hébergeur vidéo |
 | 5 | Live et appels | NOT_STARTED | accord Mux ou autre fournisseur |
 | 6 | Production | NOT_STARTED | toutes |
 
@@ -48,6 +51,9 @@ Statuts : NOT_STARTED, IN_PROGRESS, BLOCKED, TESTING, DONE.
 - Limite de débit en mémoire : une seule instance d'API (Redis à brancher ensuite).
 - Les conditions d'utilisation et la politique de cookies ne sont pas rédigées (version `2026-12-draft`).
 - L'envoi depuis le Web charge le fichier en mémoire : à remplacer par l'envoi reprenable de Bunny.
-- La base Neon « tidous » a la migration `0001_identity` seulement (pas encore `0002_videos`) ; aucune API n'y est encore reliée.
-- Appels, Stories, Abonnements, Aide, création, partage et cadeaux affichent « Pas encore disponible ».
+- La base Neon « tidous » a la migration `0001_identity` seulement (`0002` à `0006` à appliquer) ; aucune API n'y est encore reliée.
+- Appels, direct, cadeaux et Aide affichent « Pas encore disponible ».
+- Messagerie : la clé reste sur l'appareil ; un nouvel appareil ne lit pas les anciens messages. L'équipe ne peut pas lire les messages (blocage seulement, pas de signalement de message). Sur le Web, le chiffrement dépend du code servi par le site.
+- Captures d'écran : un navigateur ne permet pas de les interdire ; filmer l'écran reste toujours possible.
+- Téléchargement : un utilisateur outillé peut encore enregistrer un contenu qu'il a le droit de voir ; seul un DRM le bloquerait.
 - L'APK pointe sur `http://localhost:3000` tant qu'aucune API n'est déployée.

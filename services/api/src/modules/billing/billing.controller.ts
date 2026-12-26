@@ -1,6 +1,8 @@
+import { requireCreator } from '../performers/creator.js';
+import { gourdes } from '../../database/money.js';
 import { Body, Controller, Get, HttpCode, Inject, Param, Post, Put } from '@nestjs/common';
-import { IsIn, IsInt, IsString, Max, Min, ValidateIf } from 'class-validator';
-import { CurrentUser, OptionalAuth, Roles, type AuthUser } from '../../common/auth.guard.js';
+import { IsIn, IsInt, IsNumber, IsOptional, IsString, Max, Min, ValidateIf } from 'class-validator';
+import { CurrentUser, OptionalAuth, Public, Roles, type AuthUser } from '../../common/auth.guard.js';
 import { Problem } from '../../common/problem.js';
 import { DB, type Db } from '../../database/db.js';
 
@@ -9,14 +11,26 @@ export const MAX_PRICE = 100_000_000;
 const price = (value: string | null) => (value === null ? null : Number(value));
 
 export class PricesDto {
-  // null = pas d'offre ; les deux devises vont ensemble.
-  @ValidateIf((o) => o.priceHtg !== null || o.priceUsd !== null) @IsInt() @Min(100) @Max(MAX_PRICE) priceHtg: number | null;
+  // null partout = pas d'offre. Gourdes vides : elles suivent le taux de change.
+  @ValidateIf((o) => o.priceHtg !== null) @IsInt() @Min(100) @Max(MAX_PRICE) priceHtg: number | null;
   @ValidateIf((o) => o.priceHtg !== null || o.priceUsd !== null) @IsInt() @Min(50) @Max(MAX_PRICE) priceUsd: number | null;
+}
+
+export class RateDto {
+  /** Gourdes pour 1 dollar US. */
+  @IsNumber({ maxDecimalPlaces: 4 }) @Min(1) @Max(100_000) htgPerUsd: number;
+}
+
+export class CommissionDto {
+  /** Pourcentage, deux décimales au plus. */
+  @IsNumber({ maxDecimalPlaces: 2 }) @Min(0) @Max(100) percent: number;
 }
 
 export class GrantDto {
   @IsString() username: string;
   @IsIn(['monthly', 'annual']) plan: 'monthly' | 'annual';
+  /** Abonnement à ce créateur plutôt qu'à la plateforme. */
+  @IsOptional() @IsString() creator?: string;
 }
 
 /**
@@ -29,9 +43,34 @@ export class BillingController {
 
   @OptionalAuth() @Get('plans')
   async plans(@CurrentUser() user: AuthUser | undefined) {
-    const rows = await this.db.selectFrom('platform_plans').selectAll().orderBy('months').execute();
+    const rows = await this.db.selectFrom('platform_plans').select(['code', 'price_usd']).select(gourdes('price_htg', 'price_usd').as('price_htg')).orderBy('months').execute();
     const active = user && await this.db.selectFrom('entitlements').select('ends_at').where('user_id', '=', user.id).where('kind', '=', 'platform').where('ends_at', '>', new Date()).orderBy('ends_at', 'desc').executeTakeFirst();
     return { items: rows.map((r) => ({ code: r.code, priceHtg: price(r.price_htg), priceUsd: price(r.price_usd) })), activeUntil: active?.ends_at ?? null, paymentsAvailable: false };
+  }
+
+  /** Visible par tout créateur : il doit savoir quelle part Tidous retient. */
+  @Get('commission')
+  async commission() {
+    const row = await this.db.selectFrom('platform_settings').select('commission_bps').executeTakeFirstOrThrow();
+    return { percent: row.commission_bps === null ? null : row.commission_bps / 100 };
+  }
+
+  @Roles('admin') @Put('admin/commission') @HttpCode(204)
+  async setCommission(@CurrentUser() user: AuthUser, @Body() dto: CommissionDto) {
+    await this.db.updateTable('platform_settings').set({ commission_bps: Math.round(dto.percent * 100) }).execute();
+    await this.db.insertInto('audit_logs').values({ actor_user_id: user.id, action: 'commission.set', target_type: 'platform', metadata_json: JSON.stringify(dto) }).execute();
+  }
+
+  @Public() @Get('exchange-rate')
+  async rate() {
+    const row = await this.db.selectFrom('platform_settings').select('htg_per_usd').executeTakeFirstOrThrow();
+    return { htgPerUsd: price(row.htg_per_usd) };
+  }
+
+  @Roles('admin') @Put('admin/exchange-rate') @HttpCode(204)
+  async setRate(@CurrentUser() user: AuthUser, @Body() dto: RateDto) {
+    await this.db.updateTable('platform_settings').set({ htg_per_usd: String(dto.htgPerUsd) }).execute();
+    await this.db.insertInto('audit_logs').values({ actor_user_id: user.id, action: 'rate.set', target_type: 'platform', metadata_json: JSON.stringify(dto) }).execute();
   }
 
   @Get('creator/prices')
@@ -42,12 +81,15 @@ export class BillingController {
 
   @Put('creator/prices') @HttpCode(204)
   async setMyPrices(@CurrentUser() user: AuthUser, @Body() dto: PricesDto) {
+    await requireCreator(this.db, user.id);
+    await this.requireGourdes(dto);
     const values = { sub_price_htg: dto.priceHtg, sub_price_usd: dto.priceUsd };
     await this.db.insertInto('creator_accounts').values({ user_id: user.id, ...values }).onConflict((c) => c.column('user_id').doUpdateSet(values)).execute();
   }
 
   @Roles('admin') @Put('admin/plans/:code') @HttpCode(204)
   async setPlan(@CurrentUser() user: AuthUser, @Param('code') code: string, @Body() dto: PricesDto) {
+    await this.requireGourdes(dto);
     const result = await this.db.updateTable('platform_plans').set({ price_htg: dto.priceHtg, price_usd: dto.priceUsd }).where('code', '=', code as 'monthly').executeTakeFirst();
     if (!result.numUpdatedRows) throw new Problem(404, 'plan_not_found', 'Offre inconnue.');
     await this.db.insertInto('audit_logs').values({ actor_user_id: user.id, action: 'plan.price', target_type: 'plan', metadata_json: JSON.stringify({ code, ...dto }) }).execute();
@@ -57,9 +99,21 @@ export class BillingController {
   async grant(@CurrentUser() user: AuthUser, @Body() dto: GrantDto) {
     const target = await this.db.selectFrom('user_profiles').select('user_id').where('username', '=', dto.username.toLowerCase()).executeTakeFirst();
     if (!target) throw new Problem(404, 'user_not_found', 'Utilisateur introuvable.');
+    let creator_id: string | null = null;
+    if (dto.creator) {
+      const creator = await this.db.selectFrom('creator_accounts').innerJoin('user_profiles', 'user_profiles.user_id', 'creator_accounts.user_id')
+        .select('creator_accounts.id').where('username', '=', dto.creator.toLowerCase()).executeTakeFirst();
+      if (!creator) throw new Problem(404, 'creator_not_found', 'Créateur introuvable.');
+      creator_id = creator.id;
+    }
     const ends = new Date();
     ends.setMonth(ends.getMonth() + (dto.plan === 'annual' ? 12 : 1));
-    await this.db.insertInto('entitlements').values({ user_id: target.user_id, kind: 'platform', ends_at: ends, source: 'admin', granted_by: user.id }).execute();
-    await this.db.insertInto('audit_logs').values({ actor_user_id: user.id, action: 'subscription.grant', target_type: 'user', target_id: target.user_id, metadata_json: JSON.stringify({ plan: dto.plan }) }).execute();
+    await this.db.insertInto('entitlements').values({ user_id: target.user_id, kind: creator_id ? 'creator' : 'platform', creator_id, ends_at: ends, source: 'admin', granted_by: user.id }).execute();
+    await this.db.insertInto('audit_logs').values({ actor_user_id: user.id, action: 'subscription.grant', target_type: 'user', target_id: target.user_id, metadata_json: JSON.stringify({ plan: dto.plan, creator: dto.creator ?? null }) }).execute();
+  }
+
+  private async requireGourdes(dto: PricesDto) {
+    if (dto.priceHtg !== null && dto.priceUsd === null) throw new Problem(400, 'usd_price_required', 'Indiquez aussi le prix en dollars.');
+    if (dto.priceUsd !== null && dto.priceHtg === null && (await this.rate()).htgPerUsd === null) throw new Problem(400, 'htg_price_required', 'Indiquez le prix en gourdes : le taux de change n’est pas encore fixé.');
   }
 }

@@ -1,0 +1,73 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../app/theme/color_tokens.dart';
+import '../../../core/network/api_client.dart';
+import '../../../core/network/api_error.dart';
+import '../data/notifications.dart';
+
+class NotificationsPage extends ConsumerStatefulWidget {
+  const NotificationsPage({super.key});
+
+  @override
+  ConsumerState<NotificationsPage> createState() => _NotificationsPageState();
+}
+
+class _NotificationsPageState extends ConsumerState<NotificationsPage> {
+  /// La première liste reçue est gardée pour que les nouveautés restent marquées à l'écran.
+  Inbox? _shown;
+
+  void _open(AppNotification n) {
+    final path = switch (n.kind) {
+      'follow' => '/c/${n.actor}',
+      'new_story' => '/stories/${n.actor}',
+      _ => '/video/${n.videoId}',
+    };
+    context.push(path);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final inbox = ref.watch(inboxProvider);
+    if (_shown == null && inbox.value != null) {
+      _shown = inbox.value;
+      // Ouvrir la page vaut lecture.
+      if (_shown!.unread > 0) ref.read(apiClientProvider).dio.post<void>('/v1/notifications/read').ignore();
+    }
+    final items = _shown?.items;
+    return Scaffold(
+      appBar: AppBar(
+        leading: IconButton(tooltip: 'Retour', icon: const Icon(Icons.arrow_back), onPressed: () => context.canPop() ? context.pop() : context.go('/')),
+        title: const Text('Notifications'),
+      ),
+      body: items == null
+          ? Center(child: inbox.hasError ? Text(errorMessage(inbox.error!)) : const CircularProgressIndicator())
+          : items.isEmpty
+          ? const Center(child: Text('Aucune notification.'))
+          : ListView(
+              children: [
+                for (final n in items)
+                  ListTile(
+                    tileColor: n.read ? null : TidousColors.surface,
+                    leading: Icon(switch (n.kind) {
+                      'follow' => Icons.person_add_alt,
+                      'comment' => Icons.chat_bubble_outline,
+                      'like' => Icons.thumb_up_outlined,
+                      'published' => Icons.check_circle_outline,
+                      'rejected' || 'removed' => Icons.block,
+                      'new_story' => Icons.motion_photos_on_outlined,
+                      _ => Icons.movie_outlined,
+                    }, color: TidousColors.pink),
+                    title: Text(n.text),
+                    subtitle: Text(
+                      '${n.at.day.toString().padLeft(2, '0')}/${n.at.month.toString().padLeft(2, '0')} à ${n.at.hour}:${n.at.minute.toString().padLeft(2, '0')}',
+                      style: const TextStyle(color: TidousColors.muted, fontSize: 12),
+                    ),
+                    onTap: () => _open(n),
+                  ),
+              ],
+            ),
+    );
+  }
+}

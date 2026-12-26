@@ -46,6 +46,10 @@ class Video {
       kind = j['kind'] as String? ?? 'video',
       access = j['access'] as String? ?? 'free',
       locked = j['locked'] as bool? ?? false,
+      isStory = j['isStory'] as bool? ?? false,
+      seen = j['seen'] as bool? ?? false,
+      saved = j['saved'] as bool? ?? false,
+      mine = j['mine'] as bool? ?? false,
       likes = j['likes'] as int? ?? 0,
       dislikes = j['dislikes'] as int? ?? 0,
       views = j['views'] as int? ?? 0,
@@ -71,7 +75,7 @@ class Video {
   final List<Performer> performers;
 
   final String kind, access;
-  final bool locked;
+  final bool locked, isStory, seen, saved, mine;
   final int likes, dislikes, views, comments, myReaction;
   final int? priceHtg, priceUsd, subscriptionHtg, subscriptionUsd;
   bool get isPhoto => kind == 'photo';
@@ -114,6 +118,12 @@ class VideoRepository {
   Future<List<Category>> categories() => _list('/v1/categories', Category.fromJson);
   Future<List<Performer>> performers() => _list('/v1/performers', Performer.fromJson);
   Future<List<Video>> feed() => _list('/v1/videos', Video.fromJson);
+
+  /// Jeton d'un lien de partage, valable une heure.
+  Future<String> share(String id) async => (await api.dio.post<Map<String, dynamic>>('/v1/videos/$id/share')).data!['token'] as String;
+  Future<String> shared(String token) async => (await api.dio.get<Map<String, dynamic>>('/v1/share/$token')).data!['id'] as String;
+  Future<List<Video>> saved() => _list('/v1/videos/saved', Video.fromJson);
+  Future<void> save(String id, bool saved) => api.dio.put<void>('/v1/videos/$id/saved', data: {'saved': saved});
   Future<List<Video>> mine() => _list('/v1/videos/mine', Video.fromJson);
   Future<Video> video(String id) async => Video.fromJson(await _get('/v1/videos/$id'));
 
@@ -148,6 +158,7 @@ class VideoRepository {
     String access = 'free',
     int? priceHtg,
     int? priceUsd,
+    bool story = false,
   }) => api.dio.post<void>(
     '/v1/videos',
     data: {
@@ -160,6 +171,7 @@ class VideoRepository {
       'noPeople': performerIds.isEmpty,
       'attestRights': true,
       'kind': kind,
+      'story': story,
       'access': access,
       if (access == 'paid') ...{'priceHtg': priceHtg, 'priceUsd': priceUsd},
     },
@@ -190,6 +202,10 @@ final myVideosProvider = FutureProvider.autoDispose((ref) async {
   }
   return videos;
 });
+final savedProvider = FutureProvider.autoDispose((ref) {
+  ref.watch(sessionProvider);
+  return ref.watch(videoRepositoryProvider).saved();
+});
 final videoProvider = FutureProvider.autoDispose.family<Video, String>((ref, id) {
   ref.watch(sessionProvider);
   return ref.watch(videoRepositoryProvider).video(id);
@@ -197,3 +213,6 @@ final videoProvider = FutureProvider.autoDispose.family<Video, String>((ref, id)
 final categoriesProvider = FutureProvider.autoDispose((ref) => ref.watch(videoRepositoryProvider).categories());
 final performersProvider = FutureProvider.autoDispose((ref) => ref.watch(videoRepositoryProvider).performers());
 final queueProvider = FutureProvider.autoDispose((ref) => ref.watch(videoRepositoryProvider).queue());
+
+/// Créateur : sa pièce a été validée. Les autres comptes regardent et commentent.
+final creatorProvider = Provider.autoDispose<bool>((ref) => ref.watch(performersProvider).value?.any((p) => p.isSelf && p.status == 'verified') ?? false);

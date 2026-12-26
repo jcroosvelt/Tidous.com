@@ -51,7 +51,11 @@ export class ModerationController {
       const row = await this.videos.base().where('videos.id', '=', r.video_id).executeTakeFirst();
       if (row) reports.push({ id: r.id, reason: r.reason, details: r.details, video: this.videos.view(row, await this.videos.unlocked(user, [row])) });
     }
-    return { performers: items, videos, reports };
+    const commentReports = await this.db.selectFrom('comment_reports').innerJoin('video_comments', 'video_comments.id', 'comment_reports.comment_id').innerJoin('user_profiles', 'user_profiles.user_id', 'video_comments.user_id')
+      .select(['comment_reports.id', 'comment_reports.reason', 'video_comments.body', 'video_comments.video_id as videoId', 'user_profiles.username as author'])
+      .where('comment_reports.status', '=', 'open').where('video_comments.deleted_at', 'is', null)
+      .orderBy(sql`reason = 'minor'`, 'desc').orderBy('comment_reports.created_at').limit(100).execute();
+    return { performers: items, videos, reports, commentReports };
   }
 
   @Roles('admin') @Get('documents/:id')
@@ -66,10 +70,15 @@ export class ModerationController {
   @Roles('admin') @Post('performers/:id') @HttpCode(204)
   async performer(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: DecisionDto) {
     await this.db.transaction().execute(async (trx) => {
-      const row = await trx.selectFrom('performers').select('declared_by').where('id', '=', id).where('status', '=', 'pending').forUpdate().executeTakeFirst();
+      const row = await trx.selectFrom('performers').select(['declared_by', 'is_self']).where('id', '=', id).where('status', '=', 'pending').forUpdate().executeTakeFirst();
       if (!row) throw gone();
       if (row.declared_by === user.id) throw ownContent();
       await trx.updateTable('performers').set(dto.approve ? { status: 'verified', verified_by: user.id, verified_at: new Date() } : { status: 'rejected' }).where('id', '=', id).execute();
+      // La pièce du créateur validée : son compte devient créateur.
+      if (dto.approve && row.is_self) {
+        await trx.insertInto('creator_accounts').values({ user_id: row.declared_by }).onConflict((c) => c.doNothing()).execute();
+        await trx.insertInto('user_roles').values({ user_id: row.declared_by, role_key: 'creator' }).onConflict((c) => c.doNothing()).execute();
+      }
       await trx.insertInto('audit_logs').values({ actor_user_id: user.id, action: dto.approve ? 'performer.verify' : 'performer.reject', target_type: 'performer', target_id: id, metadata_json: JSON.stringify({ reason: dto.reason }) }).execute();
     });
   }
@@ -90,6 +99,25 @@ export class ModerationController {
         await trx.updateTable('video_reports').set(done).where('id', '=', id).execute();
       }
       await trx.insertInto('audit_logs').values({ actor_user_id: user.id, action: dto.approve ? 'report.uphold' : 'report.dismiss', target_type: 'video', target_id: report.video_id }).execute();
+    });
+  }
+
+  /** approve = le signalement est fondé : le commentaire et ses réponses sont retirés. */
+  @Post('comment-reports/:id') @HttpCode(204)
+  async commentReport(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: DecisionDto) {
+    await this.db.transaction().execute(async (trx) => {
+      const report = await trx.selectFrom('comment_reports').innerJoin('video_comments', 'video_comments.id', 'comment_reports.comment_id')
+        .select(['comment_reports.comment_id', 'video_comments.user_id']).where('comment_reports.id', '=', id).where('comment_reports.status', '=', 'open').forUpdate().executeTakeFirst();
+      if (!report) throw gone();
+      if (report.user_id === user.id) throw ownContent();
+      const done = { status: dto.approve ? ('upheld' as const) : ('dismissed' as const), handled_by: user.id, handled_at: new Date() };
+      if (dto.approve) {
+        await trx.updateTable('video_comments').set({ deleted_at: new Date() }).where((eb) => eb.or([eb('id', '=', report.comment_id), eb('parent_id', '=', report.comment_id)])).execute();
+        await trx.updateTable('comment_reports').set(done).where('comment_id', '=', report.comment_id).where('status', '=', 'open').execute();
+      } else {
+        await trx.updateTable('comment_reports').set(done).where('id', '=', id).execute();
+      }
+      await trx.insertInto('audit_logs').values({ actor_user_id: user.id, action: dto.approve ? 'comment_report.uphold' : 'comment_report.dismiss', target_type: 'comment', target_id: report.comment_id }).execute();
     });
   }
 

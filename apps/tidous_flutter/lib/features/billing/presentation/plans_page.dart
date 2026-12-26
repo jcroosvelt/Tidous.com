@@ -58,7 +58,7 @@ class PlansPage extends ConsumerWidget {
                               children: [
                                 Text(plan.label, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                                 Text(
-                                  plan.htg == null ? 'Prix à venir' : '${money(plan.htg, plan.usd, currency)} / ${plan.code == 'annual' ? 'an' : 'mois'}',
+                                  plan.usd == null ? 'Prix à venir' : '${money(plan.htg, plan.usd, currency)} / ${plan.code == 'annual' ? 'an' : 'mois'}',
                                   style: const TextStyle(color: TidousColors.muted),
                                 ),
                               ],

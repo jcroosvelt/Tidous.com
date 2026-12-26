@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -25,7 +24,6 @@ class RegisterPage extends ConsumerStatefulWidget {
 }
 
 class _RegisterPageState extends ConsumerState<RegisterPage> {
-  final _name = TextEditingController();
   final _username = TextEditingController();
   final _birth = TextEditingController();
   final _email = TextEditingController();
@@ -35,7 +33,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
 
   @override
   void dispose() {
-    for (final c in [_name, _username, _birth, _email, _password]) {
+    for (final c in [_username, _birth, _email, _password]) {
       c.dispose();
     }
     super.dispose();
@@ -48,20 +46,14 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
     onSubmit: () async {
       final profile = await ref
           .read(authRepositoryProvider)
-          .register(email: _email.text.trim(), password: _password.text, username: _username.text.trim(), displayName: _name.text.trim(), dateOfBirth: parseBirthDate(_birth.text)!);
+          .register(email: _email.text.trim(), password: _password.text, username: _username.text.trim(), displayName: _username.text.trim(), dateOfBirth: parseBirthDate(_birth.text)!);
       ref.read(sessionProvider.notifier).signedIn(profile);
     },
     footer: TextButton(onPressed: () => context.go('/connexion'), child: const Text('J’ai déjà un compte')),
     children: [
       TextFormField(
-        controller: _name,
-        decoration: const InputDecoration(labelText: 'Nom affiché'),
-        inputFormatters: [LengthLimitingTextInputFormatter(60)],
-        validator: (v) => v != null && v.trim().isNotEmpty ? null : 'Entrez un nom.',
-      ),
-      TextFormField(
         controller: _username,
-        decoration: const InputDecoration(labelText: 'Nom d’utilisateur'),
+        decoration: const InputDecoration(labelText: 'Pseudo', helperText: 'Visible par les autres : évitez votre vrai nom.'),
         validator: (v) => RegExp(r'^[a-zA-Z0-9_]{3,30}$').hasMatch(v?.trim() ?? '') ? null : '3 à 30 lettres, chiffres ou _.',
       ),
       TextFormField(

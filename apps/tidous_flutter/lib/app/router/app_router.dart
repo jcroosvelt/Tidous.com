@@ -15,6 +15,9 @@ import '../../features/discovery/presentation/explore_page.dart';
 import '../../features/home/presentation/home_page.dart';
 import '../../features/live_stream/presentation/live_page.dart';
 import '../../features/messaging/presentation/chat_page.dart';
+import '../../features/messaging/presentation/conversations_page.dart';
+import '../../features/notifications/presentation/notifications_page.dart';
+import '../../features/stories/presentation/story_page.dart';
 import '../../features/profile/presentation/edit_profile_page.dart';
 import '../../features/settings/presentation/sessions_page.dart';
 import '../../features/settings/presentation/settings_page.dart';
@@ -22,6 +25,9 @@ import '../../features/shell/presentation/splash_page.dart';
 import '../../features/shorts/presentation/shorts_page.dart';
 import '../../features/social/presentation/public_channel_page.dart';
 import '../../features/video/presentation/moderation_page.dart';
+import '../../features/shield/presentation/icon_page.dart';
+import '../../features/video/presentation/saved_page.dart';
+import '../../features/video/presentation/shared_page.dart';
 import '../../features/video/presentation/upload_page.dart';
 import '../../features/video/presentation/watch_page.dart';
 import '../../features/video_player/presentation/video_page.dart';
@@ -83,11 +89,26 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: '/abonnement', builder: (_, _) => const PlansPage()),
       GoRoute(path: '/tarifs', builder: (_, _) => const CreatorPricesPage()),
-      GoRoute(path: '/publier', builder: (_, _) => const UploadPage()),
+      GoRoute(
+        path: '/publier',
+        builder: (_, state) => UploadPage(story: state.uri.queryParameters['story'] == '1'),
+      ),
+      GoRoute(
+        path: '/stories/:author',
+        builder: (_, state) => StoryPage(author: state.pathParameters['author']!),
+      ),
+      GoRoute(path: '/icone', builder: (_, _) => const IconPage()),
+      GoRoute(path: '/p/:token', builder: (_, state) => SharedPage(state.pathParameters['token']!)),
+      GoRoute(path: '/enregistres', builder: (_, _) => const SavedPage()),
+      GoRoute(path: '/notifications', builder: (_, _) => const NotificationsPage()),
       GoRoute(path: '/moderation', builder: (_, _) => const ModerationPage()),
       GoRoute(path: '/shorts', builder: (_, _) => const ShortsPage()),
       GoRoute(path: '/direct', builder: (_, _) => const LivePage()),
-      GoRoute(path: '/messages', builder: (_, _) => const ChatPage()),
+      GoRoute(path: '/messages', builder: (_, _) => const ConversationsPage()),
+      GoRoute(
+        path: '/messages/:id',
+        builder: (_, state) => ChatPage(id: state.pathParameters['id']!),
+      ),
       GoRoute(path: '/chaine', builder: (_, _) => const ChannelPage()),
       GoRoute(path: '/profil', builder: (_, _) => const EditProfilePage()),
       GoRoute(path: '/parametres', builder: (_, _) => const SettingsPage()),

@@ -1,9 +1,10 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:video_player/video_player.dart';
 
 import '../../../app/theme/color_tokens.dart';
 import '../../../core/network/api_error.dart';
@@ -14,8 +15,13 @@ import '../../home/presentation/home_page.dart';
 import '../../social/data/social.dart';
 import '../../social/presentation/comments_section.dart';
 import '../../social/presentation/follow_button.dart';
+import '../../video_player/data/media.dart';
+import '../../video_player/presentation/tidous_player.dart';
 import '../data/video_repository.dart';
 import 'report_sheet.dart';
+
+/// Adresse publique de Tidous, quand elle existera.
+const publicUrl = String.fromEnvironment('PUBLIC_URL');
 
 /// Lecture d'une vraie vidéo, par lien signé.
 class WatchPage extends ConsumerWidget {
@@ -48,6 +54,45 @@ class WatchPage extends ConsumerWidget {
     }
   }
 
+  /// Icône seule ; son nom reste lu par les lecteurs d'écran et affiché à l'appui long.
+  Widget _iconAction(IconData icon, String name, VoidCallback onPressed, {bool active = false}) => IconButton.filledTonal(
+    tooltip: name,
+    style: IconButton.styleFrom(backgroundColor: active ? TidousColors.pink : TidousColors.surface, foregroundColor: Colors.white),
+    onPressed: onPressed,
+    icon: Icon(icon, size: 20),
+  );
+
+  Widget _action(IconData icon, String label, VoidCallback onPressed, {bool active = false, String? semantics}) => FilledButton.tonalIcon(
+    style: FilledButton.styleFrom(minimumSize: const Size(0, 38), backgroundColor: active ? TidousColors.pink : TidousColors.surface, foregroundColor: Colors.white),
+    onPressed: onPressed,
+    icon: Icon(icon, size: 18, semanticLabel: semantics),
+    label: Text(label),
+  );
+
+  /// Copie un lien valable une heure. Hors du Web, il faudra attendre le nom de domaine.
+  Future<void> _share(BuildContext context, WidgetRef ref) async {
+    var message = 'Le partage sera possible dès que Tidous aura son adresse en ligne.';
+    try {
+      if (publicUrl.isNotEmpty || kIsWeb) {
+        final token = await ref.read(videoRepositoryProvider).share(id);
+        await Clipboard.setData(ClipboardData(text: '${publicUrl.isNotEmpty ? publicUrl : Uri.base.origin}/#/p/$token'));
+        message = 'Lien copié, valable 1 heure.';
+      }
+    } catch (e) {
+      message = errorMessage(e);
+    }
+    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _save(BuildContext context, WidgetRef ref, bool saved) async {
+    try {
+      await ref.read(videoRepositoryProvider).save(id, saved);
+      ref.invalidate(videoProvider(id));
+    } catch (e) {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorMessage(e))));
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final signedIn = ref.watch(sessionProvider).value != null;
@@ -55,7 +100,6 @@ class WatchPage extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(tooltip: 'Retour', icon: const Icon(Icons.arrow_back), onPressed: () => context.canPop() ? context.pop() : context.go('/')),
-        actions: [IconButton(tooltip: 'Signaler', icon: const Icon(Icons.flag_outlined), onPressed: () => showReportSheet(context, id))],
       ),
       body: ref
           .watch(videoProvider(id))
@@ -69,7 +113,7 @@ class WatchPage extends ConsumerWidget {
                 if (video.isPhoto)
                   _Photo(video.playbackUrl ?? video.previewUrl)
                 else if (video.playbackUrl ?? (signedIn && !video.locked ? null : video.previewUrl) case final url?)
-                  _Player(url, key: ValueKey(url))
+                  TidousPlayer(url, key: ValueKey(url), viewer: ref.watch(sessionProvider).value?.username)
                 else
                   const AspectRatio(
                     aspectRatio: 16 / 9,
@@ -87,11 +131,6 @@ class WatchPage extends ConsumerWidget {
                       ),
                       subtitle: const Text('Le paiement n’est pas encore activé.'),
                     ),
-                  ),
-                if (signedIn && !video.locked && video.status == 'published')
-                  Padding(
-                    padding: const EdgeInsets.only(top: 10),
-                    child: OutlinedButton.icon(icon: const Icon(Icons.download), label: const Text('Télécharger'), onPressed: () => _download(context, ref)),
                   ),
                 if (!signedIn)
                   Card(
@@ -136,17 +175,18 @@ class WatchPage extends ConsumerWidget {
                 ),
                 if (video.status == 'published')
                   Padding(
-                    padding: const EdgeInsets.only(top: 10),
-                    child: Row(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: Wrap(
                       spacing: 8,
+                      runSpacing: 8,
                       children: [
-                        for (final (value, icon, count, tooltip) in [(1, Icons.thumb_up, video.likes, 'J’aime'), (-1, Icons.thumb_down, video.dislikes, 'Je n’aime pas')])
-                          OutlinedButton.icon(
-                            style: OutlinedButton.styleFrom(backgroundColor: video.myReaction == value ? TidousColors.pink.withValues(alpha: .25) : null),
-                            icon: Icon(icon, size: 18, semanticLabel: tooltip),
-                            label: Text('$count'),
-                            onPressed: () => _react(context, ref, video.myReaction == value ? 0 : value),
-                          ),
+                        _action(Icons.thumb_up, '${video.likes}', () => _react(context, ref, video.myReaction == 1 ? 0 : 1), active: video.myReaction == 1, semantics: 'J’aime'),
+                        _action(Icons.thumb_down, '${video.dislikes}', () => _react(context, ref, video.myReaction == -1 ? 0 : -1), active: video.myReaction == -1, semantics: 'Je n’aime pas'),
+                        if (signedIn) _iconAction(Icons.reply, 'Partager', () => _share(context, ref)),
+                        if (signedIn)
+                          _iconAction(video.saved ? Icons.bookmark : Icons.bookmark_border, video.saved ? 'Enregistré' : 'Enregistrer', () => _save(context, ref, !video.saved), active: video.saved),
+                        if (signedIn && !video.locked) _iconAction(Icons.download, 'Télécharger', () => _download(context, ref)),
+                        _iconAction(Icons.flag_outlined, 'Signaler', () => showReportSheet(context, video.id)),
                       ],
                     ),
                   ),
@@ -156,7 +196,7 @@ class WatchPage extends ConsumerWidget {
                     child: ListTile(leading: const Icon(Icons.info_outline), title: Text(video.statusLabel), subtitle: video.rejectionReason == null ? null : Text(video.rejectionReason!)),
                   ),
                 if (video.description.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 12), child: Text(video.description)),
-                if (video.status == 'published') CommentsSection(video.id, locked: video.locked),
+                if (video.status == 'published') CommentsSection(video.id, locked: video.locked, owner: video.mine),
               ],
             ),
           ),
@@ -175,86 +215,7 @@ class _Photo extends StatelessWidget {
         ? const AspectRatio(aspectRatio: 1, child: DemoArt(4, icon: Icons.hourglass_empty, radius: 16))
         : ClipRRect(
             borderRadius: BorderRadius.circular(16),
-            child: Image.network(url!, fit: BoxFit.contain, errorBuilder: (_, _, _) => const Icon(Icons.broken_image_outlined, size: 64)),
+            child: Image.network(url!, headers: mediaHeaders, fit: BoxFit.contain, errorBuilder: (_, _, _) => const Icon(Icons.broken_image_outlined, size: 64)),
           ),
   );
-}
-
-class _Player extends StatefulWidget {
-  const _Player(this.url, {super.key});
-  final String url;
-
-  @override
-  State<_Player> createState() => _PlayerState();
-}
-
-class _PlayerState extends State<_Player> {
-  late final _controller = VideoPlayerController.networkUrl(Uri.parse(widget.url));
-  bool _failed = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller.initialize().then(
-      (_) {
-        if (mounted) {
-          setState(() {});
-        }
-      },
-      onError: (Object _) {
-        if (mounted) {
-          setState(() => _failed = true);
-        }
-      },
-    );
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (_failed || !_controller.value.isInitialized) {
-      return AspectRatio(
-        aspectRatio: 16 / 9,
-        child: Center(child: _failed ? const Text('Lecture impossible sur cet appareil.') : const CircularProgressIndicator()),
-      );
-    }
-    return ValueListenableBuilder(
-      valueListenable: _controller,
-      builder: (context, value, _) => Column(
-        children: [
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxHeight: 460),
-            child: AspectRatio(
-              aspectRatio: value.aspectRatio,
-              child: Semantics(
-                button: true,
-                label: value.isPlaying ? 'Pause' : 'Lire',
-                child: GestureDetector(
-                  onTap: () => value.isPlaying ? _controller.pause() : _controller.play(),
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      VideoPlayer(_controller),
-                      if (!value.isPlaying)
-                        const CircleAvatar(
-                          radius: 32,
-                          backgroundColor: TidousColors.pink,
-                          child: Icon(Icons.play_arrow, size: 36, color: Colors.white),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-          VideoProgressIndicator(_controller, allowScrubbing: true, colors: const VideoProgressColors(playedColor: TidousColors.pink)),
-        ],
-      ),
-    );
-  }
 }

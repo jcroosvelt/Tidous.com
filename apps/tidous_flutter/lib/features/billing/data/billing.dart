@@ -3,12 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/api_client.dart';
 import '../../auth/presentation/session_provider.dart';
 
-/// Les montants circulent en centimes, une valeur par devise.
+/// Les montants circulent en centimes, une valeur par devise. En Haïti ([currency] vaut HTG) on montre
+/// les deux prix ; ailleurs, le prix en dollars seulement.
 String money(int? htg, int? usd, String currency) {
-  final cents = currency == 'HTG' ? htg : usd;
-  if (cents == null) return '—';
-  final units = cents % 100 == 0 ? '${cents ~/ 100}' : (cents / 100).toStringAsFixed(2).replaceAll('.', ',');
-  return currency == 'HTG' ? '$units HTG' : '$units \$ US';
+  String units(int cents) => cents % 100 == 0 ? '${cents ~/ 100}' : (cents / 100).toStringAsFixed(2).replaceAll('.', ',');
+  final dollars = usd == null ? null : '${units(usd)} \$ US';
+  if (currency != 'HTG') return dollars ?? '—';
+  final gourdes = htg == null ? null : '${units(htg)} HTG';
+  return [?gourdes, ?dollars].isEmpty ? '—' : [?gourdes, ?dollars].join(' · ');
 }
 
 /// « 2,50 » devient 250 ; null si la saisie n'est pas un montant positif.
@@ -44,8 +46,13 @@ class BillingRepository {
   }
 
   Future<void> setCreatorPrices(int? htg, int? usd) => api.dio.put<void>('/v1/creator/prices', data: {'priceHtg': htg, 'priceUsd': usd});
-  Future<void> setPlanPrices(String code, int htg, int usd) => api.dio.put<void>('/v1/admin/plans/$code', data: {'priceHtg': htg, 'priceUsd': usd});
-  Future<void> grant(String username, String plan) => api.dio.post<void>('/v1/admin/subscriptions', data: {'username': username, 'plan': plan});
+  Future<double?> commission() async => ((await api.dio.get<Map<String, dynamic>>('/v1/commission')).data!['percent'] as num?)?.toDouble();
+  Future<void> setCommission(double percent) => api.dio.put<void>('/v1/admin/commission', data: {'percent': percent});
+  Future<double?> exchangeRate() async => ((await api.dio.get<Map<String, dynamic>>('/v1/exchange-rate')).data!['htgPerUsd'] as num?)?.toDouble();
+  Future<void> setExchangeRate(double rate) => api.dio.put<void>('/v1/admin/exchange-rate', data: {'htgPerUsd': rate});
+  Future<void> setPlanPrices(String code, int? htg, int usd) => api.dio.put<void>('/v1/admin/plans/$code', data: {'priceHtg': htg, 'priceUsd': usd});
+  Future<void> grant(String username, String plan, {String creator = ''}) =>
+      api.dio.post<void>('/v1/admin/subscriptions', data: {'username': username, 'plan': plan, if (creator.isNotEmpty) 'creator': creator});
 }
 
 final billingRepositoryProvider = Provider((ref) => BillingRepository(ref.watch(apiClientProvider)));
@@ -56,4 +63,15 @@ final plansProvider = FutureProvider.autoDispose((ref) {
 final creatorPricesProvider = FutureProvider.autoDispose((ref) {
   ref.watch(sessionProvider);
   return ref.watch(billingRepositoryProvider).creatorPrices();
+});
+final commissionProvider = FutureProvider.autoDispose((ref) {
+  ref.watch(sessionProvider);
+  return ref.watch(billingRepositoryProvider).commission();
+});
+
+/// 22.5 donne « 22,5 % ».
+String percentLabel(double value) => '${value == value.roundToDouble() ? value.round() : value.toString().replaceAll('.', ',')} %';
+final exchangeRateProvider = FutureProvider.autoDispose((ref) {
+  ref.watch(sessionProvider);
+  return ref.watch(billingRepositoryProvider).exchangeRate();
 });

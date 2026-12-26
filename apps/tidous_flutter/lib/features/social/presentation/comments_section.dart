@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,10 +9,13 @@ import '../../../core/widgets/ui.dart';
 import '../../auth/presentation/session_provider.dart';
 import '../data/social.dart';
 
+const commentReasons = {'minor': 'Concerne une personne mineure', 'harassment': 'Insulte ou harcèlement', 'violence': 'Menace ou violence', 'spam': 'Spam ou arnaque', 'other': 'Autre problème'};
+
+/// Commentaires avec réponses, « j'aime », modification, signalement et blocage.
 class CommentsSection extends ConsumerStatefulWidget {
-  const CommentsSection(this.videoId, {super.key, this.locked = false});
+  const CommentsSection(this.videoId, {super.key, this.locked = false, this.owner = false});
   final String videoId;
-  final bool locked;
+  final bool locked, owner;
 
   @override
   ConsumerState<CommentsSection> createState() => _CommentsSectionState();
@@ -19,46 +23,183 @@ class CommentsSection extends ConsumerStatefulWidget {
 
 class _CommentsSectionState extends ConsumerState<CommentsSection> {
   final _input = TextEditingController();
+  final _focus = FocusNode();
+  String _sort = 'recent';
+  Comment? _replyTo, _editing;
 
   @override
   void dispose() {
     _input.dispose();
+    _focus.dispose();
     super.dispose();
+  }
+
+  CommentsKey get _key => (videoId: widget.videoId, sort: _sort);
+  SocialRepository get _repository => ref.read(socialRepositoryProvider);
+
+  void _say(String message) {
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> _run(Future<void> Function() action) async {
     try {
       await action();
-      ref.invalidate(commentsProvider(widget.videoId));
+      ref.invalidate(commentsProvider(_key));
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorMessage(e))));
+      _say(errorMessage(e));
     }
+  }
+
+  void _compose({Comment? replyTo, Comment? editing}) {
+    setState(() {
+      _replyTo = replyTo;
+      _editing = editing;
+      _input.text = editing?.body ?? '';
+    });
+    _focus.requestFocus();
   }
 
   void _send() {
     final body = _input.text.trim();
     if (body.isEmpty) return;
+    final editing = _editing, replyTo = _replyTo;
     _run(() async {
-      await ref.read(socialRepositoryProvider).addComment(widget.videoId, body);
-      _input.clear();
+      editing == null ? await _repository.addComment(widget.videoId, body, parentId: replyTo?.id) : await _repository.editComment(editing.id, body);
+      if (mounted) _compose();
     });
   }
+
+  Future<void> _report(Comment c) async {
+    final reason = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      backgroundColor: TidousColors.background,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('Signaler ce commentaire', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            for (final MapEntry(:key, :value) in commentReasons.entries) ListTile(title: Text(value), onTap: () => Navigator.pop(context, key)),
+          ],
+        ),
+      ),
+    );
+    if (reason == null) return;
+    await _run(() async {
+      await _repository.reportComment(c.id, reason);
+      _say('Signalement envoyé. Merci.');
+    });
+  }
+
+  Future<void> _option(String option, Comment c) async {
+    switch (option) {
+      case 'copy':
+        await Clipboard.setData(ClipboardData(text: c.body));
+        _say('Commentaire copié.');
+      case 'edit':
+        _compose(editing: c);
+      case 'delete':
+        await _run(() => _repository.deleteComment(c.id));
+      case 'report':
+        await _report(c);
+      case 'block':
+        await _run(() => _repository.block(c.authorId));
+        _say('@${c.author} est bloqué : vous ne verrez plus ses messages.');
+    }
+  }
+
+  Widget _tile(Comment c, bool signedIn) => Padding(
+    padding: EdgeInsets.only(left: c.parentId == null ? 0 : 42, bottom: 10),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Avatar(c.author, radius: c.parentId == null ? 16 : 12),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('@${c.author}${c.edited ? ' • modifié' : ''}', style: const TextStyle(fontSize: 12, color: TidousColors.muted)),
+              Text(c.body, style: const TextStyle(fontSize: 15, color: Colors.white)),
+              Row(
+                children: [
+                  TextButton.icon(
+                    style: TextButton.styleFrom(minimumSize: const Size(0, 30), padding: const EdgeInsets.only(right: 10), foregroundColor: c.liked ? TidousColors.pink : TidousColors.muted),
+                    onPressed: signedIn ? () => _run(() => _repository.likeComment(c.id, !c.liked)) : null,
+                    icon: Icon(c.liked ? Icons.favorite : Icons.favorite_border, size: 16, semanticLabel: 'Aimer le commentaire'),
+                    label: Text('${c.likes}'),
+                  ),
+                  if (signedIn && !widget.locked)
+                    TextButton(
+                      style: TextButton.styleFrom(minimumSize: const Size(0, 30), foregroundColor: TidousColors.muted),
+                      onPressed: () => _compose(replyTo: c),
+                      child: const Text('Répondre'),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        PopupMenuButton<String>(
+          tooltip: 'Options du commentaire',
+          icon: const Icon(Icons.more_vert, size: 20),
+          onSelected: (option) => _option(option, c),
+          itemBuilder: (_) => [
+            const PopupMenuItem(value: 'copy', child: Text('Copier')),
+            if (c.mine) const PopupMenuItem(value: 'edit', child: Text('Modifier')),
+            if (c.canDelete) const PopupMenuItem(value: 'delete', child: Text('Supprimer')),
+            if (signedIn && !c.mine) const PopupMenuItem(value: 'report', child: Text('Signaler')),
+            if (signedIn && !c.mine) PopupMenuItem(value: 'block', child: Text('Bloquer @${c.author}')),
+          ],
+        ),
+      ],
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
     final signedIn = ref.watch(sessionProvider).value != null;
-    final comments = ref.watch(commentsProvider(widget.videoId));
+    final comments = ref.watch(commentsProvider(_key));
+    final data = comments.value;
+    final enabled = data?.enabled ?? true;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 20),
-        Text('Commentaires${comments.value == null ? '' : ' (${comments.value!.length})'}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: Text('Commentaires${data == null ? '' : ' (${data.items.length})'}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+            ),
+            PopupMenuButton<String>(
+              tooltip: 'Options des commentaires',
+              icon: const Icon(Icons.tune),
+              onSelected: (option) async {
+                if (option != 'toggle') return setState(() => _sort = option);
+                await _run(() => _repository.enableComments(widget.videoId, !enabled));
+              },
+              itemBuilder: (_) => [
+                CheckedPopupMenuItem(value: 'recent', checked: _sort == 'recent', child: const Text('Les plus récents')),
+                CheckedPopupMenuItem(value: 'top', checked: _sort == 'top', child: const Text('Les plus aimés')),
+                if (widget.owner) PopupMenuItem(value: 'toggle', child: Text(enabled ? 'Fermer les commentaires' : 'Ouvrir les commentaires')),
+              ],
+            ),
+          ],
+        ),
+        if (_replyTo != null || _editing != null)
+          InputChip(label: Text(_editing != null ? 'Modification de votre commentaire' : 'Réponse à @${_replyTo!.author}'), onDeleted: _compose, deleteButtonTooltipMessage: 'Annuler'),
+        if (!enabled)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 8),
+            child: Text('Les commentaires sont fermés.', style: TextStyle(color: TidousColors.muted)),
+          ),
         if (!signedIn)
           TextButton(onPressed: () => context.go('/connexion'), child: const Text('Connectez-vous pour commenter'))
-        else if (!widget.locked)
+        else if (!widget.locked && (enabled || _editing != null))
           TextField(
             controller: _input,
+            focusNode: _focus,
             maxLength: 1000,
             minLines: 1,
             maxLines: 4,
@@ -73,25 +214,22 @@ class _CommentsSectionState extends ConsumerState<CommentsSection> {
             ),
             onSubmitted: (_) => _send(),
           ),
+        const SizedBox(height: 10),
         ...comments.when(
+          skipLoadingOnReload: true,
           loading: () => [const Center(child: CircularProgressIndicator())],
           error: (e, _) => [Text(errorMessage(e))],
-          data: (items) => [
-            if (items.isEmpty)
+          data: (data) => [
+            if (data.items.isEmpty && enabled)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 12),
                 child: Text('Aucun commentaire.', style: TextStyle(color: TidousColors.muted)),
               ),
-            for (final c in items)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Avatar(c.author, radius: 16),
-                title: Text('@${c.author}', style: const TextStyle(fontSize: 13, color: TidousColors.muted)),
-                subtitle: Text(c.body, style: const TextStyle(fontSize: 15, color: Colors.white)),
-                trailing: c.canDelete
-                    ? IconButton(tooltip: 'Supprimer', icon: const Icon(Icons.delete_outline, size: 20), onPressed: () => _run(() => ref.read(socialRepositoryProvider).deleteComment(c.id)))
-                    : null,
-              ),
+            // Chaque commentaire est suivi de ses réponses, les plus anciennes d'abord.
+            for (final top in data.items.where((c) => c.parentId == null)) ...[
+              _tile(top, signedIn),
+              for (final reply in data.items.reversed.where((c) => c.parentId == top.id)) _tile(reply, signedIn),
+            ],
           ],
         ),
       ],

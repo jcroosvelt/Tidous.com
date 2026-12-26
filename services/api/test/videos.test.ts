@@ -54,7 +54,7 @@ beforeAll(async () => {
   await sql.connect();
   await sql.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public');
   await migrate(url, 'up');
-  await migrate(url, 'down'); // annule 0002 seulement
+  await migrate(url, 'down'); // annule la dernière migration seulement
   await migrate(url, 'up');
   app = await createApp(loadConfig({ APP_ENV: 'test', DATABASE_URL: url, JWT_SECRET: 'test-only-secret-'.repeat(3), TRUSTED_PROXY_HOPS: '1', STORAGE_DIR: join(dir, 'storage') }), { logger: false });
   await app.init();
@@ -64,6 +64,11 @@ beforeAll(async () => {
   moderator = await account('controle', 'moderator');
   admin = await account('patron', 'admin');
   category = (await call('GET', '/v1/categories', author)).json().items[0].id;
+  // L'auteur et le contrôleur sont créateurs : pièce envoyée puis validée par l'administration.
+  for (const token of [author, moderator]) {
+    const own = (await performer(token, '1990-01-01', true)).json().id;
+    await decide('performers', own, admin);
+  }
 });
 afterAll(async () => { await app.close(); await sql.end(); rmSync(dir, { recursive: true, force: true }); });
 
@@ -91,11 +96,18 @@ describe('publication et consentement', () => {
   it('exige des personnes filmées ou la déclaration « aucune personne »', async () => {
     expect((await submit(author, [])).json().code).toBe('performers_required');
   });
-  it('exige la pièce du créateur, demandée une seule fois', async () => {
-    expect((await submit(author, [], true)).json().code).toBe('identity_required');
-    expect((await performer(author, '1990-01-01', true)).statusCode).toBe(201);
-    expect((await performer(author, '1990-01-01', true)).json().code).toBe('identity_already_sent');
-    expect((await performer(moderator, '1990-01-01', true)).statusCode).toBe(201);
+  it('réserve la publication aux créateurs dont la pièce, demandée une fois, a été validée', async () => {
+    const fresh = await account('nouveau');
+    const publish = () => call('POST', '/v1/videos', fresh, { uploadId: '00000000-0000-4000-8000-000000000009', title: 'Essai', description: '', categoryId: category, visibility: 'public', performerIds: [], noPeople: true, attestRights: true });
+    const send = () => call('POST', '/v1/uploads', fresh, { kind: 'video', mime: 'video/mp4', size: video.length });
+    expect((await publish()).json().code).toBe('creator_required');
+    expect((await send()).json().code).toBe('creator_required');
+    expect((await call('PUT', '/v1/creator/prices', fresh, { priceHtg: 50000, priceUsd: 500 })).json().code).toBe('creator_required');
+    const own = (await performer(fresh, '1990-01-01', true)).json().id;
+    expect((await performer(fresh, '1990-01-01', true)).json().code).toBe('identity_already_sent');
+    expect((await send()).statusCode).toBe(403);
+    expect((await decide('performers', own, admin)).statusCode).toBe(204);
+    expect((await send()).statusCode).toBe(201);
   });
   it('ne publie qu’après vérification par un tiers, montre un aperçu sans compte et se retire sur signalement', async () => {
     const person = (await performer(author)).json().id;
@@ -107,8 +119,6 @@ describe('publication et consentement', () => {
     expect((await call('GET', `/v1/videos/${id}`, viewer)).statusCode).toBe(404);
     expect((await decide('videos', id, author)).statusCode).toBe(403);
     expect((await decide('videos', id, moderator)).json().code).toBe('performers_not_verified');
-    const own = (await call('GET', '/v1/performers', author)).json().items.find((p: { isSelf: boolean }) => p.isSelf).id;
-    expect((await decide('performers', own, admin)).statusCode).toBe(204);
     expect((await decide('performers', person, moderator)).statusCode).toBe(403);
     const seen = (await call('GET', '/v1/moderation/queue', moderator)).json();
     expect(seen.performers).toEqual([]);
@@ -123,7 +133,7 @@ describe('publication et consentement', () => {
     const feed = (await call('GET', '/v1/videos', viewer)).json().items;
     expect(feed.map((v: { id: string }) => v.id)).toEqual([id]);
     const watch = (await call('GET', `/v1/videos/${id}`, viewer)).json();
-    const played = await app.inject({ method: 'GET', url: watch.playbackUrl, headers: { range: 'bytes=0-11' } });
+    const played = await app.inject({ method: 'GET', url: watch.playbackUrl, headers: { range: 'bytes=0-11', 'sec-fetch-dest': 'video' } });
     expect(played.statusCode).toBe(206);
     expect(played.rawPayload.subarray(4, 8).toString()).toBe('ftyp');
     expect((await call('GET', watch.playbackUrl.replace(/sig=.*/, 'sig=faux'))).statusCode).toBe(403);
@@ -134,7 +144,7 @@ describe('publication et consentement', () => {
     const visitor = (await call('GET', `/v1/videos/${id}`)).json();
     expect(visitor.playbackUrl).toBeUndefined();
     expect((await call('GET', '/v1/videos')).json().items).toHaveLength(1);
-    const full = (await app.inject({ method: 'GET', url: watch.playbackUrl })).rawPayload.length;
+    const full = (await app.inject({ method: 'GET', url: watch.playbackUrl, headers: { 'sec-fetch-dest': 'video' } })).rawPayload.length;
     const preview = await app.inject({ method: 'GET', url: visitor.previewUrl });
     expect(preview.statusCode).toBe(200);
     expect(preview.rawPayload.length).toBeLessThan(full);
@@ -183,14 +193,15 @@ describe('accès, abonnements et logo', () => {
   };
   const fetched = async (url: string) => {
     const file = join(dir, 'recu.jpg');
-    writeFileSync(file, (await app.inject({ method: 'GET', url })).rawPayload);
+    writeFileSync(file, (await app.inject({ method: 'GET', url, headers: { 'sec-fetch-dest': 'image' } })).rawPayload);
     return file;
   };
 
-  it('incruste le logo en haut à droite de chaque photo publiée', async () => {
+  it('incruste le logo en haut à droite et le pseudo en bas à droite de chaque photo', async () => {
     const { id } = (await publish({})).json();
     const photo = await fetched((await call('GET', `/v1/videos/${id}`, viewer)).json().playbackUrl);
     expect(pixels(photo, '200:80:600:0')).toBeGreaterThan(150);
+    expect(pixels(photo, '200:80:600:520')).toBeGreaterThan(150);
     expect(pixels(photo, '200:80:0:520')).toBeLessThan(20);
   });
 
@@ -273,3 +284,202 @@ describe('réactions, commentaires, chaînes, recherche et Shorts', () => {
     expect((await call('GET', '/v1/creators?q=aut')).json().items).toContainEqual({ username: 'auteur', displayName: 'auteur' });
   });
 });
+
+describe('stories, messages et notifications', () => {
+  const story = async (title: string) => {
+    const up = await upload(author, 'video', 'video/mp4', video);
+    const { id } = (await call('POST', '/v1/videos', author, { uploadId: up.id, story: true, title, description: '', categoryId: category, visibility: 'public', performerIds: [], noPeople: true, attestRights: true })).json();
+    await processed();
+    await decide('videos', id, moderator);
+    return id as string;
+  };
+  const notifications = async (token: string) => (await call('GET', '/v1/notifications', token)).json();
+
+  it('n’offre plus les catégories retirées', async () => {
+    const names = (await call('GET', '/v1/categories', viewer)).json().items.map((c: { name: string }) => c.name);
+    expect(names).toEqual(['Humour', 'Adulte']);
+  });
+
+  it('montre une story 24 h, hors du fil, et prévient les abonnés', async () => {
+    await call('PUT', '/v1/creators/auteur/follow', viewer);
+    const id = await story('Ma story');
+    expect((await call('GET', '/v1/videos', viewer)).json().items.map((v: { id: string }) => v.id)).not.toContain(id);
+    expect((await call('GET', '/v1/stories')).statusCode).toBe(401);
+    expect((await call('GET', '/v1/stories', viewer)).json().items[0]).toMatchObject({ id, isStory: true, seen: false });
+    await call('GET', `/v1/videos/${id}`, viewer);
+    expect((await call('GET', '/v1/stories', viewer)).json().items[0].seen).toBe(true);
+    expect((await notifications(viewer)).items[0]).toMatchObject({ kind: 'new_story', actor: 'auteur', videoId: id });
+    await sql.query("UPDATE videos SET published_at = now() - interval '25 hours' WHERE id=$1", [id]);
+    expect((await call('GET', '/v1/stories', viewer)).json().items).toEqual([]);
+    expect((await call('GET', `/v1/videos/${id}`, viewer)).statusCode).toBe(404);
+    expect((await call('GET', `/v1/videos/${id}/download`, viewer)).statusCode).toBe(404);
+  });
+
+  it('notifie une fois par « j’aime » et les marque comme lues', async () => {
+    const id = await story('Autre story');
+    await call('POST', '/v1/notifications/read', author);
+    for (const value of [1, -1, 1]) await call('PUT', `/v1/videos/${id}/reaction`, viewer, { value });
+    await call('POST', `/v1/videos/${id}/comments`, viewer, { body: 'Super' });
+    const mine = await notifications(author);
+    expect(mine.unread).toBeLessThanOrEqual(2);
+    expect(mine.items.filter((n: { kind: string; videoId: string }) => n.videoId === id).map((n: { kind: string }) => n.kind).sort()).toEqual(['comment', 'like', 'published']);
+    await call('POST', '/v1/notifications/read', author);
+    expect((await notifications(author)).unread).toBe(0);
+  });
+
+  it('réserve une conversation à ses deux participants et respecte le blocage', async () => {
+    expect((await call('POST', '/v1/conversations', viewer, { username: 'spectateur' })).statusCode).toBe(400);
+    const { id } = (await call('POST', '/v1/conversations', viewer, { username: 'AUTEUR' })).json();
+    expect((await call('POST', '/v1/conversations', author, { username: 'spectateur' })).json().id).toBe(id);
+    // Le serveur ne reçoit que des enveloppes chiffrées.
+    const key = (c: string) => `${c.repeat(43)}=`;
+    const [mine, theirs] = ['00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002'];
+    expect((await call('PUT', `/v1/devices/${mine}`, viewer, { publicKey: key('a') })).statusCode).toBe(204);
+    expect((await call('PUT', `/v1/devices/${mine}`, viewer, { publicKey: key('b') })).statusCode).toBe(409);
+    expect((await call('PUT', `/v1/devices/${theirs}`, author, { publicKey: key('c') })).statusCode).toBe(204);
+    const envelope = { v: 1, from: mine, eph: key('e'), box: 'Q'.repeat(40), keys: { [mine]: 'k'.repeat(80), [theirs]: 'k'.repeat(80) } };
+    expect((await call('POST', `/v1/conversations/${id}/messages`, viewer, { body: 'Bonjour' })).statusCode).toBe(400);
+    expect((await call('POST', `/v1/conversations/${id}/messages`, viewer, { envelope: { ...envelope, from: theirs } })).json().code).toBe('invalid_envelope');
+    expect((await call('POST', `/v1/conversations/${id}/messages`, viewer, { envelope: { ...envelope, keys: { [mine]: 'k'.repeat(80) } } })).json().code).toBe('invalid_envelope');
+    expect((await call('POST', `/v1/conversations/${id}/messages`, viewer, { envelope })).statusCode).toBe(204);
+    const other = await account('quatrieme');
+    // Un créateur ne reçoit que les messages de ses abonnés.
+    expect((await call('POST', '/v1/conversations', other, { username: 'auteur' })).json().code).toBe('subscription_required');
+    expect((await call('GET', `/v1/conversations/${id}`, viewer)).json().canWrite).toBe(true);
+    expect((await call('GET', `/v1/conversations/${id}`, other)).statusCode).toBe(404);
+    expect((await call('GET', `/v1/conversations/${id}`, admin)).statusCode).toBe(404);
+    expect((await call('POST', `/v1/conversations/${id}/messages`, other, { envelope })).statusCode).toBe(404);
+    expect((await notifications(author)).unreadMessages).toBe(1);
+    expect((await call('GET', '/v1/conversations', author)).json().items[0]).toMatchObject({ username: 'spectateur', envelope: { box: 'Q'.repeat(40) }, senderKey: key('a'), unread: 1 });
+    const thread = (await call('GET', `/v1/conversations/${id}`, author)).json();
+    expect(thread.items[0]).toMatchObject({ mine: false, envelope: { box: 'Q'.repeat(40) }, senderKey: key('a') });
+    expect(thread.devices).toHaveLength(2);
+    expect((await notifications(author)).unreadMessages).toBe(0);
+    expect((await call('PUT', `/v1/users/${thread.userId}/block`, author)).statusCode).toBe(204);
+    expect((await call('POST', `/v1/conversations/${id}/messages`, viewer, { envelope })).statusCode).toBe(403);
+  });
+});
+
+describe('options des commentaires et enregistrements', () => {
+  let id: string;
+  let fan: string;
+  beforeAll(async () => {
+    fan = await account('cinquieme');
+    const up = await upload(author, 'video', 'video/mp4', video);
+    id = (await call('POST', '/v1/videos', author, { uploadId: up.id, title: 'Pour les options', description: '', categoryId: category, visibility: 'public', performerIds: [], noPeople: true, attestRights: true })).json().id;
+    await processed();
+    await decide('videos', id, moderator);
+  });
+  const list = async (token: string, sort = 'recent') => (await call('GET', `/v1/videos/${id}/comments?sort=${sort}`, token)).json();
+  const post = (token: string, body: string, parentId?: string) => call('POST', `/v1/videos/${id}/comments`, token, { body, parentId });
+
+  it('gère réponses, « j’aime », modification et tri', async () => {
+    await post(fan, 'premier');
+    await post(fan, 'second');
+    const first = (await list(fan)).items.find((c: { body: string }) => c.body === 'premier');
+    expect((await post(author, 'merci', first.id)).statusCode).toBe(204);
+    expect((await call('PUT', `/v1/comments/${first.id}/like`, author, { liked: true })).statusCode).toBe(204);
+    expect((await list(author, 'top')).items[0]).toMatchObject({ body: 'premier', likes: 1, liked: true, mine: false });
+    expect((await call('PUT', `/v1/comments/${first.id}`, author, { body: 'pas à moi' })).statusCode).toBe(404);
+    expect((await call('PUT', `/v1/comments/${first.id}`, fan, { body: 'corrigé' })).statusCode).toBe(204);
+    expect((await list(fan)).items.find((c: { id: string }) => c.id === first.id)).toMatchObject({ body: 'corrigé', edited: true, mine: true });
+    expect((await call('GET', '/v1/notifications', fan)).json().items[0]).toMatchObject({ kind: 'reply', actor: 'auteur' });
+  });
+
+  it('signale un commentaire, le retire avec ses réponses après décision', async () => {
+    const target = (await list(author)).items.find((c: { body: string }) => c.body === 'corrigé');
+    expect((await call('POST', `/v1/comments/${target.id}/reports`, author, { reason: 'harassment' })).statusCode).toBe(204);
+    const [report] = (await call('GET', '/v1/moderation/queue', moderator)).json().commentReports;
+    expect(report).toMatchObject({ body: 'corrigé', reason: 'harassment' });
+    expect((await call('POST', `/v1/moderation/comment-reports/${report.id}`, fan, { approve: true })).statusCode).toBe(403);
+    expect((await call('POST', `/v1/moderation/comment-reports/${report.id}`, moderator, { approve: true })).statusCode).toBe(204);
+    expect((await list(fan)).items.map((c: { body: string }) => c.body)).toEqual(['second']);
+  });
+
+  it('laisse l’auteur fermer les commentaires', async () => {
+    expect((await call('PUT', `/v1/videos/${id}/comments-enabled`, fan, { enabled: false })).statusCode).toBe(404);
+    expect((await call('PUT', `/v1/videos/${id}/comments-enabled`, author, { enabled: false })).statusCode).toBe(204);
+    expect((await post(fan, 'x')).json().code).toBe('comments_disabled');
+    expect((await list(fan)).enabled).toBe(false);
+  });
+
+  it('enregistre une publication et la retire de la liste', async () => {
+    expect((await call('PUT', `/v1/videos/${id}/saved`, fan, { saved: true })).statusCode).toBe(204);
+    expect((await call('GET', '/v1/videos/saved', fan)).json().items.map((v: { id: string }) => v.id)).toEqual([id]);
+    expect((await call('GET', `/v1/videos/${id}`, fan)).json()).toMatchObject({ saved: true, mine: false });
+    await call('PUT', `/v1/videos/${id}/saved`, fan, { saved: false });
+    expect((await call('GET', '/v1/videos/saved', fan)).json().items).toEqual([]);
+  });
+});
+
+describe('protection contre le téléchargement', () => {
+  const get = (url: string, headers: Record<string, string> = {}) => app.inject({ method: 'GET', url, headers });
+
+  it('ne sert le fichier complet qu’au lecteur, et ne laisse pas fabriquer un téléchargement', async () => {
+    const fan = await account('sixieme');
+    const items = (await call('GET', '/v1/videos?limit=50', fan)).json().items;
+    const id = items.find((v: { title: string }) => v.title === 'Pour les options').id;
+    const url: string = (await call('GET', `/v1/videos/${id}`, fan)).json().playbackUrl;
+    expect((await get(url, { 'sec-fetch-dest': 'video' })).statusCode).toBe(200);
+    expect((await get(url, { 'x-tidous-player': '1' })).headers['cache-control']).toContain('no-store');
+    for (const headers of [{}, { 'sec-fetch-dest': 'document' }, { 'sec-fetch-dest': 'empty' }] as Record<string, string>[])
+      expect((await get(url, headers)).json().code).toBe('player_only');
+    expect((await get(`${url}&dl=1`)).json().code).toBe('invalid_link');
+    expect((await get(url.replace(/&u=[^&]+/, ''), { 'sec-fetch-dest': 'video' })).json().code).toBe('invalid_link');
+  });
+});
+
+describe('commission de la plateforme', () => {
+  it('est fixée par un administrateur seulement et lisible par les créateurs', async () => {
+    expect((await call('GET', '/v1/commission', author)).json()).toEqual({ percent: null });
+    expect((await call('PUT', '/v1/admin/commission', moderator, { percent: 20 })).statusCode).toBe(403);
+    expect((await call('PUT', '/v1/admin/commission', admin, { percent: 120 })).statusCode).toBe(400);
+    expect((await call('PUT', '/v1/admin/commission', admin, { percent: 22.5 })).statusCode).toBe(204);
+    expect((await call('GET', '/v1/commission', author)).json()).toEqual({ percent: 22.5 });
+  });
+});
+
+describe('partage', () => {
+  it('donne un lien d’une heure, impossible à prolonger', async () => {
+    const fan = await account('septieme');
+    const items = (await call('GET', '/v1/videos?limit=50', fan)).json().items;
+    const id = items.find((v: { title: string }) => v.title === 'Pour les options').id;
+    expect((await call('POST', `/v1/videos/${id}/share`)).statusCode).toBe(401);
+    const { token, expiresAt } = (await call('POST', `/v1/videos/${id}/share`, fan)).json();
+    expect(new Date(expiresAt).getTime() - Date.now()).toBeLessThanOrEqual(3_600_000);
+    expect((await call('GET', `/v1/share/${token}`)).json()).toEqual({ id });
+    const [video_, exp, sig] = token.split('.');
+    expect((await call('GET', `/v1/share/${video_}.${Number(exp) + 3600}.${sig}`)).statusCode).toBe(410);
+    expect((await call('GET', `/v1/share/${video_}.${Number(exp) - 7200}.${sig}`)).json().code).toBe('link_expired');
+  });
+});
+
+describe('taux de change', () => {
+  it('calcule les gourdes laissées vides, sans toucher aux montants fixés', async () => {
+    expect((await call('GET', '/v1/exchange-rate')).json()).toEqual({ htgPerUsd: null });
+    expect((await call('PUT', '/v1/admin/plans/monthly', admin, { priceHtg: null, priceUsd: 500 })).json().code).toBe('htg_price_required');
+    expect((await call('PUT', '/v1/admin/exchange-rate', moderator, { htgPerUsd: 132.5 })).statusCode).toBe(403);
+    expect((await call('PUT', '/v1/admin/exchange-rate', admin, { htgPerUsd: 132.5 })).statusCode).toBe(204);
+    expect((await call('PUT', '/v1/admin/plans/monthly', admin, { priceHtg: null, priceUsd: 500 })).statusCode).toBe(204);
+    const monthly = async () => (await call('GET', '/v1/plans')).json().items.find((p: { code: string }) => p.code === 'monthly');
+    expect(await monthly()).toMatchObject({ priceHtg: 66300, priceUsd: 500 });
+    await call('PUT', '/v1/admin/exchange-rate', admin, { htgPerUsd: 140 });
+    expect(await monthly()).toMatchObject({ priceHtg: 70000 });
+    await call('PUT', '/v1/admin/plans/monthly', admin, { priceHtg: 60000, priceUsd: 500 });
+    expect(await monthly()).toMatchObject({ priceHtg: 60000 });
+  });
+});
+
+describe('abonnement à un créateur', () => {
+  it('ouvre la messagerie une fois accordé par l’administration', async () => {
+    const fan = await account('huitieme');
+    const open = () => call('POST', '/v1/conversations', fan, { username: 'auteur' });
+    expect((await open()).statusCode).toBe(403);
+    expect((await call('POST', '/v1/admin/subscriptions', admin, { username: 'huitieme', plan: 'monthly', creator: 'personne' })).json().code).toBe('creator_not_found');
+    expect((await call('POST', '/v1/admin/subscriptions', admin, { username: 'huitieme', plan: 'monthly', creator: 'Auteur' })).statusCode).toBe(204);
+    expect((await open()).statusCode).toBe(201);
+    // Un abonnement à un créateur n'est pas un abonnement à la plateforme.
+    expect((await call('GET', '/v1/plans', fan)).json().activeUntil).toBeNull();
+  });
+});
+
