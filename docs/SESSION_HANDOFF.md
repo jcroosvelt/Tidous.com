@@ -16,3 +16,4 @@
 - Fait ensuite : renouvellement automatique, durée des appels, commandes privées (D68, D69), puis lot Social : temps réel, signalement d'un message, suspension de comptes (D70). 80 tests API, 22 tests Flutter.
 - Prochaine action : lot Production (Phase 6). Les notifications poussées sur le téléphone restent BLOCKED (service de notification à configurer). Les migrations `0001` à `0021` sont appliquées à la base Neon « tidous » (2026-12-26) ; toute nouvelle migration doit y être appliquée aussi.
 - Le cahier des charges (PDF « Master Prompt V2 ») n'est pas versionné, le dépôt étant public : le rejoindre à une nouvelle session.
+- Lot Production commencé : hébergement choisi par le propriétaire = Vercel. Voir DEPLOYMENT.md, section Vercel. 81 tests API, 22 tests Flutter. Prochaine action : dès que les projets `tidous-api` et `tidous-web` existent, ajouter la réécriture et vérifier un premier déploiement.

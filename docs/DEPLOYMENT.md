@@ -47,3 +47,27 @@ Sans cette vérification, Android ouvre le lien dans le navigateur.
 
 - L'hébergeur de l'API doit accepter les connexions WebSocket longues (un hébergement sans serveur ne convient pas).
 - `REALTIME_DATABASE_URL` : connexion directe à Neon (hôte sans `-pooler`), car `LISTEN` ne fonctionne pas à travers un répartiteur.
+
+## Vercel
+
+État : configuration prête, **aucun déploiement fait ni vérifié**. La connexion Vercel utilisée ne permet pas de créer un projet (403).
+
+À savoir avant la mise en ligne :
+- Le plan Hobby est réservé à un usage non commercial : Tidous vend des abonnements et demande le plan Pro.
+- Faire confirmer par écrit au support Vercel qu'un service de contenu pour adultes avec vérification d'âge est accepté (règles d'utilisation à lire avant).
+- Sans Bunny, l'envoi de vidéos et de photos répond « pas encore activé » (et une requête vers l'API est limitée à 4,5 Mo).
+
+Deux projets, importés du même dépôt GitHub :
+
+| Projet | Root Directory | Variables |
+|---|---|---|
+| `tidous-api` | `services/api` | `APP_ENV=staging`, `DATABASE_URL` (connexion Neon avec `-pooler`), `DATABASE_URL_UNPOOLED` (sans), `JWT_SECRET`, `CRON_SECRET` (32 caractères aléatoires chacun), `TRUSTED_PROXY_HOPS=1`, `WEB_ORIGINS` (adresse du site) |
+| `tidous-web` | `apps/tidous_flutter` | `API_URL` (adresse du site lui-même), `REALTIME_URL` (adresse de l'API) |
+
+Les secrets se saisissent dans Vercel, jamais dans le dépôt ni dans une discussion.
+
+Reste à faire après création :
+1. Ajouter dans `apps/tidous_flutter/vercel.json` la réécriture `/v1/(.*)` vers l'API : le cookie de session exige que le site et l'API partagent la même adresse tant que le domaine n'est pas acheté.
+2. Vérifier un premier déploiement : compilation NestJS et Flutter, temps réel, détection du pays (gourdes en Haïti) derrière la réécriture, tâche quotidienne.
+3. La tâche programmée tourne une fois par jour ; avec le plan Pro, la passer à toutes les 10 minutes. Les appels à durée dépassée sont aussi fermés quand un appareil interroge l'API.
+4. La limite de débit est tenue en mémoire, donc par instance : à compléter par le pare-feu Vercel.

@@ -47,7 +47,7 @@ Statuts : NOT_STARTED, IN_PROGRESS, BLOCKED, TESTING, DONE.
 | 3 | Taux de change, commission de la plateforme (réglages) | TESTING | la commission ne sera prélevée qu'avec les paiements |
 | 2 | Protection : téléchargement, captures, partage d'une heure, icônes discrètes | TESTING | essai sur un appareil Android ; DRM chez l'hébergeur vidéo |
 | 5 | Directs et appels vidéo payants (LiveKit) | TESTING | projet ou serveur LiveKit et clés (BLOCKED en production) ; essai sur téléphone et réseau mobile ; sonnerie application fermée ; paiement réel |
-| 6 | Production | NOT_STARTED | toutes |
+| 6 | Production | IN_PROGRESS | configuration Vercel prête ; créer les projets Vercel (BLOCKED : droit de création), Bunny, clés LiveKit, comptes marchands, domaine |
 
 ## Limites connues
 
