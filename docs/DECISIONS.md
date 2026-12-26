@@ -15,12 +15,13 @@
 | D9 | APK seulement sur demande, universel (tous téléphones) et léger |
 | D10 | Interface selon la maquette fournie (thème sombre, rose, violet, bleu) |
 | D11 | Coder les fonctions avant de brancher les services ; fournir des captures d'écran à chaque étape |
+| D12 | Utiliser partout le vrai logo fourni (et non le symbole de la maquette) ; sur fond sombre, le bleu devient blanc |
+| D13 | L'âge et le consentement sont vérifiés par un administrateur uniquement ; les modérateurs ne voient ni noms ni pièces |
 
 ## Ouvertes
 
 - Société : pays d'immatriculation (conditionne la carte bancaire et les obligations légales).
 - Mux : ses [conditions](https://www.mux.com/terms) visent les contenus « obscènes » ; demander un accord écrit avant tout direct adulte.
-- Logo : la maquette montre un symbole « lecture », différent du logo à silhouette fourni. L'application suit la maquette.
 - Vérification d'identité : fournisseur à choisir ou contrôle manuel.
 
 ## Choix techniques (appliqués en Phase 1 pour le socle)

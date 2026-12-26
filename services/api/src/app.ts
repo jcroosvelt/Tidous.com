@@ -1,4 +1,7 @@
+import { mkdirSync } from 'node:fs';
+import { resolve } from 'node:path';
 import fastifyCookie from '@fastify/cookie';
+import fastifyStatic from '@fastify/static';
 import { ValidationPipe, VersioningType } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
@@ -8,12 +11,16 @@ import type { Config } from './config/env.js';
 import type { EmailSender } from './integrations/email/email.sender.js';
 
 export async function createApp(config: Config, options: { email?: EmailSender; logger?: false } = {}) {
+  if (config.storageDir) mkdirSync(config.storageDir, { recursive: true });
   const adapter = new FastifyAdapter({
     trustProxy: config.trustedProxyHops ? (_address: string, hop: number) => hop < config.trustedProxyHops : false,
     bodyLimit: 100_000,
   });
   const app = await NestFactory.create<NestFastifyApplication>(AppModule.register(config, options.email), adapter, options.logger === false ? { logger: false } : {});
   await app.register(fastifyCookie);
+  await app.register(fastifyStatic, { root: resolve(config.storageDir ?? '.'), serve: false });
+  // Les fichiers envoyés sont lus en flux ; leur taille est contrôlée à l'écriture.
+  adapter.getInstance().addContentTypeParser('application/octet-stream', (_request, payload, done) => done(null, payload));
   app.enableVersioning({ type: VersioningType.URI });
   app.enableCors({ origin: config.webOrigins, credentials: true, methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE'], allowedHeaders: ['authorization', 'content-type', 'x-tidous-client'] });
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));

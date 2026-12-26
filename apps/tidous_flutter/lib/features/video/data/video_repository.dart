@@ -1,0 +1,157 @@
+import 'dart:async';
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/config/app_config.dart';
+import '../../../core/network/api_client.dart';
+import '../../auth/presentation/session_provider.dart';
+
+class PickedFile {
+  const PickedFile(this.name, this.size, this.open);
+  final String name;
+  final int size;
+  final Stream<Uint8List> Function() open;
+
+  String? get mime => switch (name.split('.').last.toLowerCase()) {
+    'mp4' => 'video/mp4',
+    'mov' => 'video/quicktime',
+    'webm' => 'video/webm',
+    'jpg' || 'jpeg' => 'image/jpeg',
+    'png' => 'image/png',
+    'pdf' => 'application/pdf',
+    _ => null,
+  };
+}
+
+typedef Picker = Future<PickedFile?> Function(List<String> extensions);
+
+final pickerProvider = Provider<Picker>(
+  (ref) => (extensions) async {
+    final file = await FilePicker.pickFile(type: FileType.custom, allowedExtensions: extensions);
+    if (file == null) return null;
+    return PickedFile(file.name, await file.length() ?? 0, file.readAsByteStream);
+  },
+);
+
+class Video {
+  Video.fromJson(Map<String, dynamic> j)
+    : id = j['id'] as String,
+      title = j['title'] as String,
+      description = j['description'] as String,
+      status = j['status'] as String,
+      author = j['author'] as String,
+      category = j['category'] as String,
+      rejectionReason = j['rejectionReason'] as String?,
+      duration = Duration(milliseconds: j['durationMs'] as int? ?? 0),
+      thumbnailUrl = _absolute(j['thumbnailUrl']),
+      playbackUrl = _absolute(j['playbackUrl']),
+      performers = [for (final p in j['performers'] as List? ?? []) Performer.fromJson(p as Map<String, dynamic>)];
+
+  static String? _absolute(Object? path) => path == null ? null : '$apiUrl$path';
+
+  final String id, title, description, status, author, category;
+  final String? rejectionReason, thumbnailUrl, playbackUrl;
+  final Duration duration;
+  final List<Performer> performers;
+
+  String get durationLabel => '${duration.inMinutes.toString().padLeft(2, '0')}:${(duration.inSeconds % 60).toString().padLeft(2, '0')}';
+
+  String get statusLabel => switch (status) {
+    'processing' => 'Traitement en cours',
+    'in_review' => 'En attente de validation',
+    'published' => 'Publiée',
+    'rejected' => 'Refusée',
+    'failed' => 'Fichier illisible',
+    _ => 'Retirée',
+  };
+}
+
+class Performer {
+  Performer.fromJson(Map<String, dynamic> j) : id = j['id'] as String? ?? '', name = j['legalName'] as String, status = j['status'] as String;
+  final String id, name, status;
+}
+
+class Category {
+  Category.fromJson(Map<String, dynamic> j) : id = j['id'] as String, name = j['name'] as String;
+  final String id, name;
+}
+
+class VideoRepository {
+  VideoRepository(this.api);
+  final ApiClient api;
+
+  Future<Map<String, dynamic>> _get(String path) async => (await api.dio.get<Map<String, dynamic>>(path)).data!;
+  Future<List<T>> _list<T>(String path, T Function(Map<String, dynamic>) from) async => [for (final item in (await _get(path))['items'] as List) from(item as Map<String, dynamic>)];
+
+  Future<List<Category>> categories() => _list('/v1/categories', Category.fromJson);
+  Future<List<Performer>> performers() => _list('/v1/performers', Performer.fromJson);
+  Future<List<Video>> feed() => _list('/v1/videos', Video.fromJson);
+  Future<List<Video>> mine() => _list('/v1/videos/mine', Video.fromJson);
+  Future<Video> video(String id) async => Video.fromJson(await _get('/v1/videos/$id'));
+
+  /// Réserve un envoi puis transfère le fichier. Renvoie l'identifiant de l'envoi.
+  Future<String> upload(String kind, PickedFile file, {void Function(double)? onProgress}) async {
+    final created = (await api.dio.post<Map<String, dynamic>>('/v1/uploads', data: {'kind': kind, 'mime': file.mime, 'size': file.size})).data!;
+    await api.dio.put<void>(
+      created['uploadUrl'] as String,
+      data: file.open(),
+      options: Options(contentType: 'application/octet-stream', headers: {if (!api.web) Headers.contentLengthHeader: file.size}, receiveTimeout: const Duration(minutes: 5)),
+      onSendProgress: (sent, _) => onProgress?.call(sent / file.size),
+    );
+    return created['id'] as String;
+  }
+
+  Future<void> createPerformer({required String legalName, required DateTime birth, required PickedFile identity, required PickedFile consent}) async {
+    final identityUploadId = await upload('identity', identity);
+    final consentUploadId = await upload('consent', consent);
+    await api.dio.post<void>(
+      '/v1/performers',
+      data: {'legalName': legalName, 'dateOfBirth': birth.toIso8601String().substring(0, 10), 'identityUploadId': identityUploadId, 'consentUploadId': consentUploadId, 'consentSigned': true},
+    );
+  }
+
+  Future<void> publish({required String uploadId, required String title, required String description, required String categoryId, required bool private, required List<String> performerIds}) =>
+      api.dio.post<void>(
+        '/v1/videos',
+        data: {
+          'uploadId': uploadId,
+          'title': title,
+          'description': description,
+          'categoryId': categoryId,
+          'visibility': private ? 'private' : 'public',
+          'performerIds': performerIds,
+          'noPeople': performerIds.isEmpty,
+          'attestRights': true,
+        },
+      );
+
+  Future<Map<String, dynamic>> queue() => _get('/v1/moderation/queue');
+  Future<Uint8List> document(String id) async => Uint8List.fromList((await api.dio.get<List<int>>('/v1/moderation/documents/$id', options: Options(responseType: ResponseType.bytes))).data!);
+  Future<void> decide(String kind, String id, bool approve, [String? reason]) => api.dio.post<void>('/v1/moderation/$kind/$id', data: {'approve': approve, 'reason': ?reason});
+}
+
+final videoRepositoryProvider = Provider((ref) => VideoRepository(ref.watch(apiClientProvider)));
+
+/// Rechargées quand l'utilisateur change.
+final feedProvider = FutureProvider.autoDispose((ref) {
+  ref.watch(sessionProvider);
+  return ref.watch(videoRepositoryProvider).feed();
+});
+
+/// Tant qu'une vidéo est en traitement, la liste se recharge toute seule.
+final myVideosProvider = FutureProvider.autoDispose((ref) async {
+  ref.watch(sessionProvider);
+  final videos = await ref.watch(videoRepositoryProvider).mine();
+  if (videos.any((v) => v.status == 'processing')) {
+    final timer = Timer(const Duration(seconds: 3), ref.invalidateSelf);
+    ref.onDispose(timer.cancel);
+  }
+  return videos;
+});
+final videoProvider = FutureProvider.autoDispose.family<Video, String>((ref, id) => ref.watch(videoRepositoryProvider).video(id));
+final categoriesProvider = FutureProvider.autoDispose((ref) => ref.watch(videoRepositoryProvider).categories());
+final performersProvider = FutureProvider.autoDispose((ref) => ref.watch(videoRepositoryProvider).performers());
+final queueProvider = FutureProvider.autoDispose((ref) => ref.watch(videoRepositoryProvider).queue());

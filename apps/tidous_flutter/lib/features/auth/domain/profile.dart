@@ -1,5 +1,5 @@
 class Profile {
-  const Profile({required this.username, required this.displayName, required this.email, this.bio = '', this.visibility = 'public'});
+  const Profile({required this.username, required this.displayName, required this.email, this.bio = '', this.visibility = 'public', this.roles = const []});
 
   factory Profile.fromJson(Map<String, dynamic> json) => Profile(
     username: json['username'] as String,
@@ -7,12 +7,18 @@ class Profile {
     email: json['email'] as String,
     bio: json['bio'] as String? ?? '',
     visibility: json['visibility'] as String? ?? 'public',
+    roles: (json['roles'] as List? ?? []).cast<String>(),
   );
 
   final String username;
   final String displayName;
   final String email;
   final String bio;
+
+  final List<String> roles;
+  bool get isModerator => roles.contains('moderator') || roles.contains('admin');
+
+  bool get isAdmin => roles.contains('admin');
 
   /// « public » ou « private »
   final String visibility;

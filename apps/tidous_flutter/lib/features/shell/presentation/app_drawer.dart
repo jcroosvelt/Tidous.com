@@ -54,7 +54,7 @@ class AppDrawer extends ConsumerWidget {
               child: ListView(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 children: [
-                  for (final (label, icon, path) in _items)
+                  for (final (label, icon, path) in [..._items, if (profile?.isModerator ?? false) (profile!.isAdmin ? 'Administration' : 'Modération', Icons.verified_user_outlined, '/moderation')])
                     DecoratedBox(
                       decoration: BoxDecoration(gradient: path == location ? TidousColors.gradient : null, borderRadius: BorderRadius.circular(16)),
                       child: ListTile(

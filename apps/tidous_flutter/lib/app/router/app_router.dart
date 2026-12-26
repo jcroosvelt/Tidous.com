@@ -17,6 +17,9 @@ import '../../features/settings/presentation/sessions_page.dart';
 import '../../features/settings/presentation/settings_page.dart';
 import '../../features/shell/presentation/splash_page.dart';
 import '../../features/shorts/presentation/shorts_page.dart';
+import '../../features/video/presentation/moderation_page.dart';
+import '../../features/video/presentation/upload_page.dart';
+import '../../features/video/presentation/watch_page.dart';
 import '../../features/video_player/presentation/video_page.dart';
 
 /// Renvoie la page à afficher à la place de [path], ou null pour la laisser.
@@ -45,8 +48,15 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/explorer', builder: (_, _) => const ExplorePage()),
       GoRoute(
         path: '/video/:id',
-        builder: (_, state) => VideoPage(video: demoVideos.firstWhere((v) => '${v.id}' == state.pathParameters['id'], orElse: () => demoVideos.first)),
+        builder: (_, state) {
+          // Les identifiants numériques désignent le contenu de démonstration.
+          final id = state.pathParameters['id']!;
+          final demo = demoVideos.where((v) => '${v.id}' == id).firstOrNull;
+          return demo == null ? WatchPage(id: id) : VideoPage(video: demo);
+        },
       ),
+      GoRoute(path: '/publier', builder: (_, _) => const UploadPage()),
+      GoRoute(path: '/moderation', builder: (_, _) => const ModerationPage()),
       GoRoute(path: '/shorts', builder: (_, _) => const ShortsPage()),
       GoRoute(path: '/direct', builder: (_, _) => const LivePage()),
       GoRoute(path: '/messages', builder: (_, _) => const ChatPage()),

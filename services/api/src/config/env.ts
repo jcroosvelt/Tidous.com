@@ -6,6 +6,8 @@ export interface Config {
   webOrigins: string[];
   trustedProxyHops: number;
   geoOverride?: string;
+  /** Stockage local, réservé au développement et aux tests. */
+  storageDir?: string;
 }
 
 export const CONFIG = Symbol('CONFIG');
@@ -24,6 +26,7 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
     jwtSecret: source.JWT_SECRET,
     webOrigins: (source.WEB_ORIGINS ?? '').split(',').map((o) => o.trim()).filter(Boolean),
     trustedProxyHops: hops,
+    storageDir: env === 'local' || env === 'test' ? source.STORAGE_DIR || undefined : undefined,
     geoOverride: env === 'local' || env === 'test' ? source.GEO_OVERRIDE || undefined : undefined,
   };
 }

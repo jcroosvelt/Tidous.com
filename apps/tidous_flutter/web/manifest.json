@@ -1,11 +1,11 @@
 {
-    "name": "tidous_flutter",
-    "short_name": "tidous_flutter",
+    "name": "Tidous",
+    "short_name": "Tidous",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#0B0920",
+    "theme_color": "#0B0920",
+    "description": "Tidous, plateforme vidéo et sociale.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

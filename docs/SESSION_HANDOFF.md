@@ -5,5 +5,6 @@
 - Commandes : voir DEPLOYMENT.md. Flutter 3.50.4 (/opt/flutter) et SDK Android (/opt/android) sont à réinstaller dans une nouvelle session.
 - Session cloud : si Gradle échoue sur Maven Central, placer le miroir https://maven-central.storage-download.googleapis.com/maven2/ avant le portail Gradle (script dans /root/.gradle/init.d/).
 - Écrans de la maquette codés (contenu DÉMO) ; base Neon « tidous » créée et migrée. La maquette (image) n'est pas versionnée.
-- Prochaine action : Phase 2 côté code (modèle et API des vidéos, envoi avec contrôle des personnes filmées), avec captures.
+- Phase 2, partie envoi : codée et testée en local (STORAGE_DIR + ffmpeg). Premier administrateur : `node --env-file=.env dist/scripts/grant-role.js <email> admin`.
+- Prochaine action : commentaires, réactions, chaînes publiques, recherche et Shorts, avec captures. Appliquer `0002_videos` à Neon au moment de relier l'API.
 - Le cahier des charges (PDF « Master Prompt V2 ») n'est pas versionné, le dépôt étant public : le rejoindre à une nouvelle session.

@@ -27,7 +27,12 @@ class ShortsPage extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      const Brand(label: 'Shorts', size: 20),
+                      const Brand(height: 26),
+                      const SizedBox(width: 8),
+                      const Text(
+                        'Shorts',
+                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Colors.white),
+                      ),
                       const SizedBox(width: 8),
                       const DemoBadge(),
                       const Spacer(),

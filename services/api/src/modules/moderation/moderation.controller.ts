@@ -1,0 +1,85 @@
+import { createReadStream } from 'node:fs';
+import { Body, Controller, Get, HttpCode, Inject, Param, ParseUUIDPipe, Post, StreamableFile } from '@nestjs/common';
+import { IsBoolean, IsOptional, IsString, MaxLength } from 'class-validator';
+import { CurrentUser, Roles, type AuthUser } from '../../common/auth.guard.js';
+import { Problem } from '../../common/problem.js';
+import { DB, type Db } from '../../database/db.js';
+import { Storage } from '../../integrations/storage/storage.js';
+import { VideoQueries } from '../videos/videos.service.js';
+
+export class DecisionDto {
+  @IsBoolean() approve: boolean;
+  @IsOptional() @IsString() @MaxLength(500) reason?: string;
+}
+
+const gone = () => new Problem(404, 'not_found', 'Élément introuvable ou déjà traité.');
+const ownContent = () => new Problem(403, 'own_content', 'Vous ne pouvez pas valider vos propres envois.');
+
+@Roles('moderator', 'admin')
+@Controller({ path: 'moderation', version: '1' })
+export class ModerationController {
+  constructor(@Inject(DB) private readonly db: Db, private readonly videos: VideoQueries, private readonly storage: Storage) {}
+
+  @Get('queue')
+  async queue(@CurrentUser() user: AuthUser) {
+    // Âge et consentement : réservés aux administrateurs. Les modérateurs ne voient ni noms ni pièces.
+    const admin = user.roles.includes('admin');
+    const performers = !admin ? [] : await this.db.selectFrom('performers').select(['id', 'declared_by', 'legal_name', 'date_of_birth', 'id_document_key']).where('status', '=', 'pending').orderBy('created_at').limit(50).execute();
+    const items = [];
+    for (const p of performers) {
+      const consent = await this.db.selectFrom('performer_consents').select('document_key').where('performer_id', '=', p.id).where('revoked_at', 'is', null).executeTakeFirst();
+      const upload = async (key: string | null | undefined) => (key ? await this.db.selectFrom('uploads').select(['id', 'mime_type as mime']).where('storage_key', '=', key).executeTakeFirst() : undefined);
+      // La date est lue en base comme minuit local : on la reformate sans décalage.
+      const d = p.date_of_birth;
+      const dateOfBirth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      items.push({ id: p.id, legalName: p.legal_name, dateOfBirth, identity: await upload(p.id_document_key), consent: await upload(consent?.document_key) });
+    }
+    const rows = await this.videos.base().where('videos.status', '=', 'in_review').orderBy('videos.created_at').limit(50).execute();
+    const videos = [];
+    for (const row of rows) {
+      const people = await this.db.selectFrom('video_performers').innerJoin('performers', 'performers.id', 'video_performers.performer_id')
+        .select(['legal_name as legalName', 'status']).where('video_id', '=', row.id).execute();
+      if (!admin) for (const person of people) person.legalName = 'Personne déclarée';
+      videos.push({ ...this.videos.view(row), performers: people });
+    }
+    return { performers: items, videos };
+  }
+
+  @Roles('admin') @Get('documents/:id')
+  async document(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
+    const upload = await this.db.selectFrom('uploads').select(['storage_key', 'mime_type']).where('id', '=', id).where('kind', 'in', ['identity', 'consent']).executeTakeFirst();
+    if (!upload) throw gone();
+    // Chaque consultation d'une pièce d'identité est tracée.
+    await this.db.insertInto('audit_logs').values({ actor_user_id: user.id, action: 'document.view', target_type: 'upload', target_id: id }).execute();
+    return new StreamableFile(createReadStream(this.storage.path(upload.storage_key)), { type: upload.mime_type });
+  }
+
+  @Roles('admin') @Post('performers/:id') @HttpCode(204)
+  async performer(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: DecisionDto) {
+    await this.db.transaction().execute(async (trx) => {
+      const row = await trx.selectFrom('performers').select('declared_by').where('id', '=', id).where('status', '=', 'pending').forUpdate().executeTakeFirst();
+      if (!row) throw gone();
+      if (row.declared_by === user.id) throw ownContent();
+      await trx.updateTable('performers').set(dto.approve ? { status: 'verified', verified_by: user.id, verified_at: new Date() } : { status: 'rejected' }).where('id', '=', id).execute();
+      await trx.insertInto('audit_logs').values({ actor_user_id: user.id, action: dto.approve ? 'performer.verify' : 'performer.reject', target_type: 'performer', target_id: id, metadata_json: JSON.stringify({ reason: dto.reason }) }).execute();
+    });
+  }
+
+  @Post('videos/:id') @HttpCode(204)
+  async video(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: DecisionDto) {
+    try {
+      await this.db.transaction().execute(async (trx) => {
+        const row = await trx.selectFrom('videos').innerJoin('creator_accounts', 'creator_accounts.id', 'videos.creator_id').select('creator_accounts.user_id')
+          .where('videos.id', '=', id).where('videos.status', '=', 'in_review').forUpdate().executeTakeFirst();
+        if (!row) throw gone();
+        if (row.user_id === user.id) throw ownContent();
+        const now = new Date();
+        await trx.updateTable('videos').set({ status: dto.approve ? 'published' : 'rejected', reviewed_by: user.id, reviewed_at: now, published_at: dto.approve ? now : null, rejection_reason: dto.approve ? null : (dto.reason ?? null) }).where('id', '=', id).execute();
+        await trx.insertInto('audit_logs').values({ actor_user_id: user.id, action: dto.approve ? 'video.publish' : 'video.reject', target_type: 'video', target_id: id }).execute();
+      });
+    } catch (error) {
+      if ((error as Error).message.includes('publication_needs_verified_consent')) throw new Problem(409, 'performers_not_verified', "Vérifiez d'abord l'âge et le consentement de chaque personne filmée.");
+      throw error;
+    }
+  }
+}

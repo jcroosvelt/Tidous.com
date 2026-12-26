@@ -2,7 +2,6 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/color_tokens.dart';
-import '../../../core/widgets/ui.dart';
 
 /// Barre du bas : Accueil, Explorer, créer, Profil.
 class TidousNavBar extends StatelessWidget {
@@ -48,9 +47,9 @@ class TidousNavBar extends StatelessWidget {
                 child: DecoratedBox(
                   decoration: const BoxDecoration(gradient: TidousColors.gradient, shape: BoxShape.circle),
                   child: IconButton(
-                    tooltip: 'Créer',
+                    tooltip: 'Publier',
                     icon: const Icon(Icons.add, color: Colors.white),
-                    onPressed: () => notAvailable(context),
+                    onPressed: () => context.push('/publier'),
                   ),
                 ),
               ),

@@ -1,0 +1,64 @@
+import { randomUUID } from 'node:crypto';
+import type { Readable } from 'node:stream';
+import { Body, Controller, Get, Headers, HttpCode, Inject, Param, ParseUUIDPipe, Post, Put, Query, Req, Res } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
+import { IsIn, IsInt, Max, Min } from 'class-validator';
+import type { FastifyReply, FastifyRequest } from 'fastify';
+import { CurrentUser, Public, type AuthUser } from '../../common/auth.guard.js';
+import { Problem } from '../../common/problem.js';
+import { DB, type Db } from '../../database/db.js';
+import { matchesMime, Storage } from '../../integrations/storage/storage.js';
+
+const MB = 1024 * 1024;
+const documents = ['image/jpeg', 'image/png', 'application/pdf'];
+export const RULES = {
+  video: { mimes: ['video/mp4', 'video/quicktime', 'video/webm'], max: 500 * MB },
+  identity: { mimes: documents, max: 10 * MB },
+  consent: { mimes: documents, max: 10 * MB },
+};
+
+export class CreateUploadDto {
+  @IsIn(Object.keys(RULES)) kind: keyof typeof RULES;
+  @IsIn([...RULES.video.mimes, ...documents]) mime: string;
+  @IsInt() @Min(1) @Max(RULES.video.max) size: number;
+}
+
+@Controller({ version: '1' })
+export class MediaController {
+  constructor(@Inject(DB) private readonly db: Db, private readonly storage: Storage) {}
+
+  @Post('uploads')
+  async create(@CurrentUser() user: AuthUser, @Body() dto: CreateUploadDto) {
+    const rule = RULES[dto.kind];
+    if (!rule.mimes.includes(dto.mime)) throw new Problem(400, 'unsupported_type', "Ce type de fichier n'est pas accepté.");
+    if (dto.size > rule.max) throw new Problem(400, 'too_large', `Fichier trop volumineux (maximum ${rule.max / MB} Mo).`);
+    void this.storage.root; // échoue tout de suite si aucun stockage n'est configuré
+    const folder = dto.kind === 'video' ? 'originals' : 'private';
+    const { id } = await this.db.insertInto('uploads').values({ owner_user_id: user.id, kind: dto.kind, mime_type: dto.mime, size_bytes: dto.size, storage_key: `${folder}/${randomUUID()}` }).returning('id').executeTakeFirstOrThrow();
+    return { id, uploadUrl: `/v1/uploads/${id}/content` };
+  }
+
+  @Put('uploads/:id/content') @HttpCode(204)
+  async content(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Headers('content-length') length: string, @Req() request: FastifyRequest) {
+    // Pas de @Body() ici : la validation globale tenterait de recopier le flux et ferait tomber le processus.
+    const body = request.body as Readable;
+    const upload = await this.db.selectFrom('uploads').selectAll().where('id', '=', id).where('owner_user_id', '=', user.id).where('status', '=', 'pending').executeTakeFirst();
+    if (!upload) throw new Problem(404, 'upload_not_found', 'Envoi introuvable.');
+    if (typeof body?.pipe !== 'function') throw new Problem(415, 'binary_required', 'Le fichier doit être envoyé en binaire.');
+    // La longueur annoncée borne le flux : on refuse avant de lire quoi que ce soit.
+    if (Number(length) !== Number(upload.size_bytes)) throw new Problem(400, 'upload_failed', 'Fichier différent de la taille annoncée.');
+    await this.storage.write(upload.storage_key, body, Number(upload.size_bytes));
+    if (!matchesMime(await this.storage.head(upload.storage_key), upload.mime_type)) {
+      await this.storage.remove(upload.storage_key);
+      throw new Problem(400, 'content_mismatch', 'Le contenu du fichier ne correspond pas à son type.');
+    }
+    await this.db.updateTable('uploads').set({ status: 'received' }).where('id', '=', id).execute();
+  }
+
+  /** Lecture par lien signé. Les pièces d'identité ne passent jamais par ici. */
+  @Public() @Throttle({ default: { limit: 600, ttl: 60_000 } }) @Get('media')
+  media(@Query('key') key = '', @Query('exp') exp = '', @Query('sig') sig = '', @Res() res: FastifyReply) {
+    if (!key.startsWith('media/') || !this.storage.verify(key, exp, sig)) throw new Problem(403, 'invalid_link', 'Lien expiré ou invalide.');
+    return res.header('cache-control', 'private, max-age=3600').sendFile(key, this.storage.root);
+  }
+}

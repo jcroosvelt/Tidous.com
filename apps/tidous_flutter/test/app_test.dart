@@ -11,6 +11,7 @@ import 'package:tidous_flutter/core/auth/token_store.dart';
 import 'package:tidous_flutter/core/network/api_client.dart';
 import 'package:tidous_flutter/features/auth/domain/profile.dart';
 import 'package:tidous_flutter/features/auth/presentation/register_page.dart';
+import 'package:tidous_flutter/features/video/data/video_repository.dart';
 
 class MemoryStore implements TokenStore {
   MemoryStore([this.value]);
@@ -104,7 +105,11 @@ void main() {
     expect(find.text('DÉMO'), findsOneWidget);
     await tester.tap(find.byTooltip('Menu'));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('Paramètres'), 100, scrollable: find.descendant(of: find.byType(Drawer), matching: find.byType(Scrollable)));
+    await tester.scrollUntilVisible(
+      find.text('Paramètres'),
+      100,
+      scrollable: find.descendant(of: find.byType(Drawer), matching: find.byType(Scrollable)),
+    );
     await tester.tap(find.text('Paramètres'));
     await tester.pumpAndSettle();
     expect(find.text('Devise : gourdes (HTG)'), findsOneWidget);
@@ -133,5 +138,57 @@ void main() {
     await tester.pumpAndSettle();
     expect(sent, {'displayName': 'Alice B', 'bio': '', 'visibility': 'private'});
     expect(find.text('Profil enregistré.'), findsOneWidget);
+  });
+
+  testWidgets('publication : exige les personnes filmées puis envoie la vidéo', (tester) async {
+    tester.view.physicalSize = const Size(800, 2600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    Object? published;
+    final api = FakeApi((o) {
+      if (o.path == '/v1/auth/refresh') return (200, {'accessToken': 'a', 'refreshToken': 'r2'});
+      if (o.path == '/v1/profiles/me') return (200, me);
+      if (o.path == '/v1/categories') {
+        return (
+          200,
+          {
+            'items': [
+              {'id': 'c1', 'name': 'Musique'},
+            ],
+          },
+        );
+      }
+      if (o.path == '/v1/uploads') return (201, {'id': 'u1', 'uploadUrl': '/v1/uploads/u1/content'});
+      if (o.path == '/v1/videos' && o.method == 'POST') {
+        published = o.data;
+        return (201, {'id': 'v1', 'status': 'processing'});
+      }
+      return (200, {'items': <Object>[], 'currency': 'HTG'});
+    });
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [apiClientProvider.overrideWithValue(client(api, MemoryStore('r1'))), pickerProvider.overrideWithValue((_) async => PickedFile('clip.mp4', 3, () => Stream.value(Uint8List(3))))],
+        child: const TidousApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Publier'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Choisir une vidéo'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'Titre'), 'Mon clip');
+    await tester.tap(find.text('Musique'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Publier'));
+    await tester.pump();
+    expect(find.textContaining('Indiquez les personnes filmées'), findsOneWidget);
+    expect(published, isNull);
+
+    await tester.tap(find.text('Personne n’apparaît dans cette vidéo'));
+    await tester.tap(find.textContaining('Je détiens les droits'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Publier'));
+    await tester.pumpAndSettle();
+    expect(published, containsPair('noPeople', true));
+    expect(published, containsPair('uploadId', 'u1'));
+    expect(api.calls, contains('/v1/uploads/u1/content'));
   });
 }

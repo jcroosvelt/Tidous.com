@@ -6,6 +6,8 @@ import '../../../app/theme/color_tokens.dart';
 import '../../../core/widgets/ui.dart';
 import '../../auth/presentation/session_provider.dart';
 import '../../shell/presentation/nav_bar.dart';
+import '../../video/data/video_repository.dart';
+import '../../video/presentation/video_tile.dart';
 
 /// Chaîne de l'utilisateur connecté : données réelles, compteurs à zéro tant qu'il n'a rien publié.
 class ChannelPage extends ConsumerWidget {
@@ -15,6 +17,7 @@ class ChannelPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(sessionProvider).value;
     if (profile == null) return const Scaffold();
+    final videos = ref.watch(myVideosProvider).value ?? [];
     Widget stat(String value, String label) => Expanded(
       child: Column(
         children: [
@@ -85,12 +88,15 @@ class ChannelPage extends ConsumerWidget {
                     ],
                     labelPadding: EdgeInsets.zero,
                   ),
-                  const SizedBox(
-                    height: 120,
-                    child: Center(
-                      child: Text('Aucune publication pour le moment.', style: TextStyle(color: TidousColors.muted)),
-                    ),
-                  ),
+                  if (videos.isEmpty)
+                    const SizedBox(
+                      height: 120,
+                      child: Center(
+                        child: Text('Aucune publication pour le moment.', style: TextStyle(color: TidousColors.muted)),
+                      ),
+                    )
+                  else
+                    for (final v in videos) VideoTile(v, showStatus: true),
                 ],
               ),
             ),

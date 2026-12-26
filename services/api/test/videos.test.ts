@@ -1,0 +1,146 @@
+import 'reflect-metadata';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import type { NestFastifyApplication } from '@nestjs/platform-fastify';
+import pg from 'pg';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createApp } from '../src/app.js';
+import { loadConfig } from '../src/config/env.js';
+import { migrate } from '../src/database/migrate.js';
+import { Processor } from '../src/modules/videos/processor.service.js';
+
+const url = process.env.TEST_DATABASE_URL!;
+const dir = mkdtempSync(join(tmpdir(), 'tidous-'));
+let app: NestFastifyApplication;
+let sql: pg.Client;
+let ip = 0;
+
+type Method = 'GET' | 'POST' | 'PUT' | 'DELETE';
+const call = (method: Method, path: string, token?: string, payload?: object | Buffer) =>
+  app.inject({
+    method, url: path, payload,
+    headers: { 'x-forwarded-for': `10.1.${++ip >> 8}.${ip & 255}`, ...(token && { authorization: `Bearer ${token}` }), ...(Buffer.isBuffer(payload) && { 'content-type': 'application/octet-stream' }) },
+  });
+
+async function account(name: string, role?: 'admin' | 'moderator') {
+  const res = await call('POST', '/v1/auth/register', undefined, { email: `${name}@example.test`, password: 'mot-de-passe-long', username: name, displayName: name, dateOfBirth: '1990-01-01', acceptTerms: true, acceptAdultContent: true });
+  if (role) await sql.query('INSERT INTO user_roles (user_id, role_key) SELECT id, $2 FROM users WHERE email=$1', [`${name}@example.test`, role]);
+  return res.json().accessToken as string;
+}
+
+async function upload(token: string, kind: string, mime: string, data: Buffer) {
+  const created = (await call('POST', '/v1/uploads', token, { kind, mime, size: data.length })).json();
+  const put = await call('PUT', created.uploadUrl, token, data);
+  return { id: created.id as string, status: put.statusCode, url: created.uploadUrl as string };
+}
+
+const png = Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), Buffer.alloc(64)]);
+let video: Buffer;
+let author: string, viewer: string, moderator: string, admin: string, category: string;
+
+const performer = async (token: string, dateOfBirth = '1995-05-05') =>
+  call('POST', '/v1/performers', token, { legalName: 'Personne Fictive', dateOfBirth, identityUploadId: (await upload(token, 'identity', 'image/png', png)).id, consentUploadId: (await upload(token, 'consent', 'image/png', png)).id, consentSigned: true });
+const submit = async (token: string, performerIds: string[], noPeople = false) =>
+  call('POST', '/v1/videos', token, { uploadId: (await upload(token, 'video', 'video/mp4', video)).id, title: 'Vidéo de test', description: '', categoryId: category, visibility: 'public', performerIds, noPeople, attestRights: true });
+const processed = () => app.get(Processor).idle();
+const decide = (kind: 'videos' | 'performers', id: string, token: string, approve = true) => call('POST', `/v1/moderation/${kind}/${id}`, token, { approve });
+
+beforeAll(async () => {
+  execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'testsrc=size=640x360:rate=24', '-f', 'lavfi', '-i', 'sine', '-t', '2', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', join(dir, 'source.mp4')]);
+  video = readFileSync(join(dir, 'source.mp4'));
+  sql = new pg.Client({ connectionString: url });
+  await sql.connect();
+  await sql.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public');
+  await migrate(url, 'up');
+  await migrate(url, 'down'); // annule 0002 seulement
+  await migrate(url, 'up');
+  app = await createApp(loadConfig({ APP_ENV: 'test', DATABASE_URL: url, JWT_SECRET: 'test-only-secret-'.repeat(3), TRUSTED_PROXY_HOPS: '1', STORAGE_DIR: join(dir, 'storage') }), { logger: false });
+  await app.init();
+  await app.getHttpAdapter().getInstance().ready();
+  author = await account('auteur');
+  viewer = await account('spectateur');
+  moderator = await account('controle', 'moderator');
+  admin = await account('patron', 'admin');
+  category = (await call('GET', '/v1/categories', author)).json().items[0].id;
+});
+afterAll(async () => { await app.close(); await sql.end(); rmSync(dir, { recursive: true, force: true }); });
+
+describe('envoi de fichiers', () => {
+  it('accepte un envoi par une vraie connexion HTTP', async () => {
+    // app.inject n'ouvre pas de socket : seul un vrai serveur exerce la lecture du flux réseau.
+    await app.listen(0, '127.0.0.1');
+    const base = await app.getUrl();
+    const created = (await call('POST', '/v1/uploads', author, { kind: 'video', mime: 'video/mp4', size: video.length })).json();
+    const res = await fetch(base + created.uploadUrl, { method: 'PUT', headers: { authorization: `Bearer ${author}`, 'content-type': 'application/octet-stream' }, body: new Uint8Array(video) });
+    expect(res.status).toBe(204);
+  });
+  it('refuse un contenu qui ne correspond pas au type, et un autre utilisateur', async () => {
+    expect((await upload(author, 'video', 'video/mp4', png)).status).toBe(400);
+    const mine = (await call('POST', '/v1/uploads', author, { kind: 'identity', mime: 'image/png', size: png.length })).json();
+    expect((await call('PUT', mine.uploadUrl, viewer, png)).statusCode).toBe(404);
+    expect((await call('PUT', mine.uploadUrl, author, Buffer.concat([png, png]))).statusCode).toBe(400);
+  });
+});
+
+describe('publication et consentement', () => {
+  it('refuse une personne mineure', async () => {
+    expect((await performer(author, '2015-01-01')).statusCode).toBe(403);
+  });
+  it('exige des personnes filmées ou la déclaration « aucune personne »', async () => {
+    expect((await submit(author, [])).json().code).toBe('performers_required');
+  });
+  it('ne publie qu’après vérification par un tiers, puis retire si le consentement est retiré', async () => {
+    const person = (await performer(author)).json().id;
+    const { id } = (await submit(author, [person])).json();
+    await processed();
+    const mine = (await call('GET', `/v1/videos/${id}`, author)).json();
+    expect(mine).toMatchObject({ status: 'in_review' });
+    expect(mine.durationMs).toBeGreaterThan(1500);
+    expect((await call('GET', `/v1/videos/${id}`, viewer)).statusCode).toBe(404);
+    expect((await decide('videos', id, author)).statusCode).toBe(403);
+    expect((await decide('videos', id, moderator)).json().code).toBe('performers_not_verified');
+    expect((await decide('performers', person, moderator)).statusCode).toBe(403);
+    const seen = (await call('GET', '/v1/moderation/queue', moderator)).json();
+    expect(seen.performers).toEqual([]);
+    expect(JSON.stringify(seen)).not.toContain('Personne Fictive');
+    const queue = (await call('GET', '/v1/moderation/queue', admin)).json();
+    const document = queue.performers[0].identity.id;
+    expect((await call('GET', `/v1/moderation/documents/${document}`, moderator)).statusCode).toBe(403);
+    expect((await call('GET', `/v1/moderation/documents/${document}`, admin)).statusCode).toBe(200);
+    expect((await decide('performers', person, admin)).statusCode).toBe(204);
+    expect((await decide('videos', id, moderator)).statusCode).toBe(204);
+
+    const feed = (await call('GET', '/v1/videos', viewer)).json().items;
+    expect(feed.map((v: { id: string }) => v.id)).toEqual([id]);
+    const watch = (await call('GET', `/v1/videos/${id}`, viewer)).json();
+    const played = await app.inject({ method: 'GET', url: watch.playbackUrl, headers: { range: 'bytes=0-11' } });
+    expect(played.statusCode).toBe(206);
+    expect(played.rawPayload.subarray(4, 8).toString()).toBe('ftyp');
+    expect((await call('GET', watch.playbackUrl.replace(/sig=.*/, 'sig=faux'))).statusCode).toBe(403);
+    expect((await call('GET', '/v1/media?key=private/x&exp=9999999999&sig=x')).statusCode).toBe(403);
+
+    expect((await call('POST', `/v1/performers/${person}/revoke-consent`, viewer)).statusCode).toBe(404);
+    expect((await call('POST', `/v1/performers/${person}/revoke-consent`, author)).statusCode).toBe(204);
+    expect((await call('GET', `/v1/videos/${id}`, viewer)).statusCode).toBe(404);
+  });
+  it('empêche même en base de publier sans contrôle', async () => {
+    const { id } = (await submit(author, [], true)).json();
+    await processed();
+    await expect(sql.query("UPDATE videos SET status='published' WHERE id=$1", [id])).rejects.toThrow(/third_party_review/);
+  });
+  it("un modérateur ne valide pas son propre envoi et un membre n'accède pas à la modération", async () => {
+    const { id } = (await submit(moderator, [], true)).json();
+    await processed();
+    expect((await decide('videos', id, moderator)).statusCode).toBe(403);
+    expect((await call('GET', '/v1/moderation/queue', viewer)).statusCode).toBe(403);
+  });
+  it('marque en échec un fichier illisible', async () => {
+    const broken = Buffer.concat([Buffer.from('0000001866747970', 'hex'), Buffer.alloc(200)]);
+    const up = await upload(author, 'video', 'video/mp4', broken);
+    const { id } = (await call('POST', '/v1/videos', author, { uploadId: up.id, title: 'Cassée', description: '', categoryId: category, visibility: 'public', performerIds: [], noPeople: true, attestRights: true })).json();
+    await processed();
+    expect((await call('GET', `/v1/videos/${id}`, author)).json().status).toBe('failed');
+  });
+});

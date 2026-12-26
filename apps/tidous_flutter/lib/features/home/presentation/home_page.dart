@@ -9,6 +9,8 @@ import '../../../core/widgets/ui.dart';
 import '../../demo/presentation/demo_data.dart';
 import '../../shell/presentation/app_drawer.dart';
 import '../../shell/presentation/nav_bar.dart';
+import '../../video/data/video_repository.dart';
+import '../../video/presentation/video_tile.dart';
 
 /// Devise décidée par le serveur d'après le pays de connexion.
 final currencyProvider = FutureProvider<String>((ref) async {
@@ -16,23 +18,25 @@ final currencyProvider = FutureProvider<String>((ref) async {
   return res.data!['currency'] as String;
 });
 
-class HomePage extends StatefulWidget {
+class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});
 
   @override
-  State<HomePage> createState() => _HomePageState();
+  ConsumerState<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends State<HomePage> {
+class _HomePageState extends ConsumerState<HomePage> {
   String _category = demoCategories.first;
 
   @override
   Widget build(BuildContext context) {
+    final published = ref.watch(feedProvider).value ?? [];
     final videos = demoVideos.where((v) => _category == 'Tous' || v.category == _category).toList();
     return Scaffold(
       drawer: const AppDrawer(),
       appBar: AppBar(
-        title: const Row(children: [Brand(size: 20), SizedBox(width: 8), DemoBadge()]),
+        title: const Brand(),
+        titleSpacing: 0,
         leading: Builder(
           builder: (context) => IconButton(tooltip: 'Menu', icon: const Icon(Icons.menu), onPressed: () => Scaffold.of(context).openDrawer()),
         ),
@@ -65,12 +69,19 @@ class _HomePageState extends State<HomePage> {
             ),
           ),
           const SizedBox(height: 14),
+          if (published.isNotEmpty) ...[const Text('Nouveautés', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)), for (final v in published) VideoTile(v), const SizedBox(height: 14)],
           if (videos.isNotEmpty) _Hero(videos.first),
           const SizedBox(height: 18),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text('Vidéos recommandées', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+              const Row(
+                spacing: 8,
+                children: [
+                  Text('Vidéos recommandées', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                  DemoBadge(),
+                ],
+              ),
               TextButton(
                 onPressed: () => context.go('/explorer'),
                 child: const Text('Voir tout', style: TextStyle(color: Colors.white)),

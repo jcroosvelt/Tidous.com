@@ -51,7 +51,7 @@ class _AuthFormState extends State<AuthForm> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: 14,
                 children: [
-                  const Center(child: Brand(size: 34)),
+                  const Center(child: Brand(height: 56)),
                   Text(widget.title, style: Theme.of(context).textTheme.headlineSmall, textAlign: TextAlign.center),
                   ...widget.children,
                   if (_error != null)

@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/color_tokens.dart';
-import '../../../core/widgets/brand.dart';
 
 class SplashPage extends StatelessWidget {
   const SplashPage({super.key});
@@ -14,12 +13,8 @@ class SplashPage extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            PlayMark(size: 130),
-            SizedBox(height: 12),
-            Text(
-              'Tidous',
-              style: TextStyle(fontSize: 56, fontWeight: FontWeight.w800, color: Colors.white),
-            ),
+            Image(image: AssetImage('assets/images/logo-vertical-clair.png'), width: 250, semanticLabel: 'Tidous'),
+            SizedBox(height: 16),
             Text('Regarde. Partage. Connecte-toi.', style: TextStyle(color: Colors.white)),
             SizedBox(height: 90),
             SizedBox(

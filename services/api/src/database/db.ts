@@ -12,9 +12,18 @@ export interface Database {
   one_time_tokens: { token_hash: string; user_id: string; purpose: 'verify_email' | 'reset_password'; expires_at: Time; used_at: Nullable<Date> };
   user_blocks: { blocker_user_id: string; blocked_user_id: string };
   user_consents: { id: Generated<string>; user_id: string; kind: 'terms' | 'adult_content' | 'cookies_preferences' | 'cookies_analytics'; version: string; granted: boolean; ip_hash: Nullable<string> };
+  uploads: { id: Generated<string>; owner_user_id: string; kind: 'video' | 'identity' | 'consent'; mime_type: string; size_bytes: ColumnType<string, number, number>; storage_key: string; status: Generated<'pending' | 'received' | 'used'>; created_at: Time };
+  creator_accounts: { id: Generated<string>; user_id: string; status: Generated<'active' | 'suspended'> };
+  video_categories: { id: Generated<string>; name: string; slug: string; position: number; active: Generated<boolean> };
+  media_assets: { id: Generated<string>; owner_user_id: string; upload_id: string; playback_key: Nullable<string>; thumbnail_key: Nullable<string>; duration_ms: ColumnType<string | null, number | null | undefined, number | null>; width: Nullable<number>; height: Nullable<number>; processing_status: Generated<'processing' | 'ready' | 'failed'> };
+  videos: { id: Generated<string>; creator_id: string; media_asset_id: string; title: string; description: Generated<string>; category_id: string; visibility: 'public' | 'private'; status: Generated<VideoStatus>; no_people: boolean; reviewed_by: Nullable<string>; reviewed_at: Nullable<Date>; rejection_reason: Nullable<string>; published_at: Nullable<Date>; created_at: Time; deleted_at: Nullable<Date> };
+  video_performers: { video_id: string; performer_id: string };
+  performers: { id: Generated<string>; declared_by: string; legal_name: string; date_of_birth: ColumnType<Date, string, string>; id_document_key: Nullable<string>; status: Generated<'pending' | 'verified' | 'rejected'>; verified_by: Nullable<string>; verified_at: Nullable<Date>; created_at: Time };
+  performer_consents: { id: Generated<string>; performer_id: string; document_key: string; scope: string; signed_at: Time; revoked_at: Nullable<Date> };
   audit_logs: { id: Generated<string>; actor_user_id: Nullable<string>; action: string; target_type: string; target_id: Nullable<string>; metadata_json: Generated<unknown>; ip_hash: Nullable<string>; created_at: Time };
 }
 
+export type VideoStatus = 'processing' | 'failed' | 'in_review' | 'published' | 'rejected' | 'removed';
 export type Role = 'member' | 'creator' | 'moderator' | 'admin';
 export type Db = Kysely<Database>;
 export const DB = Symbol('DB');

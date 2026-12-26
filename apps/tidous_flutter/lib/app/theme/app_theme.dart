@@ -11,6 +11,7 @@ ThemeData tidousTheme() {
     colorScheme: scheme,
     scaffoldBackgroundColor: TidousColors.background,
     appBarTheme: const AppBarTheme(backgroundColor: TidousColors.background, surfaceTintColor: Colors.transparent),
+    chipTheme: const ChipThemeData(selectedColor: Color(0xFFD6006F), backgroundColor: TidousColors.surface, side: BorderSide.none, shape: StadiumBorder(), showCheckmark: false),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: TidousColors.surface,
