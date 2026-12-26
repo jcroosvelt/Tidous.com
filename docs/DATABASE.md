@@ -1,0 +1,39 @@
+# Base de données
+
+Aucune migration écrite à ce stade. Périmètre : les tables de la section 4 du cahier des charges, livrées phase par phase.
+
+## Conventions
+
+UUID, `timestamptz` en UTC, montants `bigint` en unités mineures avec devise ISO 4217, `CHECK` sur les statuts, FK avec règle `ON DELETE` explicite, `deleted_at` pour contenus et comptes audités, JSONB réservé aux métadonnées. Développement avec données fictives uniquement.
+
+## Relations principales
+
+```mermaid
+erDiagram
+  users ||--|| user_profiles : a
+  users ||--o{ sessions : ouvre
+  users ||--o| creator_accounts : devient
+  creator_accounts ||--o{ videos : publie
+  media_assets ||--o| videos : porte
+  videos ||--o{ video_variants : transcodee
+  users ||--o{ video_entitlements : detient
+  orders ||--o{ payment_transactions : regle
+  orders ||--o{ creator_ledger_entries : genere
+  creator_plans ||--o{ user_subscriptions : souscrit
+```
+
+## Corrections proposées au modèle initial
+
+1. `comments` : exactement une cible (`CHECK num_nonnulls(video_id, story_id) = 1`). Retirer `live_session_id`, déjà couvert par `live_chat_messages`.
+2. `user_subscriptions` : exactement un de `creator_plan_id` / `platform_plan_id`.
+3. `payment_webhook_events` : unicité sur `(provider, event_id)` et non sur `event_id` seul.
+4. `video_reactions` : une réaction par utilisateur et vidéo, `unique(user_id, video_id)`.
+5. `creator_ledger_entries` : interdire `UPDATE` et `DELETE` par déclencheur ; le changement de statut devient une nouvelle écriture.
+6. Tables manquantes : jetons à usage unique (vérification e-mail, réinitialisation), clés d'idempotence, sessions d'upload, consentements datés (CGU, âge), ledger de la plateforme.
+7. « À regarder plus tard » : playlist système, sans table dédiée.
+8. `orders` : ajouter `discount_minor` pour les coupons.
+9. E-mail et nom d'utilisateur : unicité insensible à la casse.
+
+## Conservation (à valider juridiquement)
+
+Sessions expirées : 30 jours. Événements bruts de paiement : durée légale comptable. Vues : agrégées par jour, détail purgé après 90 jours. Messages et comptes supprimés : purge différée, sauf obligation légale.
