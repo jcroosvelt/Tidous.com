@@ -47,12 +47,17 @@ String? guard({required bool loading, required bool signedIn, required String pa
   return authPage || path == '/chargement' ? '/' : null;
 }
 
+/// Lien reçu par l'application : l'adresse du site porte la page après « # ».
+String? linkTarget(Uri uri) => uri.fragment.startsWith('/') ? uri.fragment : null;
+
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier(0);
   ref.listen(sessionProvider, (_, _) => refresh.value++);
   final router = GoRouter(
     refreshListenable: refresh,
     redirect: (context, state) {
+      final linked = linkTarget(state.uri);
+      if (linked != null) return linked;
       final session = ref.read(sessionProvider);
       final path = state.matchedLocation;
       final next = state.uri.queryParameters['suite'];

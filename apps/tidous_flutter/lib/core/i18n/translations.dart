@@ -711,4 +711,5 @@ const translations = <String, List<String>>{
   'Numéro de téléphone': ['Phone number', 'Número de teléfono', 'Número de telefone'],
   'Nom du service': ['Service name', 'Nombre del servicio', 'Nome do serviço'],
   'Numéro, e-mail ou identifiant du compte': ['Account number, email or ID', 'Número, correo o identificador de la cuenta', 'Número, e-mail ou identificador da conta'],
+  'Mots détectés : {0}': ['Words found: {0}', 'Palabras detectadas: {0}', 'Palavras detectadas: {0}'],
 };

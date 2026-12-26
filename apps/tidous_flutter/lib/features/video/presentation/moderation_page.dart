@@ -92,7 +92,11 @@ class ModerationPage extends ConsumerWidget {
                               r['reason'] == 'keyword' ? tr('Signalement automatique') : tr(reportReasons[r['reason']] ?? ''),
                               style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFFFFC300)),
                             ),
-                            if ((r['details'] as String).isNotEmpty) Text(r['details'] as String, style: const TextStyle(color: TidousColors.muted)),
+                            if ((r['details'] as String).isNotEmpty)
+                              Text(
+                                r['reason'] == 'keyword' ? tr('Mots détectés : {0}', [(r['details'] as String).split(' : ').last]) : r['details'] as String,
+                                style: const TextStyle(color: TidousColors.muted),
+                              ),
                             VideoTile(Video.fromJson(r['video'] as Map<String, dynamic>)),
                             Row(
                               mainAxisAlignment: MainAxisAlignment.end,

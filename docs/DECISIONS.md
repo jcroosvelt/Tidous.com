@@ -52,6 +52,8 @@
 | D46 | Le téléchargement se fait dans l'application, sans ouvrir de navigateur, et reste refusé par le serveur sans abonnement. Aucune page de l'application ne s'ouvre dans un navigateur, sauf la future connexion Google (pas encore faite) |
 | D47 | Les créateurs sont payés chaque mois, entre le 25 et le 5. Choix d'implémentation à confirmer : la période d'un mois va du 25 précédent au 24 inclus (heure d'Haïti). L'argent est envoyé hors de l'application (MonCash, NatCash, virement), puis noté dans l'administration avec son numéro de transaction, une seule fois par période ; possible encore après le 5 (marqué « en retard »). La part de Tidous est celle en vigueur à la vente. Seules les ventes confirmées par l'administrateur comptent (« l'abonné a payé ») ; un abonnement offert ne rapporte rien ; les abonnements Tidous ne sont pas partagés |
 | D48 | Le créateur choisit son moyen de paiement : MonCash ou NatCash (nom, numéro), virement (nom, banque, compte), Western Union (nom sur la pièce, ville et pays, téléphone) ou autre (service, nom, identifiant). Jamais de numéro de carte : il est refusé. Le compte utilisé est recopié sur chaque paiement noté |
+| D49 | La liste de départ des mots surveillés couvre le français, le créole, l'anglais, l'espagnol et le portugais ; tous les mots s'appliquent à toute publication, quelle que soit la langue (migration 0014) |
+| D50 | Un lien partagé s'ouvre dans l'application Android si elle est installée (liens d'application sur `tidous.com`) ; actif seulement avec le domaine et la clé de signature |
 
 ## Ouvertes
 

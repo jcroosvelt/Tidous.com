@@ -31,3 +31,14 @@ Création de la clé, sur votre ordinateur : `keytool -genkeypair -v -keystore t
 | production | branche Neon principale protégée | comptes réels |
 
 Secrets : variables d'environnement côté serveur, jamais dans Git. `.env.example` et la commande de démarrage unique arriveront avec l'API (Phase 1). Hébergeur de l'API : à choisir après D2 et D3, de préférence près de la région Neon.
+
+## Ouvrir les liens partagés dans l'application Android (BLOCKED : domaine et clé de signature)
+
+1. Acheter `tidous.com` (ou changer `linkHost` dans `android/app/build.gradle.kts`), héberger le Web et construire avec `--dart-define=PUBLIC_URL=https://tidous.com`.
+2. Publier `https://tidous.com/.well-known/assetlinks.json` avec l'empreinte SHA-256 de la clé de signature de l'APK (`keytool -list -v -keystore <clé>`) :
+
+```json
+[{"relation": ["delegate_permission/common.handle_all_urls"], "target": {"namespace": "android_app", "package_name": "com.tidous.app", "sha256_cert_fingerprints": ["<EMPREINTE>"]}}]
+```
+
+Sans cette vérification, Android ouvre le lien dans le navigateur.

@@ -72,6 +72,11 @@ void main() {
     expect(money(25000, 250, 'USD'), '2,50 \$ US');
   });
 
+  test('un lien partagé reçu par l’application ouvre la bonne page', () {
+    expect(linkTarget(Uri.parse('https://tidous.com/#/p/abc.def')), '/p/abc.def');
+    expect(linkTarget(Uri.parse('/p/abc')), isNull);
+  });
+
   test('gardes de navigation', () {
     expect(guard(loading: false, signedIn: false, path: '/'), isNull);
     expect(guard(loading: false, signedIn: false, path: '/video/abc'), isNull);
