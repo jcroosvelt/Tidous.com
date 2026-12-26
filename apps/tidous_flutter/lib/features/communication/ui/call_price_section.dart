@@ -18,6 +18,7 @@ class CallPriceSection extends ConsumerStatefulWidget {
 class _CallPriceSectionState extends ConsumerState<CallPriceSection> {
   final _htg = TextEditingController();
   final _usd = TextEditingController();
+  final _minutes = TextEditingController();
   String? _message;
 
   @override
@@ -29,6 +30,7 @@ class _CallPriceSectionState extends ConsumerState<CallPriceSection> {
       if (price == null) return;
       _htg.text = text(price.htg);
       _usd.text = text(price.usd);
+      _minutes.text = price.minutes?.toString() ?? '';
     }, fireImmediately: true);
   }
 
@@ -36,6 +38,7 @@ class _CallPriceSectionState extends ConsumerState<CallPriceSection> {
   void dispose() {
     _htg.dispose();
     _usd.dispose();
+    _minutes.dispose();
     super.dispose();
   }
 
@@ -43,8 +46,10 @@ class _CallPriceSectionState extends ConsumerState<CallPriceSection> {
     final empty = _htg.text.trim().isEmpty && _usd.text.trim().isEmpty;
     final htg = parsePrice(_htg.text), usd = parsePrice(_usd.text);
     if (!empty && (usd == null || (htg == null && _htg.text.trim().isNotEmpty))) return setState(() => _message = tr('Indiquez le prix en dollars (les gourdes peuvent rester vides).'));
+    final minutes = int.tryParse(_minutes.text.trim());
+    if (!empty && (minutes == null || minutes < 1 || minutes > 180)) return setState(() => _message = tr('Indiquez la durée de l’appel, de 1 à 180 minutes.'));
     try {
-      await ref.read(communicationProvider).setCallPrice(htg, usd);
+      await ref.read(communicationProvider).setCallPrice(htg, usd, empty ? null : minutes);
       if (mounted) setState(() => _message = empty ? tr('Appels vidéo désactivés.') : tr('Prix enregistrés.'));
     } catch (e) {
       if (mounted) setState(() => _message = errorMessage(e));
@@ -60,6 +65,11 @@ class _CallPriceSectionState extends ConsumerState<CallPriceSection> {
       Text(tr('Appel vidéo à deux (par appel)'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
       Text(tr('Payant. Laissez vide pour ne pas recevoir d’appels.')),
       PriceFields(htg: _htg, usd: _usd),
+      TextField(
+        controller: _minutes,
+        keyboardType: TextInputType.number,
+        decoration: InputDecoration(labelText: tr('Durée de l’appel (minutes)')),
+      ),
       if (_message != null) Text(_message!),
       FilledButton(onPressed: _save, child: Text(tr('Enregistrer le prix de l’appel'))),
     ],

@@ -61,3 +61,7 @@ Sessions expirées : 30 jours. Événements bruts de paiement : durée légale c
 ## 0018 : renouvellements
 
 `subscriptions` (échéance, prix accepté, essais), `orders.subscription_id`, notifications `renewed` et `renewal_failed`.
+
+## 0019 : durée des appels
+
+`creator_accounts.call_minutes`, `orders.minutes`, `entitlements.minutes`.

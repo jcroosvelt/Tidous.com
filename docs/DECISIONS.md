@@ -104,3 +104,4 @@ Cadrage selon le document « Architecture LiveKit modulaire » remis par le prop
 | D65 | Remboursement par un administrateur : l'argent est rendu hors de l'application, l'accès retiré. La part du créateur est retenue sur sa plus ancienne période non payée, sinon sur ses ventes suivantes. |
 | D66 | Comptes en dollars ; un achat en gourdes garde son montant payé. L'écart de change est porté par la plateforme. |
 | D67 | Pas de tables `products` ni `coupons` : les prix sont ceux des publications, créateurs et offres. Le renouvellement ne s'applique qu'aux fournisseurs qui savent prélever seuls ; seul le paiement de test le fait aujourd'hui, MonCash et NatCash restent à vérifier. |
+| D68 | Le créateur fixe la durée de son appel vidéo avec son prix (1 à 180 minutes). La durée achetée ne change plus ; le serveur met fin à l'appel. |

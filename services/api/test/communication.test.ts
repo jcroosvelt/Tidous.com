@@ -92,10 +92,10 @@ describe('appels vidéo payants', () => {
 
   it('le créateur fixe le prix ; sans achat, pas d’appel', async () => {
     expect((await offer(fan)).available).toBe(false);
-    expect((await call('PUT', '/v1/communication/calls/price', stranger, { priceHtg: null, priceUsd: 1000 })).statusCode).toBe(403);
+    expect((await call('PUT', '/v1/communication/calls/price', stranger, { priceHtg: null, priceUsd: 1000, minutes: 10 })).statusCode).toBe(403);
     expect((await sell()).json().code).toBe('call_price_missing');
-    expect((await call('PUT', '/v1/communication/calls/price', creator, { priceHtg: null, priceUsd: 1000 })).statusCode).toBe(204);
-    expect(await offer(fan)).toEqual({ available: true, priceUsd: 1000, priceHtg: 130000, paid: false });
+    expect((await call('PUT', '/v1/communication/calls/price', creator, { priceHtg: null, priceUsd: 1000, minutes: 10 })).statusCode).toBe(204);
+    expect(await offer(fan)).toEqual({ available: true, priceUsd: 1000, priceHtg: 130000, minutes: 10, paid: false });
     expect((await ring(fan, 'vedette')).json().code).toBe('call_payment_required');
     expect((await ring(creator, 'abonnee')).json().code).toBe('call_payment_required');
     expect((await call('POST', '/v1/communication/calls/sales', fan, { username: 'abonnee', creator: 'vedette', paid: false })).statusCode).toBe(403);
@@ -135,6 +135,21 @@ describe('appels vidéo payants', () => {
     expect((await offer(fan)).paid).toBe(false);
     expect((await ring(fan, 'vedette')).json().code).toBe('call_payment_required');
     expect((await call('GET', '/v1/communication/calls', creator)).json().items[0]).toMatchObject({ status: 'ended', outgoing: true, with: 'abonnee' });
+  });
+  it('dure ce que le créateur a fixé avec son prix, pas plus', async () => {
+    expect((await call('PUT', '/v1/communication/calls/price', creator, { priceHtg: null, priceUsd: 1000 })).statusCode).toBe(400);
+    expect((await sell()).statusCode).toBe(204);
+    // La durée achetée ne change pas quand le créateur la modifie ensuite.
+    await call('PUT', '/v1/communication/calls/price', creator, { priceHtg: null, priceUsd: 1000, minutes: 30 });
+    expect((await offer(fan)).minutes).toBe(10);
+    const callId = (await ring(fan, 'vedette')).json().id;
+    await answer(creator, callId);
+    present.set(callId, ['abonnee', 'vedette']);
+    const running = (await call('GET', `/v1/communication/calls/${callId}`, fan)).json();
+    expect(running.secondsLeft).toBeGreaterThan(590);
+    await sql.query("UPDATE communication_sessions SET started_at = now() - interval '11 minutes' WHERE id = $1", [callId]);
+    expect((await call('GET', `/v1/communication/calls/${callId}`, fan)).json()).toEqual({ status: 'ended', secondsLeft: null });
+    expect((await offer(fan)).paid).toBe(false);
   });
   it('un blocage empêche d’appeler, même payé', async () => {
     expect((await sell(false)).statusCode).toBe(204);

@@ -862,7 +862,6 @@ const translations = <String, List<String>>{
   'Finances et remboursements': ['Finances and refunds', 'Finanzas y reembolsos', 'Finanças e reembolsos'],
   'Un achat donne un appel.': ['One purchase gives one call.', 'Una compra da una llamada.', 'Uma compra dá uma chamada.'],
   'Appel vidéo avec @{0}': ['Video call with @{0}', 'Videollamada con @{0}', 'Videochamada com @{0}'],
-  'Un achat donne un appel, valable un an.': ['One purchase gives one call, valid for one year.', 'Una compra da una llamada, válida un año.', 'Uma compra dá uma chamada, válida por um ano.'],
   'Rembourser {0} à @{1}': ['Refund {0} to @{1}', 'Reembolsar {0} a @{1}', 'Reembolsar {0} a @{1}'],
   'Rendez d’abord l’argent hors de l’application, puis notez la transaction ici. L’accès sera retiré.': [
     'First return the money outside the app, then record the transaction here. Access will be removed.',
@@ -944,4 +943,9 @@ const translations = <String, List<String>>{
   'Cet abonnement se renouvelle déjà tout seul.': ['This subscription already renews automatically.', 'Esta suscripción ya se renueva sola.', 'Esta subscrição já se renova sozinha.'],
   'Abonnement introuvable.': ['Subscription not found.', 'Suscripción no encontrada.', 'Subscrição não encontrada.'],
   'Confirmer': ['Confirm', 'Confirmar', 'Confirmar'],
+  'Indiquez la durée de l’appel, de 1 à 180 minutes.': ['Enter the call length, from 1 to 180 minutes.', 'Indique la duración de la llamada, de 1 a 180 minutos.', 'Indique a duração da chamada, de 1 a 180 minutos.'],
+  'Durée de l’appel (minutes)': ['Call length (minutes)', 'Duración de la llamada (minutos)', 'Duração da chamada (minutos)'],
+  'Durée : {0} min.': ['Length: {0} min.', 'Duración: {0} min.', 'Duração: {0} min.'],
+  'Un achat donne un appel de {0} minutes, valable un an.': ['One purchase gives one {0}-minute call, valid for one year.', 'Una compra da una llamada de {0} minutos, válida un año.', 'Uma compra dá uma chamada de {0} minutos, válida por um ano.'],
+  '{0} · reste {1}': ['{0} · {1} left', '{0} · quedan {1}', '{0} · restam {1}'],
 };

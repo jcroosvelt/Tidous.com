@@ -32,6 +32,7 @@ class _CallPageState extends ConsumerState<CallPage> {
   late final Timer _timer;
   late String _status = widget.outgoing ? 'ringing' : 'active';
   DateTime? _since;
+  DateTime? _until;
 
   @override
   void initState() {
@@ -44,10 +45,11 @@ class _CallPageState extends ConsumerState<CallPage> {
   Future<void> _follow() async {
     if (_status != 'ringing' && _status != 'active') return;
     try {
-      final status = await _repository.callStatus(widget.access.room.id);
+      final (:status, :secondsLeft) = await _repository.callStatus(widget.access.room.id);
       if (!mounted) return;
       setState(() {
         _status = status;
+        if (secondsLeft != null) _until = DateTime.now().add(Duration(seconds: secondsLeft));
         if (status == 'active') _since ??= DateTime.now();
       });
     } catch (_) {
@@ -76,8 +78,11 @@ class _CallPageState extends ConsumerState<CallPage> {
     if (_status == 'missed') return tr('Pas de réponse');
     if (_status == 'ended') return tr('Appel terminé');
     if (_status == 'ringing') return tr('Ça sonne…');
-    final seconds = DateTime.now().difference(_since!).inSeconds;
-    return '${seconds ~/ 60}:${'${seconds % 60}'.padLeft(2, '0')}';
+    String clock(int seconds) => '${seconds ~/ 60}:${'${seconds % 60}'.padLeft(2, '0')}';
+    final elapsed = clock(DateTime.now().difference(_since!).inSeconds);
+    if (_until == null) return elapsed;
+    final left = _until!.difference(DateTime.now()).inSeconds;
+    return tr('{0} · reste {1}', [elapsed, clock(left < 0 ? 0 : left)]);
   }
 
   @override

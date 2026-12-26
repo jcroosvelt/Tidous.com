@@ -35,7 +35,7 @@ export class RefundDto {
   @IsString() @Length(3, 80) reference: string;
 }
 
-type Item = Pick<Sale, 'kind' | 'creatorId' | 'videoId' | 'months' | 'amountUsd' | 'commissionBps'> & { htg: number | null };
+type Item = Pick<Sale, 'kind' | 'creatorId' | 'videoId' | 'months' | 'minutes' | 'amountUsd' | 'commissionBps'> & { htg: number | null };
 
 const missingPrice = () => new Problem(409, 'price_missing', 'Cette offre n’a pas encore de prix.');
 const orderView = (o: Order) => ({ id: o.id, kind: o.kind, status: o.status, amountMinor: Number(o.amount_minor), currency: o.currency, test: o.provider === 'sandbox', createdAt: o.created_at });
@@ -142,7 +142,7 @@ export class PaymentsController {
       return sold({ kind: 'post', creatorId: video.creator_id, videoId: video.id, months: null, amountUsd: Number(video.price_usd), htg: amount(video.price_htg) });
     }
     const creator = await this.db.selectFrom('creator_accounts as c').innerJoin('user_profiles as p', 'p.user_id', 'c.user_id')
-      .select(['c.id', 'c.user_id', 'c.sub_price_usd', 'c.call_price_usd'])
+      .select(['c.id', 'c.user_id', 'c.sub_price_usd', 'c.call_price_usd', 'c.call_minutes'])
       .select([gourdes('c.sub_price_htg', 'c.sub_price_usd').as('sub_htg'), gourdes('c.call_price_htg', 'c.call_price_usd').as('call_htg')])
       .where('p.username', '=', (dto.creator ?? '').toLowerCase()).executeTakeFirst();
     const blocked = creator && await this.db.selectFrom('user_blocks').select('blocker_user_id')
@@ -157,7 +157,7 @@ export class PaymentsController {
     const unused = await this.db.selectFrom('entitlements').select('id').where('user_id', '=', user.id).where('kind', '=', 'call').where('creator_id', '=', creator.id)
       .where('used_at', 'is', null).where('ends_at', '>', new Date()).executeTakeFirst();
     if (unused) throw new Problem(409, 'already_bought', 'Vous avez déjà un appel payé avec ce créateur.');
-    return sold({ kind: 'call', creatorId: creator.id, months: null, amountUsd: creator.call_price_usd, htg: amount(creator.call_htg) });
+    return sold({ kind: 'call', creatorId: creator.id, months: null, minutes: creator.call_minutes, amountUsd: creator.call_price_usd, htg: amount(creator.call_htg) });
   }
 
   private async requireNotRenewing(userId: string, kind: 'platform' | 'creator', creatorId: string | null) {

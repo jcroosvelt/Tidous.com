@@ -11,7 +11,7 @@ typedef RoomAccess = ({String id, String url, String token});
 typedef CallAccess = ({RoomAccess room, String with_});
 typedef LiveAccess = ({RoomAccess room, String title, String author, bool host});
 typedef LiveItem = ({String id, String title, String author, bool subscribers, int viewers, bool locked, bool mine});
-typedef CallOffer = ({bool available, int? htg, int? usd, bool paid});
+typedef CallOffer = ({bool available, int? htg, int? usd, int? minutes, bool paid});
 typedef CallEntry = ({String status, bool outgoing, String with_, DateTime at, int? seconds});
 typedef CallDue = ({String with_, bool bought});
 
@@ -33,20 +33,23 @@ class CommunicationRepository {
 
   Future<CallOffer> offer(String username) async {
     final d = await _get('/calls/offer/$username');
-    return (available: d['available'] as bool, htg: d['priceHtg'] as int?, usd: d['priceUsd'] as int?, paid: d['paid'] as bool);
+    return (available: d['available'] as bool, htg: d['priceHtg'] as int?, usd: d['priceUsd'] as int?, minutes: d['minutes'] as int?, paid: d['paid'] as bool);
   }
 
-  Future<({int? htg, int? usd})> callPrice() async {
+  Future<({int? htg, int? usd, int? minutes})> callPrice() async {
     final d = await _get('/calls/price');
-    return (htg: d['priceHtg'] as int?, usd: d['priceUsd'] as int?);
+    return (htg: d['priceHtg'] as int?, usd: d['priceUsd'] as int?, minutes: d['minutes'] as int?);
   }
 
-  Future<void> setCallPrice(int? htg, int? usd) => api.dio.put<void>('$_base/calls/price', data: {'priceHtg': htg, 'priceUsd': usd});
+  Future<void> setCallPrice(int? htg, int? usd, int? minutes) => api.dio.put<void>('$_base/calls/price', data: {'priceHtg': htg, 'priceUsd': usd, 'minutes': minutes});
   Future<void> sellCall(String username, String creator, bool paid) => api.dio.post<void>('$_base/calls/sales', data: {'username': username, 'creator': creator, 'paid': paid});
 
   Future<CallAccess> call(String username) async => _call(await _post('/calls', {'username': username}));
   Future<CallAccess> answer(String id) async => _call(await _post('/calls/$id/answer'));
-  Future<String> callStatus(String id) async => (await _get('/calls/$id'))['status'] as String;
+  Future<({String status, int? secondsLeft})> callStatus(String id) async {
+    final d = await _get('/calls/$id');
+    return (status: d['status'] as String, secondsLeft: d['secondsLeft'] as int?);
+  }
   Future<void> endCall(String id) => api.dio.post<void>('$_base/calls/$id/end');
 
   Future<({String id, String from})?> incoming() async {

@@ -8,6 +8,8 @@ export interface Sale {
   videoId?: string | null;
   /** Durée d'un abonnement ; null pour une publication ou un appel. */
   months: number | null;
+  /** Durée d'un appel vidéo. */
+  minutes?: number | null;
   amountUsd: number;
   amountMinor?: number;
   currency?: 'USD' | 'HTG';
@@ -22,7 +24,7 @@ export type Order = Awaited<ReturnType<typeof openOrder>>;
 
 export const openOrder = (db: Db | Transaction<Database>, s: Sale) =>
   db.insertInto('orders').values({
-    buyer_user_id: s.buyer, kind: s.kind, creator_id: s.creatorId, video_id: s.videoId ?? null, months: s.months,
+    buyer_user_id: s.buyer, kind: s.kind, creator_id: s.creatorId, video_id: s.videoId ?? null, months: s.months, minutes: s.minutes ?? null,
     amount_usd: s.amountUsd, amount_minor: s.amountMinor ?? s.amountUsd, currency: s.currency ?? 'USD',
     commission_bps: s.commissionBps, provider: s.provider, idempotency_key: s.idempotencyKey, subscription_id: s.subscriptionId ?? null,
   }).returningAll().executeTakeFirstOrThrow();
@@ -47,6 +49,7 @@ export async function fulfil(trx: Transaction<Database>, order: Order, grantedBy
     user_id: order.buyer_user_id, kind: order.kind, ends_at: ends, granted_by: grantedBy,
     creator_id: order.kind === 'creator' || order.kind === 'call' ? order.creator_id : null,
     video_id: order.kind === 'post' ? order.video_id : null,
+    minutes: order.minutes,
     source: grantedBy ? 'admin' : 'payment',
     ...(order.creator_id && { amount_usd: order.amount_usd, commission_bps: order.commission_bps }),
   }).returning('id').executeTakeFirstOrThrow();

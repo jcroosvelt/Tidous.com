@@ -23,7 +23,10 @@ class CallOfferCard extends ConsumerWidget {
       child: ListTile(
         leading: const Icon(Icons.videocam_outlined, color: TidousColors.pink),
         title: Text(offer.usd == null ? tr('Appel vidéo') : tr('Appel vidéo à deux : {0}', [money(offer.htg, offer.usd, currency)])),
-        subtitle: Text(offer.paid ? tr('Appel payé, à faire') : payable ? tr('Un achat donne un appel.') : tr('Le paiement n’est pas encore activé.')),
+        subtitle: Text([
+          if (offer.minutes != null) tr('Durée : {0} min.', [offer.minutes]),
+          offer.paid ? tr('Appel payé, à faire') : payable ? tr('Un achat donne un appel.') : tr('Le paiement n’est pas encore activé.'),
+        ].join(' ')),
         trailing: offer.paid
             ? IconButton.filled(
                 tooltip: tr('Appel vidéo'),
@@ -40,7 +43,7 @@ class CallOfferCard extends ConsumerWidget {
                     context,
                     title: tr('Appel vidéo avec @{0}', [username]),
                     price: money(offer.htg, offer.usd, currency),
-                    terms: tr('Un achat donne un appel, valable un an.'),
+                    terms: tr('Un achat donne un appel de {0} minutes, valable un an.', [offer.minutes]),
                     item: {'kind': 'call', 'creator': username},
                   );
                   if (paid) ref.invalidate(callOfferProvider(username));
