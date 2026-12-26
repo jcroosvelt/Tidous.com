@@ -3,5 +3,6 @@
   "framework": null,
   "installCommand": "",
   "buildCommand": "bash vercel-build.sh",
-  "outputDirectory": "build/web"
+  "outputDirectory": "build/web",
+  "rewrites": [{ "source": "/v1/:path*", "destination": "https://tidous-api.vercel.app/v1/:path*" }]
 }
