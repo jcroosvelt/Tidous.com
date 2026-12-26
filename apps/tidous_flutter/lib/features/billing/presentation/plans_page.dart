@@ -42,6 +42,16 @@ class PlansPage extends ConsumerWidget {
                   leading: Icon(Icons.download, color: TidousColors.pink),
                   title: Text('Le téléchargement des vidéos et des photos'),
                 ),
+                const ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(Icons.screenshot_outlined, color: TidousColors.pink),
+                  title: Text('Les captures d’écran'),
+                ),
+                const ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(Icons.apps, color: TidousColors.pink),
+                  title: Text('Le choix de l’icône de l’application'),
+                ),
                 for (final plan in plans.items)
                   Container(
                     margin: const EdgeInsets.only(top: 14),

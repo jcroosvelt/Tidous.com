@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../../app/theme/color_tokens.dart';
 import '../../../core/network/api_error.dart';
@@ -20,21 +19,29 @@ import '../../video_player/presentation/tidous_player.dart';
 import '../data/video_repository.dart';
 import 'report_sheet.dart';
 import 'suggestions.dart';
+import '../data/saver.dart';
 
 /// Adresse publique de Tidous, quand elle existera.
 const publicUrl = String.fromEnvironment('PUBLIC_URL');
 
 /// Lecture d'une vraie vidéo, par lien signé.
+/// Remplaçable dans les tests.
+final saverProvider = Provider<Future<void> Function(String url, bool photo)>(
+  (ref) =>
+      (url, photo) => saveToDevice(url, photo: photo),
+);
+
 class WatchPage extends ConsumerWidget {
   const WatchPage({super.key, required this.id});
   final String id;
 
   /// Un abonné télécharge ; les autres sont envoyés vers les offres. C'est le serveur qui décide.
-  Future<void> _download(BuildContext context, WidgetRef ref) async {
+  Future<void> _download(BuildContext context, WidgetRef ref, bool photo) async {
     if (ref.read(sessionProvider).value == null) return context.go('/connexion');
     try {
       final url = await ref.read(videoRepositoryProvider).downloadUrl(id);
-      await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+      await ref.read(saverProvider)(url, photo);
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Enregistré sur votre appareil.')));
     } catch (e) {
       if (!context.mounted) return;
       if (e is DioException && (e.response?.data as Map?)?['code'] == 'subscription_required') {
@@ -118,7 +125,7 @@ class WatchPage extends ConsumerWidget {
                     url,
                     key: ValueKey(url),
                     viewer: ref.watch(sessionProvider).value?.username,
-                    onDownload: video.status == 'published' && !video.locked ? () => _download(context, ref) : null,
+                    onDownload: video.status == 'published' && !video.locked ? () => _download(context, ref, video.isPhoto) : null,
                   )
                 else
                   const AspectRatio(
@@ -225,7 +232,7 @@ class WatchPage extends ConsumerWidget {
                         if (signedIn) _iconAction(Icons.reply, 'Partager', () => _share(context, ref)),
                         if (signedIn)
                           _iconAction(video.saved ? Icons.bookmark : Icons.bookmark_border, video.saved ? 'Enregistré' : 'Enregistrer', () => _save(context, ref, !video.saved), active: video.saved),
-                        if (signedIn && !video.locked) _iconAction(Icons.download, 'Télécharger', () => _download(context, ref)),
+                        if (signedIn && !video.locked) _iconAction(Icons.download, 'Télécharger', () => _download(context, ref, video.isPhoto)),
                         _iconAction(Icons.flag_outlined, 'Signaler', () => showReportSheet(context, video.id)),
                       ],
                     ),
