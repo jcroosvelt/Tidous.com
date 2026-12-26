@@ -27,6 +27,8 @@ class AppNotification {
     'published' => tr('« {0} » est publiée.', [title]),
     'rejected' => tr('« {0} » a été refusée.', [title]),
     'removed' => tr('« {0} » a été retirée.', [title]),
+    'renewed' => actor == null ? tr('Votre abonnement Tidous a été renouvelé.') : tr('Votre abonnement à @{0} a été renouvelé.', [actor]),
+    'renewal_failed' => actor == null ? tr('Le renouvellement de votre abonnement Tidous a échoué.') : tr('Le renouvellement de votre abonnement à @{0} a échoué.', [actor]),
     'live' => tr('@{0} est en direct.', [actor]),
     'new_story' => tr('@{0} a ajouté une story.', [actor]),
     _ => tr('@{0} a publié « {1} ».', [actor, title]),

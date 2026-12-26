@@ -10,12 +10,12 @@ import '../data/billing.dart';
 
 /// Feuille d'achat. Rend vrai quand le serveur a confirmé le paiement ; lui seul ouvre l'accès.
 /// [item] : ce qui est demandé au serveur, qui fixe le prix.
-Future<bool> checkout(BuildContext context, {required String title, required String price, required String terms, required Map<String, dynamic> item}) async {
+Future<bool> checkout(BuildContext context, {required String title, required String price, required String terms, required Map<String, dynamic> item, bool renews = false}) async {
   final paid = await showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
     backgroundColor: TidousColors.surface,
-    builder: (_) => _Checkout(title: title, price: price, terms: terms, item: item),
+    builder: (_) => _Checkout(title: title, price: price, terms: terms, item: item, renews: renews),
   );
   if (paid != true) return false;
   if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Paiement confirmé.'))));
@@ -23,9 +23,10 @@ Future<bool> checkout(BuildContext context, {required String title, required Str
 }
 
 class _Checkout extends ConsumerStatefulWidget {
-  const _Checkout({required this.title, required this.price, required this.terms, required this.item});
+  const _Checkout({required this.title, required this.price, required this.terms, required this.item, required this.renews});
   final String title, price, terms;
   final Map<String, dynamic> item;
+  final bool renews;
 
   @override
   ConsumerState<_Checkout> createState() => _CheckoutState();
@@ -70,6 +71,12 @@ class _CheckoutState extends ConsumerState<_Checkout> {
             Text(widget.price, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
             const SizedBox(height: 6),
             Text(widget.terms, style: const TextStyle(color: TidousColors.muted)),
+            // Les conditions de renouvellement sont dites avant de payer.
+            if (widget.renews && config != null)
+              Text(
+                config.recurring ? tr('Renouvelé automatiquement à chaque échéance, au même prix. Vous pouvez annuler à tout moment dans « Mes achats ».') : tr('Sans renouvellement automatique.'),
+                style: const TextStyle(color: TidousColors.muted),
+              ),
             const SizedBox(height: 16),
             if (config == null)
               const Center(child: CircularProgressIndicator())

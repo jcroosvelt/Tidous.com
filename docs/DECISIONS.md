@@ -99,8 +99,8 @@ Cadrage selon le document « Architecture LiveKit modulaire » remis par le prop
 |---|---|
 | D61 | Une commande, puis une confirmation signée du fournisseur (webhook) : seul le serveur ouvre l'accès. Le prix vient toujours du serveur. |
 | D62 | Paiement de test (`PAYMENT_SANDBOX_SECRET`), signalé à l'écran, refusé au démarrage en production. Toute personne qui y accède obtient les contenus sans payer : ne pas l'activer sur un site public. |
-| D63 | Achats payés une fois, sans renouvellement automatique (le prélèvement récurrent MonCash/NatCash n'est pas vérifié). Racheter un abonnement le prolonge. |
+| D63 | Abonnements (Tidous et créateurs) renouvelés automatiquement, annulables à tout moment dans « Mes achats » ; l'accès reste jusqu'à la fin de la période payée. Jamais plus cher que le prix accepté. Trois refus à un jour d'intervalle arrêtent l'abonnement. |
 | D64 | Revenus des créateurs dans un registre que la base refuse de modifier ou d'effacer ; une correction est une écriture contraire. |
 | D65 | Remboursement par un administrateur : l'argent est rendu hors de l'application, l'accès retiré. La part du créateur est retenue sur sa plus ancienne période non payée, sinon sur ses ventes suivantes. |
 | D66 | Comptes en dollars ; un achat en gourdes garde son montant payé. L'écart de change est porté par la plateforme. |
-| D67 | Pas de tables `products`, `subscriptions` ou `coupons` : les prix sont ceux des publications, créateurs et offres, et un abonnement est un droit daté. À ajouter avec le prélèvement récurrent ou des codes promo. |
+| D67 | Pas de tables `products` ni `coupons` : les prix sont ceux des publications, créateurs et offres. Le renouvellement ne s'applique qu'aux fournisseurs qui savent prélever seuls ; seul le paiement de test le fait aujourd'hui, MonCash et NatCash restent à vérifier. |

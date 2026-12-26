@@ -86,7 +86,8 @@ class PlansPage extends ConsumerWidget {
                                       context,
                                       title: '${tr('Abonnement Tidous')} · ${plan.label}',
                                       price: money(plan.htg, plan.usd, currency),
-                                      terms: tr('Payé une fois, sans renouvellement automatique.'),
+                                      terms: tr('Abonnement Tidous.'),
+                                      renews: true,
                                       item: {'kind': 'platform', 'plan': plan.code},
                                     );
                                     if (paid) ref.invalidate(plansProvider);

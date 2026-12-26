@@ -157,7 +157,8 @@ class WatchPage extends ConsumerWidget {
                             context,
                             title: sale ? video.title : tr('S’abonner à @{0}', [video.author]),
                             price: sale ? money(video.priceHtg, video.priceUsd, currency) : money(video.subscriptionHtg, video.subscriptionUsd, currency),
-                            terms: sale ? tr('Accès à ce contenu, payé une fois.') : tr('Un mois d’abonnement, sans renouvellement automatique.'),
+                            terms: sale ? tr('Accès à ce contenu, payé une fois.') : tr('Abonnement d’un mois.'),
+                            renews: !sale,
                             item: sale ? {'kind': 'post', 'videoId': video.id} : {'kind': 'creator', 'creator': video.author},
                           );
                           if (paid) ref.invalidate(videoProvider(id));

@@ -19,6 +19,8 @@ import { CommunicationController } from './modules/communication/communication.c
 import { LiveController } from './modules/communication/live.controller.js';
 import { Storage } from './integrations/storage/storage.js';
 import { BillingController } from './modules/billing/billing.controller.js';
+import { PaymentProcessor } from './modules/billing/processor.js';
+import { Renewals } from './modules/billing/renewals.service.js';
 import { PaymentsController } from './modules/billing/payments.controller.js';
 import { Payments } from './integrations/payments/payments.js';
 import { PayoutsController } from './modules/billing/payouts.controller.js';
@@ -56,6 +58,8 @@ export class AppModule implements OnApplicationShutdown {
         VideoQueries,
         Rooms,
         Payments,
+        PaymentProcessor,
+        Renewals,
       ],
     };
   }

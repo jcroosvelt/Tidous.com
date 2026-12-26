@@ -57,3 +57,7 @@ Sessions expirées : 30 jours. Événements bruts de paiement : durée légale c
 ## 0017 : paiements
 
 `orders`, `payment_transactions`, `payment_webhook_events` (le corps reçu n'est pas conservé), `creator_ledger_entries` (modification et effacement refusés par la base). Les paiements aux créateurs (0012) se calculent désormais sur le registre.
+
+## 0018 : renouvellements
+
+`subscriptions` (échéance, prix accepté, essais), `orders.subscription_id`, notifications `renewed` et `renewal_failed`.

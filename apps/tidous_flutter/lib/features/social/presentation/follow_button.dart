@@ -13,13 +13,7 @@ import '../data/social.dart';
 
 /// Un mois d'abonnement au créateur [username].
 Future<void> subscribeTo(BuildContext context, WidgetRef ref, String username, String price) async {
-  final paid = await checkout(
-    context,
-    title: tr('S’abonner à @{0}', [username]),
-    price: price,
-    terms: tr('Un mois d’abonnement, sans renouvellement automatique.'),
-    item: {'kind': 'creator', 'creator': username},
-  );
+  final paid = await checkout(context, title: tr('S’abonner à @{0}', [username]), price: price, terms: tr('Abonnement d’un mois.'), renews: true, item: {'kind': 'creator', 'creator': username});
   if (paid && context.mounted) ref.invalidate(channelProvider(username));
 }
 

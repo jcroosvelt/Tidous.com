@@ -4,11 +4,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import pg from 'pg';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/app.js';
 import { loadConfig } from '../src/config/env.js';
 import { migrate } from '../src/database/migrate.js';
-import { SandboxProvider } from '../src/integrations/payments/payments.js';
+import { SandboxProvider, Payments } from '../src/integrations/payments/payments.js';
+import { Renewals } from '../src/modules/billing/renewals.service.js';
 
 /** Achats, confirmations signées, registre, remboursements et chiffres, avec le paiement de test. */
 const url = process.env.TEST_DATABASE_URL!;
@@ -34,6 +35,12 @@ const webhook = (body: Buffer, signature: string) => call('POST', '/v1/payments/
 const ledger = async () => (await sql.query('SELECT coalesce(sum(amount_usd), 0)::int AS total FROM creator_ledger_entries')).rows[0].total as number;
 const subscribed = async (token: string) => (await call('GET', '/v1/creators/vedette', token)).json().subscribed as boolean;
 const activeUntil = async (token: string) => (await call('GET', '/v1/plans', token)).json().activeUntil as string | null;
+
+const subscriptions = async (token: string) => (await call('GET', '/v1/subscriptions/mine', token)).json().items as { id: string; kind: string; status: string; amountMinor: number; renewsAt: string }[];
+const cancel = async (token: string, kind: string) => {
+  const found = (await subscriptions(token)).find((s) => s.kind === kind)!;
+  expect((await call('POST', `/v1/subscriptions/${found.id}/cancel`, token)).statusCode).toBe(204);
+};
 
 let creator: string, fan: string, other: string, admin: string;
 
@@ -61,7 +68,7 @@ describe('paiement', () => {
   it('reste fermé sans configuration et interdit le test en production', async () => {
     expect(loadConfig(env).paymentSandboxSecret).toBeUndefined();
     expect(() => loadConfig({ ...env, APP_ENV: 'production', PAYMENT_SANDBOX_SECRET: secret })).toThrow('production');
-    expect((await call('GET', '/v1/payments/config')).json()).toEqual({ available: true, test: true });
+    expect((await call('GET', '/v1/payments/config')).json()).toEqual({ available: true, test: true, recurring: true });
   });
 
   it('ne débloque rien avant la confirmation, puis une seule fois', async () => {
@@ -107,6 +114,9 @@ describe('paiement', () => {
     };
     const first = await buy();
     const one = Date.parse((await activeUntil(fan))!);
+    // Tant qu'il se renouvelle seul, on ne le rachète pas ; une fois arrêté, on peut prolonger.
+    expect((await order(fan, { kind: 'platform', plan: 'monthly' })).json().code).toBe('already_subscribed');
+    await cancel(fan, 'platform');
     await buy();
     const two = Date.parse((await activeUntil(fan))!);
     expect(two - one).toBeGreaterThan(27 * 86_400_000);
@@ -146,5 +156,60 @@ describe('paiement', () => {
     const again = (await order(fan, { kind: 'call', creator: 'vedette' })).json();
     await pay(fan, again.id);
     expect((await items())[0]).toMatchObject({ grossUsd: 2000, deductedUsd: 800, netUsd: 800 });
+  });
+});
+
+describe('renouvellement automatique', () => {
+  const later = (iso: string) => new Date(Date.parse(iso) + 60_000);
+  const mine = async (token: string) => (await subscriptions(token)).find((s) => s.kind === 'creator')!;
+  const count = async (name = 'fidele') => (await sql.query("SELECT count(*)::int AS n FROM orders o JOIN user_profiles p ON p.user_id = o.buyer_user_id WHERE p.username = $1 AND o.idempotency_key LIKE 'renew:%'", [name])).rows[0].n as number;
+
+  it('prélève à l’échéance, une seule fois, au prix accepté ou moins', async () => {
+    const buyer = await account('fidele');
+    await pay(buyer, (await order(buyer, { kind: 'creator', creator: 'vedette' })).json().id);
+    const first = await mine(buyer);
+    expect(first).toMatchObject({ status: 'active', amountMinor: 1000 });
+    await app.get(Renewals).run();
+    expect(await count()).toBe(0); // pas encore l'échéance
+    await sql.query("UPDATE creator_accounts SET sub_price_usd = 5000");
+    await app.get(Renewals).run(later(first.renewsAt));
+    await app.get(Renewals).run(later(first.renewsAt));
+    const second = await mine(buyer);
+    expect(second.amountMinor).toBe(1000); // le prix a monté : l'abonné garde le sien
+    expect(Date.parse(second.renewsAt)).toBeGreaterThan(Date.parse(first.renewsAt) + 27 * 86_400_000);
+    expect(await count()).toBe(1);
+    await sql.query("UPDATE creator_accounts SET sub_price_usd = 700");
+    await app.get(Renewals).run(later(second.renewsAt));
+    expect((await sql.query("SELECT amount_usd FROM orders o JOIN user_profiles p ON p.user_id = o.buyer_user_id WHERE p.username = 'fidele' AND idempotency_key LIKE 'renew:%' ORDER BY o.created_at DESC LIMIT 1")).rows[0].amount_usd).toBe(700);
+    expect((await call('GET', '/v1/notifications', buyer)).json().items.map((n: { kind: string }) => n.kind)).toContain('renewed');
+  });
+
+  it('s’arrête quand on annule, sans retirer le temps payé', async () => {
+    const buyer = await account('partante');
+    await pay(buyer, (await order(buyer, { kind: 'creator', creator: 'vedette' })).json().id);
+    const sub = await mine(buyer);
+    expect((await call('POST', `/v1/subscriptions/${sub.id}/cancel`, other)).statusCode).toBe(404);
+    await cancel(buyer, 'creator');
+    await app.get(Renewals).run(later(sub.renewsAt));
+    expect(await count('partante')).toBe(0);
+    expect(await subscribed(buyer)).toBe(true);
+  });
+
+  it('réessaie trois fois un prélèvement refusé puis abandonne', async () => {
+    const buyer = await account('fauchee');
+    await pay(buyer, (await order(buyer, { kind: 'creator', creator: 'vedette' })).json().id);
+    const sub = await mine(buyer);
+    const provider = app.get(Payments).sandbox!;
+    const refuse = vi.spyOn(provider, 'charge').mockImplementation(async (o) => provider.sign({ orderId: o.id, status: 'failed', amountMinor: o.amountMinor, currency: o.currency }));
+    let at = later(sub.renewsAt);
+    await app.get(Renewals).run(at);
+    expect((await mine(buyer)).status).toBe('past_due');
+    for (let i = 0; i < 2; i++) {
+      at = new Date(at.getTime() + 86_400_000);
+      await app.get(Renewals).run(at);
+    }
+    expect(await mine(buyer)).toBeUndefined();
+    expect((await call('GET', '/v1/notifications', buyer)).json().items.map((n: { kind: string }) => n.kind)).toContain('renewal_failed');
+    refuse.mockRestore();
   });
 });

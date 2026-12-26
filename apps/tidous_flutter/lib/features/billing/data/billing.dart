@@ -67,6 +67,23 @@ class Plan {
 
 typedef Plans = ({List<Plan> items, DateTime? activeUntil});
 
+/// Un abonnement qui se renouvelle seul.
+class Subscription {
+  Subscription.fromJson(Map<String, dynamic> j)
+    : id = j['id'] as String,
+      creator = j['creator'] as String?,
+      months = j['months'] as int,
+      amountMinor = j['amountMinor'] as int,
+      currency = j['currency'] as String,
+      late = j['status'] == 'past_due',
+      renewsAt = DateTime.parse(j['renewsAt'] as String).toLocal();
+  final String id, currency;
+  final String? creator;
+  final int months, amountMinor;
+  final bool late;
+  final DateTime renewsAt;
+}
+
 /// Une commande, vue par l'acheteur ou par l'administrateur.
 class Order {
   Order.fromJson(Map<String, dynamic> j)
@@ -119,9 +136,14 @@ class BillingRepository {
   Future<void> grant(String username, String plan, {String creator = '', bool paid = false}) =>
       api.dio.post<void>('/v1/admin/subscriptions', data: {'username': username, 'plan': plan, if (creator.isNotEmpty) 'creator': creator, if (paid) 'paid': true});
 
-  Future<({bool available, bool test})> paymentsConfig() async {
+  Future<List<Subscription>> subscriptions() async => [
+    for (final item in (await api.dio.get<Map<String, dynamic>>('/v1/subscriptions/mine')).data!['items'] as List) Subscription.fromJson(item as Map<String, dynamic>),
+  ];
+  Future<void> cancelSubscription(String id) => api.dio.post<void>('/v1/subscriptions/$id/cancel');
+
+  Future<({bool available, bool test, bool recurring})> paymentsConfig() async {
     final data = (await api.dio.get<Map<String, dynamic>>('/v1/payments/config')).data!;
-    return (available: data['available'] as bool, test: data['test'] as bool);
+    return (available: data['available'] as bool, test: data['test'] as bool, recurring: data['recurring'] as bool? ?? false);
   }
 
   Future<Order> createOrder(Map<String, dynamic> item, String key) async => Order.fromJson((await api.dio.post<Map<String, dynamic>>('/v1/orders', data: {...item, 'idempotencyKey': key})).data!);
@@ -152,6 +174,11 @@ class BillingRepository {
   Future<void> recordPayout(Payout p, String method, String reference) =>
       api.dio.post<void>('/v1/admin/payouts', data: {'username': p.username, 'period': p.period, 'method': method, 'reference': reference});
 }
+
+final mySubscriptionsProvider = FutureProvider.autoDispose((ref) {
+  ref.watch(sessionProvider);
+  return ref.watch(billingRepositoryProvider).subscriptions();
+});
 
 final billingRepositoryProvider = Provider((ref) => BillingRepository(ref.watch(apiClientProvider)));
 final plansProvider = FutureProvider.autoDispose((ref) {

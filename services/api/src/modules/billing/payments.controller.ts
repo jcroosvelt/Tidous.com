@@ -3,16 +3,17 @@ import { Body, Controller, Get, HttpCode, Inject, Param, ParseUUIDPipe, Post, Re
 import { Throttle } from '@nestjs/throttler';
 import { IsIn, IsOptional, IsString, IsUUID, Length } from 'class-validator';
 import type { FastifyRequest } from 'fastify';
-import { sql, type Transaction } from 'kysely';
+import { sql } from 'kysely';
 import { CurrentUser, Public, Roles, type AuthUser } from '../../common/auth.guard.js';
 import { Problem } from '../../common/problem.js';
-import { DB, type Database, type Db } from '../../database/db.js';
+import { DB, type Db } from '../../database/db.js';
 import { gourdes } from '../../database/money.js';
-import { Payments, type PaymentEvent } from '../../integrations/payments/payments.js';
+import { Payments } from '../../integrations/payments/payments.js';
 import { currencyFor, GeoService } from '../context/geo.service.js';
 import { VideoQueries } from '../videos/videos.service.js';
+import { PaymentProcessor } from './processor.js';
 import { payoutLines } from './payouts.controller.js';
-import { fulfil, openOrder, revoke, type Order, type Sale } from './sales.js';
+import { openOrder, revoke, type Order, type Sale } from './sales.js';
 
 export class OrderDto {
   @IsIn(['platform', 'creator', 'post', 'call']) kind: 'platform' | 'creator' | 'post' | 'call';
@@ -41,11 +42,27 @@ const orderView = (o: Order) => ({ id: o.id, kind: o.kind, status: o.status, amo
 
 @Controller({ version: '1' })
 export class PaymentsController {
-  constructor(@Inject(DB) private readonly db: Db, private readonly payments: Payments, private readonly geo: GeoService, private readonly videos: VideoQueries) {}
+  constructor(@Inject(DB) private readonly db: Db, private readonly payments: Payments, private readonly geo: GeoService, private readonly videos: VideoQueries, private readonly processor: PaymentProcessor) {}
 
   @Public() @Get('payments/config')
   config() {
-    return { available: Boolean(this.payments.current), test: this.payments.current?.test ?? false };
+    const current = this.payments.current;
+    return { available: Boolean(current), test: current?.test ?? false, recurring: current?.recurring ?? false };
+  }
+
+  @Get('subscriptions/mine')
+  async subscriptions(@CurrentUser() user: AuthUser) {
+    const rows = await this.db.selectFrom('subscriptions as s').leftJoin('creator_accounts as c', 'c.id', 's.creator_id').leftJoin('user_profiles as p', 'p.user_id', 'c.user_id')
+      .select(['s.id', 's.kind', 's.months', 's.amount_minor', 's.currency', 's.status', 's.renews_at', 'p.username'])
+      .where('s.user_id', '=', user.id).where('s.status', 'in', ['active', 'past_due']).orderBy('s.renews_at').execute();
+    return { items: rows.map((r) => ({ id: r.id, kind: r.kind, months: r.months, amountMinor: Number(r.amount_minor), currency: r.currency, status: r.status, renewsAt: r.renews_at, creator: r.username })) };
+  }
+
+  /** Arrête le renouvellement ; l'accès reste jusqu'à la fin de la période payée. */
+  @Post('subscriptions/:id/cancel') @HttpCode(204)
+  async stop(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
+    const result = await this.db.updateTable('subscriptions').set({ status: 'canceled' }).where('id', '=', id).where('user_id', '=', user.id).where('status', 'in', ['active', 'past_due']).executeTakeFirst();
+    if (!result.numUpdatedRows) throw new Problem(404, 'subscription_not_found', 'Abonnement introuvable.');
   }
 
   /** Ouvre une commande. Le prix vient toujours du serveur, et rien n'est débloqué avant la confirmation signée. */
@@ -87,7 +104,7 @@ export class PaymentsController {
     const order = await this.db.selectFrom('orders').selectAll().where('id', '=', id).where('buyer_user_id', '=', user.id).where('provider', '=', 'sandbox').executeTakeFirst();
     if (!sandbox || !order) throw new Problem(404, 'order_not_found', 'Commande introuvable.');
     const { body, signature } = sandbox.sign({ orderId: order.id, status: dto.outcome, amountMinor: Number(order.amount_minor), currency: order.currency });
-    await this.process(sandbox.name, sandbox.verify(body, signature)!);
+    await this.processor.process(sandbox.name, sandbox.verify(body, signature)!);
     return orderView(await this.db.selectFrom('orders').selectAll().where('id', '=', id).executeTakeFirstOrThrow());
   }
 
@@ -101,35 +118,8 @@ export class PaymentsController {
       await this.db.insertInto('payment_webhook_events').values({ provider: name, event_id: `rejected:${randomUUID()}`, signature_valid: false, processing_status: 'rejected' }).execute();
       throw new Problem(401, 'signature_invalid', 'Signature invalide.');
     }
-    await this.process(name, event);
+    await this.processor.process(name, event);
     return { received: true };
-  }
-
-  /** Traite une confirmation signée, une seule fois. Une panne annule tout : le fournisseur la renverra. */
-  private async process(provider: string, event: PaymentEvent) {
-    await this.db.transaction().execute(async (trx) => {
-      const stored = await trx.insertInto('payment_webhook_events').values({ provider, event_id: event.eventId, signature_valid: true, processed_at: new Date() })
-        .onConflict((c) => c.columns(['provider', 'event_id']).doNothing()).returning('id').executeTakeFirst();
-      if (!stored) return;
-      const problem = await this.apply(trx, provider, event);
-      if (problem) await trx.updateTable('payment_webhook_events').set(problem).where('id', '=', stored.id).execute();
-    });
-  }
-
-  private async apply(trx: Transaction<Database>, provider: string, event: PaymentEvent) {
-    const error = (error_message: string) => ({ processing_status: 'error' as const, error_message });
-    const order = await trx.selectFrom('orders').selectAll().where('id', '=', event.orderId).where('provider', '=', provider).forUpdate().executeTakeFirst();
-    if (!order) return error('commande inconnue');
-    if (event.amountMinor !== Number(order.amount_minor) || event.currency !== order.currency) return error('montant différent de la commande');
-    const known = await trx.selectFrom('payment_transactions').select('order_id').where('provider', '=', provider).where('provider_transaction_id', '=', event.transactionId).executeTakeFirst();
-    if (known && known.order_id !== order.id) return error('transaction déjà utilisée par une autre commande');
-    await trx.insertInto('payment_transactions').values({ order_id: order.id, provider, provider_transaction_id: event.transactionId, amount_minor: event.amountMinor, currency: event.currency, status: event.status })
-      .onConflict((c) => c.columns(['provider', 'provider_transaction_id']).doUpdateSet({ status: event.status, updated_at: new Date() })).execute();
-    const unpaid = order.status === 'pending' || order.status === 'failed' || order.status === 'canceled';
-    if (event.status === 'succeeded' && unpaid) return void (await fulfil(trx, order));
-    if (event.status === 'failed' && order.status === 'pending') return void (await trx.updateTable('orders').set({ status: 'failed' }).where('id', '=', order.id).execute());
-    if ((event.status === 'refunded' || event.status === 'disputed') && order.status === 'succeeded') return void (await revoke(trx, order, event.status));
-    return { processing_status: 'ignored' as const };
   }
 
   private async item(user: AuthUser, dto: OrderDto): Promise<Item> {
@@ -137,6 +127,7 @@ export class PaymentsController {
     if (dto.kind === 'platform') {
       const plan = dto.plan && await this.db.selectFrom('platform_plans').select(['months', 'price_usd']).select(gourdes('price_htg', 'price_usd').as('price_htg')).where('code', '=', dto.plan).executeTakeFirst();
       if (!plan || plan.price_usd === null) throw missingPrice();
+      await this.requireNotRenewing(user.id, 'platform', null);
       return { kind: 'platform', creatorId: null, months: plan.months, amountUsd: Number(plan.price_usd), htg: amount(plan.price_htg), commissionBps: null };
     }
     const { commission_bps } = await this.db.selectFrom('platform_settings').select('commission_bps').executeTakeFirstOrThrow();
@@ -159,6 +150,7 @@ export class PaymentsController {
     if (!creator || blocked || creator.user_id === user.id) throw new Problem(404, 'creator_not_found', 'Créateur introuvable.');
     if (dto.kind === 'creator') {
       if (creator.sub_price_usd === null) throw missingPrice();
+      await this.requireNotRenewing(user.id, 'creator', creator.id);
       return sold({ kind: 'creator', creatorId: creator.id, months: 1, amountUsd: Number(creator.sub_price_usd), htg: amount(creator.sub_htg) });
     }
     if (creator.call_price_usd === null) throw missingPrice();
@@ -166,6 +158,12 @@ export class PaymentsController {
       .where('used_at', 'is', null).where('ends_at', '>', new Date()).executeTakeFirst();
     if (unused) throw new Problem(409, 'already_bought', 'Vous avez déjà un appel payé avec ce créateur.');
     return sold({ kind: 'call', creatorId: creator.id, months: null, amountUsd: creator.call_price_usd, htg: amount(creator.call_htg) });
+  }
+
+  private async requireNotRenewing(userId: string, kind: 'platform' | 'creator', creatorId: string | null) {
+    let query = this.db.selectFrom('subscriptions').select('id').where('user_id', '=', userId).where('kind', '=', kind).where('status', '=', 'active');
+    if (creatorId) query = query.where('creator_id', '=', creatorId);
+    if (await query.executeTakeFirst()) throw new Problem(409, 'already_subscribed', 'Cet abonnement se renouvelle déjà tout seul.');
   }
 
   private async list(buyer?: string) {

@@ -17,6 +17,10 @@ export interface PaymentProvider {
   name: string;
   /** Vrai : aucun argent réel ; l'application doit le dire. */
   test: boolean;
+  /** Vrai : le fournisseur peut prélever à nouveau sans la présence de l'acheteur. */
+  recurring: boolean;
+  /** Prélèvement d'un renouvellement, sa réponse signée comme un webhook. */
+  charge(order: { id: string; amountMinor: number; currency: string }): Promise<{ body: Buffer; signature: string }>;
   /** Rend l'événement si le corps brut est bien signé par le fournisseur, sinon null. */
   verify(body: Buffer, signature: string | undefined): PaymentEvent | null;
 }
@@ -27,6 +31,11 @@ const TOLERANCE_S = 300;
 export class SandboxProvider implements PaymentProvider {
   readonly name = 'sandbox';
   readonly test = true;
+  readonly recurring = true;
+
+  async charge(order: { id: string; amountMinor: number; currency: string }) {
+    return this.sign({ orderId: order.id, status: 'succeeded', amountMinor: order.amountMinor, currency: order.currency });
+  }
 
   constructor(private readonly secret: string) {}
 

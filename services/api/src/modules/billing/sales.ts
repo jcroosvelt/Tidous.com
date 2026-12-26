@@ -14,6 +14,8 @@ export interface Sale {
   commissionBps: number | null;
   provider: string;
   idempotencyKey: string;
+  /** Renouvellement d'un abonnement existant. */
+  subscriptionId?: string;
 }
 
 export type Order = Awaited<ReturnType<typeof openOrder>>;
@@ -22,13 +24,13 @@ export const openOrder = (db: Db | Transaction<Database>, s: Sale) =>
   db.insertInto('orders').values({
     buyer_user_id: s.buyer, kind: s.kind, creator_id: s.creatorId, video_id: s.videoId ?? null, months: s.months,
     amount_usd: s.amountUsd, amount_minor: s.amountMinor ?? s.amountUsd, currency: s.currency ?? 'USD',
-    commission_bps: s.commissionBps, provider: s.provider, idempotency_key: s.idempotencyKey,
+    commission_bps: s.commissionBps, provider: s.provider, idempotency_key: s.idempotencyKey, subscription_id: s.subscriptionId ?? null,
   }).returningAll().executeTakeFirstOrThrow();
 
 const share = (amount: number, bps: number) => Math.round((amount * bps) / 10_000);
 
 /** La commande est payée : accès ouvert, registre écrit. À appeler dans une transaction, commande verrouillée. */
-export async function fulfil(trx: Transaction<Database>, order: Order, grantedBy: string | null = null) {
+export async function fulfil(trx: Transaction<Database>, order: Order, grantedBy: string | null = null, recurring = false) {
   let ends: Date | null = null;
   if (order.months) {
     // Un abonnement racheté avant sa fin prolonge celui en cours.
@@ -49,6 +51,20 @@ export async function fulfil(trx: Transaction<Database>, order: Order, grantedBy
     ...(order.creator_id && { amount_usd: order.amount_usd, commission_bps: order.commission_bps }),
   }).returning('id').executeTakeFirstOrThrow();
   await trx.updateTable('orders').set({ status: 'succeeded', paid_at: new Date(), entitlement_id: right.id }).where('id', '=', order.id).execute();
+  if (order.subscription_id) {
+    // Une annulation faite entre-temps reste : la période payée est due, la suivante non.
+    await trx.updateTable('subscriptions').set((eb) => ({ renews_at: ends!, failures: 0, next_attempt_at: null, status: eb.case().when('status', '=', 'past_due').then('active' as const).else(eb.ref('status')).end() }))
+      .where('id', '=', order.subscription_id).execute();
+  } else if (recurring && order.months && (order.kind === 'platform' || order.kind === 'creator')) {
+    let previous = trx.updateTable('subscriptions').set({ status: 'ended' }).where('user_id', '=', order.buyer_user_id).where('kind', '=', order.kind).where('status', 'in', ['active', 'past_due']);
+    if (order.creator_id) previous = previous.where('creator_id', '=', order.creator_id);
+    await previous.execute();
+    const { id } = await trx.insertInto('subscriptions').values({
+      user_id: order.buyer_user_id, kind: order.kind, creator_id: order.creator_id, months: order.months, amount_minor: Number(order.amount_minor),
+      currency: order.currency, amount_usd: order.amount_usd, provider: order.provider, renews_at: ends!,
+    }).returning('id').executeTakeFirstOrThrow();
+    await trx.updateTable('orders').set({ subscription_id: id }).where('id', '=', order.id).execute();
+  }
   if (!order.creator_id) return;
   await trx.insertInto('creator_ledger_entries').values([
     { creator_id: order.creator_id, order_id: order.id, entry_type: 'sale', amount_usd: order.amount_usd },
@@ -66,6 +82,8 @@ export async function fulfil(trx: Transaction<Database>, order: Order, grantedBy
 export async function revoke(trx: Transaction<Database>, order: Order, status: 'refunded' | 'disputed') {
   const now = new Date();
   await trx.updateTable('orders').set({ status, refunded_at: now }).where('id', '=', order.id).execute();
+  // Argent rendu : plus de prélèvement à venir.
+  if (order.subscription_id) await trx.updateTable('subscriptions').set({ status: 'canceled' }).where('id', '=', order.subscription_id).where('status', 'in', ['active', 'past_due']).execute();
   const right = order.entitlement_id
     ? await trx.selectFrom('entitlements').select('ends_at').where('id', '=', order.entitlement_id).executeTakeFirst()
     : undefined;

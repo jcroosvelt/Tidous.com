@@ -25,6 +25,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
       'follow' => '/c/${n.actor}',
       'new_story' => '/stories/${n.actor}',
       'live' => '/direct',
+      'renewed' || 'renewal_failed' => '/achats',
       _ => '/video/${n.videoId}',
     };
     context.push(path);
@@ -61,6 +62,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
                       'rejected' || 'removed' => Icons.block,
                       'new_story' => Icons.motion_photos_on_outlined,
                       'live' => Icons.sensors,
+                      'renewed' || 'renewal_failed' => Icons.autorenew,
                       _ => Icons.movie_outlined,
                     }, color: TidousColors.pink),
                     title: Text(n.text),
