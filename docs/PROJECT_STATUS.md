@@ -31,14 +31,13 @@ Statuts : NOT_STARTED, IN_PROGRESS, BLOCKED, TESTING, DONE.
 | 1 | Flutter : thème, routage, comptes, mot de passe, profil, appareils, cookies | TESTING | essai sur appareil |
 | 1 | Écrans de la maquette (accueil, menu, lecteur, Shorts, direct, discussion, explorer) | IN_PROGRESS | contenu fictif marqué « DÉMO » : brancher les API des phases 2 à 5 |
 | 2 | Envoi de vidéos, traitement, lecture, fil des nouveautés (stockage local) | TESTING | Bunny Stream/Storage (BLOCKED : compte requis) ; reprise d'envoi interrompu |
-| 2 | Personnes filmées : dépôt des pièces, vérification par un administrateur, retrait du consentement | TESTING | écran pour retirer un consentement (l'API existe) ; aperçu PDF |
+| 2 | Personnes filmées : pièce d’identité seule, vérifiée une fois par un administrateur | TESTING | aperçu des pièces PDF |
 | 2 | Photos, logo incrusté, signalements, aperçu sans compte | TESTING | Bunny ; mêmes règles pour les directs |
 | 3 | Prix des créateurs, accès gratuit/abonnés/payant, offres mensuelle et annuelle, téléchargement | IN_PROGRESS | paiement MonCash, NatCash et carte (BLOCKED : comptes marchands) ; les droits ne sont accordés que par un administrateur |
-| 2 | Shorts, commentaires, réactions, recherche, chaînes publiques | NOT_STARTED | |
+| 2 | J’aime, commentaires, suivi, vues, recherche, chaînes publiques, Shorts | TESTING | hébergement et vrai volume ; modération des commentaires signalés |
 | 1 | Vérification e-mail, mot de passe oublié | BLOCKED | domaine et fournisseur e-mail ; écrans Flutter |
 | 1 | Âge et consentement des personnes filmées | IN_PROGRESS | tables et contraintes faites ; envoi des pièces (Bunny), contrôle et blocage de publication en Phase 2 |
-| 2 | Upload, pipeline, catalogue, lecteur, studio | NOT_STARTED | compte Bunny |
-| 3 | MonCash, NatCash, carte, abonnements, ledger | NOT_STARTED | comptes marchands |
+| 3 | MonCash, NatCash, carte, portefeuille, ledger | NOT_STARTED | comptes marchands |
 | 4 | Social | NOT_STARTED | Phase 2 |
 | 5 | Live et appels | NOT_STARTED | accord Mux ou autre fournisseur |
 | 6 | Production | NOT_STARTED | toutes |

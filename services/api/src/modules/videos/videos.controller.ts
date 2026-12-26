@@ -7,6 +7,7 @@ import { CurrentUser, OptionalAuth, type AuthUser } from '../../common/auth.guar
 import { Problem } from '../../common/problem.js';
 import { DB, type Db } from '../../database/db.js';
 import { MAX_PRICE } from '../billing/billing.controller.js';
+import { like } from '../social/social.controller.js';
 import { claimUpload } from '../performers/performers.controller.js';
 import { Processor } from './processor.service.js';
 import { VideoQueries } from './videos.service.js';
@@ -36,6 +37,9 @@ export class ReportDto {
 export class FeedDto {
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(50) limit: number = 20;
   @IsOptional() @IsDateString() before?: string;
+  @IsOptional() @IsString() @MaxLength(60) q?: string;
+  @IsOptional() @IsString() @MaxLength(30) author?: string;
+  @IsOptional() @IsIn(['true']) shorts?: string;
 }
 
 const notFound = () => new Problem(404, 'video_not_found', 'Vidéo introuvable.');
@@ -84,6 +88,10 @@ export class VideosController {
     if (user) query = query.where(sql<boolean>`NOT EXISTS (SELECT 1 FROM user_blocks b WHERE (b.blocker_user_id = creator_accounts.user_id AND b.blocked_user_id = ${user.id}) OR (b.blocker_user_id = ${user.id} AND b.blocked_user_id = creator_accounts.user_id))`);
     // Sans compte, l'âge n'est pas connu : la catégorie adulte n'est pas montrée.
     else query = query.where('video_categories.slug', '<>', 'adulte');
+    if (page.q?.trim()) query = query.where((eb) => eb.or([eb('videos.title', 'ilike', like(page.q!.trim())), eb('user_profiles.username', 'ilike', like(page.q!.trim()))]));
+    if (page.author) query = query.where(sql<string>`lower(user_profiles.username)`, '=', page.author.toLowerCase());
+    // Short : vidéo verticale de 90 secondes au plus.
+    if (page.shorts === 'true') query = query.where('videos.kind', '=', 'video').where('media_assets.duration_ms', '<=', '90000').where(sql<boolean>`media_assets.height > media_assets.width`);
     if (page.before) query = query.where('videos.published_at', '<', new Date(page.before));
     const rows = await query.execute();
     const open = user ? await this.videos.unlocked(user, rows) : null;
@@ -99,22 +107,12 @@ export class VideosController {
 
   @OptionalAuth() @Get('videos/:id')
   async show(@CurrentUser() user: AuthUser | undefined, @Param('id', ParseUUIDPipe) id: string) {
-    const row = await this.videos.base().select('video_categories.slug').where('videos.id', '=', id).executeTakeFirst();
-    if (!row) throw notFound();
-    const own = row.ownerId === user?.id;
-    const staff = user?.roles.some((r) => r === 'admin' || r === 'moderator') ?? false;
-    if (!own && !staff) {
-      if (row.status !== 'published' || row.visibility !== 'public') throw notFound();
-      if (!user && row.slug === 'adulte') throw new Problem(401, 'unauthenticated', 'Connectez-vous pour voir cette vidéo.');
-      if (user) {
-        const block = await this.db.selectFrom('user_blocks').select('blocker_user_id').where((eb) => eb.or([
-          eb.and([eb('blocker_user_id', '=', row.ownerId), eb('blocked_user_id', '=', user.id)]),
-          eb.and([eb('blocker_user_id', '=', user.id), eb('blocked_user_id', '=', row.ownerId)]),
-        ])).executeTakeFirst();
-        if (block) throw notFound();
-      }
-    }
-    return this.videos.view(row, user ? await this.videos.unlocked(user, [row]) : null, true);
+    const row = await this.videos.visible(user, id);
+    if (!user) return { ...this.videos.view(row, null, true), myReaction: 0 };
+    const open = await this.videos.unlocked(user, [row]);
+    // Une vue par compte, hors auteur, sur un contenu publié réellement ouvert.
+    if (row.status === 'published' && row.ownerId !== user.id && open.has(id)) row.views = String(Number(row.views) + (await this.videos.addView(user.id, id)));
+    return { ...this.videos.view(row, open, true), myReaction: await this.videos.myReaction(user.id, id) };
   }
 
   /** Téléchargement : réservé aux abonnés Tidous, sur un contenu qu'ils peuvent déjà ouvrir. */

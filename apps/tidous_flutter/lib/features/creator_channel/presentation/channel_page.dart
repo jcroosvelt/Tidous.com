@@ -6,10 +6,11 @@ import '../../../app/theme/color_tokens.dart';
 import '../../../core/widgets/ui.dart';
 import '../../auth/presentation/session_provider.dart';
 import '../../shell/presentation/nav_bar.dart';
+import '../../social/data/social.dart';
 import '../../video/data/video_repository.dart';
 import '../../video/presentation/video_tile.dart';
 
-/// Chaîne de l'utilisateur connecté : données réelles, compteurs à zéro tant qu'il n'a rien publié.
+/// Chaîne de l'utilisateur connecté : données réelles, compteurs tirés du serveur.
 class ChannelPage extends ConsumerWidget {
   const ChannelPage({super.key});
 
@@ -18,6 +19,7 @@ class ChannelPage extends ConsumerWidget {
     final profile = ref.watch(sessionProvider).value;
     if (profile == null) return const Scaffold();
     final videos = ref.watch(myVideosProvider).value ?? [];
+    final channel = ref.watch(channelProvider(profile.username)).value;
     Widget stat(String value, String label) => Expanded(
       child: Column(
         children: [
@@ -70,7 +72,7 @@ class ChannelPage extends ConsumerWidget {
                   Text('@${profile.username}', style: const TextStyle(color: TidousColors.muted)),
                   if (profile.bio.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(profile.bio)),
                   const SizedBox(height: 16),
-                  Row(children: [stat('0', 'Abonnés'), stat('0', 'Vues'), stat('0', 'Vidéos')]),
+                  Row(children: [stat('${channel?.followers ?? 0}', 'Abonnés'), stat('${channel?.views ?? 0}', 'Vues'), stat('${videos.length}', 'Publications')]),
                   const SizedBox(height: 16),
                   FilledButton.icon(
                     style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),

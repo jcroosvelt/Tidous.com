@@ -221,3 +221,55 @@ describe('accès, abonnements et logo', () => {
     expect((await call('GET', '/v1/plans', viewer)).json()).toMatchObject({ paymentsAvailable: false, items: [{ code: 'monthly', priceUsd: 250 }, { code: 'annual', priceUsd: null }] });
   });
 });
+
+describe('réactions, commentaires, chaînes, recherche et Shorts', () => {
+  let id: string;
+  beforeAll(async () => {
+    execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc=size=360x640:rate=24', '-t', '3', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', join(dir, 'vertical.mp4')]);
+    const up = await upload(author, 'video', 'video/mp4', readFileSync(join(dir, 'vertical.mp4')));
+    id = (await call('POST', '/v1/videos', author, { uploadId: up.id, title: 'Danse 100% verticale', description: '', categoryId: category, visibility: 'public', performerIds: [], noPeople: true, attestRights: true })).json().id;
+    await processed();
+    await decide('videos', id, moderator);
+  });
+  const seen = async (token?: string) => (await call('GET', `/v1/videos/${id}`, token)).json();
+
+  it('compte les réactions et les vues une seule fois par compte', async () => {
+    expect((await call('PUT', `/v1/videos/${id}/reaction`, undefined, { value: 1 })).statusCode).toBe(401);
+    await call('PUT', `/v1/videos/${id}/reaction`, viewer, { value: 1 });
+    await call('PUT', `/v1/videos/${id}/reaction`, viewer, { value: 1 });
+    await seen(viewer);
+    await seen(author);
+    expect(await seen(viewer)).toMatchObject({ likes: 1, dislikes: 0, views: 1, myReaction: 1 });
+    await call('PUT', `/v1/videos/${id}/reaction`, viewer, { value: -1 });
+    expect(await seen(viewer)).toMatchObject({ likes: 0, dislikes: 1, myReaction: -1 });
+  });
+
+  it('gère les commentaires : visiteur en lecture seule, retrait par les personnes autorisées', async () => {
+    expect((await call('POST', `/v1/videos/${id}/comments`, undefined, { body: 'x' })).statusCode).toBe(401);
+    expect((await call('POST', `/v1/videos/${id}/comments`, viewer, { body: '   ' })).statusCode).toBe(400);
+    expect((await call('POST', `/v1/videos/${id}/comments`, viewer, { body: 'Bravo !' })).statusCode).toBe(204);
+    const [comment] = (await call('GET', `/v1/videos/${id}/comments`)).json().items;
+    expect(comment).toMatchObject({ body: 'Bravo !', author: 'spectateur', canDelete: false });
+    const third = await account('troisieme');
+    expect((await call('DELETE', `/v1/comments/${comment.id}`, third)).statusCode).toBe(404);
+    expect((await call('DELETE', `/v1/comments/${comment.id}`, author)).statusCode).toBe(204);
+    expect((await call('GET', `/v1/videos/${id}/comments`, viewer)).json().items).toEqual([]);
+  });
+
+  it('suit une chaîne et affiche ses compteurs', async () => {
+    expect((await call('PUT', '/v1/creators/auteur/follow', author)).statusCode).toBe(400);
+    expect((await call('PUT', '/v1/creators/auteur/follow', viewer)).statusCode).toBe(204);
+    expect((await call('GET', '/v1/creators/AUTEUR', viewer)).json()).toMatchObject({ followers: 1, followed: true, self: false });
+    expect((await call('DELETE', '/v1/creators/auteur/follow', viewer)).statusCode).toBe(204);
+    expect((await call('GET', '/v1/creators/auteur')).json()).toMatchObject({ followers: 0, followed: false });
+  });
+
+  it('cherche sans interpréter les jokers et isole les Shorts', async () => {
+    const titles = async (query: string) => (await call('GET', `/v1/videos?${query}`, viewer)).json().items.map((v: { title: string }) => v.title);
+    expect(await titles('q=100%25')).toEqual(['Danse 100% verticale']);
+    expect(await titles('q=%25%25')).toEqual([]);
+    expect(await titles('shorts=true')).toEqual(['Danse 100% verticale']);
+    expect((await titles('author=auteur')).length).toBeGreaterThan(1);
+    expect((await call('GET', '/v1/creators?q=aut')).json().items).toContainEqual({ username: 'auteur', displayName: 'auteur' });
+  });
+});

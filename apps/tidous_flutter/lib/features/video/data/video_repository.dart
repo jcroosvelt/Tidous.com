@@ -46,6 +46,11 @@ class Video {
       kind = j['kind'] as String? ?? 'video',
       access = j['access'] as String? ?? 'free',
       locked = j['locked'] as bool? ?? false,
+      likes = j['likes'] as int? ?? 0,
+      dislikes = j['dislikes'] as int? ?? 0,
+      views = j['views'] as int? ?? 0,
+      comments = j['comments'] as int? ?? 0,
+      myReaction = j['myReaction'] as int? ?? 0,
       priceHtg = j['priceHtg'] as int?,
       priceUsd = j['priceUsd'] as int?,
       subscriptionHtg = j['subscriptionHtg'] as int?,
@@ -67,6 +72,7 @@ class Video {
 
   final String kind, access;
   final bool locked;
+  final int likes, dislikes, views, comments, myReaction;
   final int? priceHtg, priceUsd, subscriptionHtg, subscriptionUsd;
   bool get isPhoto => kind == 'photo';
   String get accessLabel => switch (access) {

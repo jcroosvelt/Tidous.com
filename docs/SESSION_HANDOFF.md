@@ -6,5 +6,6 @@
 - Session cloud : si Gradle échoue sur Maven Central, placer le miroir https://maven-central.storage-download.googleapis.com/maven2/ avant le portail Gradle (script dans /root/.gradle/init.d/).
 - Écrans de la maquette codés (contenu DÉMO) ; base Neon « tidous » créée et migrée. La maquette (image) n'est pas versionnée.
 - Phase 2, partie envoi : codée et testée en local (STORAGE_DIR + ffmpeg). Premier administrateur : `node --env-file=.env dist/scripts/grant-role.js <email> admin`.
-- Prochaine action : commentaires, réactions, chaînes publiques, recherche et Shorts, avec captures. Appliquer `0002_videos` à Neon au moment de relier l'API.
+- Fait ensuite : signalements, aperçu sans compte, photos, logo incrusté, tarifs créateur, offres mensuelle/annuelle, téléchargement, j’aime, commentaires, suivi, recherche, chaînes publiques, Shorts. 31 tests API, 7 tests Flutter.
+- Prochaine action : stories, messages (chat), notifications. Appliquer les migrations `0002` à `0005` à Neon au moment de relier l’API (seule `0001` y est).
 - Le cahier des charges (PDF « Master Prompt V2 ») n'est pas versionné, le dépôt étant public : le rejoindre à une nouvelle session.

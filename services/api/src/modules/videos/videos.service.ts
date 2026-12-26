@@ -1,4 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { sql } from 'kysely';
+import { Problem } from '../../common/problem.js';
 import { DB, type Db } from '../../database/db.js';
 import { Storage } from '../../integrations/storage/storage.js';
 import type { AuthUser } from '../../common/auth.guard.js';
@@ -18,7 +20,45 @@ export class VideoQueries {
       .innerJoin('video_categories', 'video_categories.id', 'videos.category_id')
       .select(['videos.id', 'videos.title', 'videos.description', 'videos.status', 'videos.visibility', 'videos.created_at', 'videos.published_at', 'videos.rejection_reason', 'videos.no_people',
         'creator_accounts.user_id as ownerId', 'user_profiles.username as author', 'video_categories.name as category', 'media_assets.duration_ms', 'media_assets.thumbnail_key', 'media_assets.playback_key', 'media_assets.preview_key', 'videos.kind', 'videos.access', 'videos.price_htg', 'videos.price_usd', 'videos.creator_id', 'creator_accounts.sub_price_htg', 'creator_accounts.sub_price_usd'])
+      .select([
+        sql<string>`(SELECT count(*) FROM video_reactions r WHERE r.video_id = videos.id AND r.value = 1)`.as('likes'),
+        sql<string>`(SELECT count(*) FROM video_reactions r WHERE r.video_id = videos.id AND r.value = -1)`.as('dislikes'),
+        sql<string>`(SELECT count(*) FROM video_views w WHERE w.video_id = videos.id)`.as('views'),
+        sql<string>`(SELECT count(*) FROM video_comments c WHERE c.video_id = videos.id AND c.deleted_at IS NULL)`.as('comments'),
+      ])
       .where('videos.deleted_at', 'is', null);
+  }
+
+  async blocked(a: string, b: string) {
+    const row = await this.db.selectFrom('user_blocks').select('blocker_user_id').where((eb) => eb.or([
+      eb.and([eb('blocker_user_id', '=', a), eb('blocked_user_id', '=', b)]),
+      eb.and([eb('blocker_user_id', '=', b), eb('blocked_user_id', '=', a)]),
+    ])).executeTakeFirst();
+    return Boolean(row);
+  }
+
+  /** La publication si [user] a le droit d'en voir la fiche, sinon une erreur. */
+  async visible(user: AuthUser | undefined, id: string) {
+    const row = await this.base().select('video_categories.slug').where('videos.id', '=', id).executeTakeFirst();
+    const notFound = new Problem(404, 'video_not_found', 'Vidéo introuvable.');
+    if (!row) throw notFound;
+    const own = row.ownerId === user?.id;
+    const staff = user?.roles.some((r) => r === 'admin' || r === 'moderator') ?? false;
+    if (own || staff) return row;
+    if (row.status !== 'published' || row.visibility !== 'public') throw notFound;
+    if (!user && row.slug === 'adulte') throw new Problem(401, 'unauthenticated', 'Connectez-vous pour voir cette vidéo.');
+    if (user && (await this.blocked(row.ownerId, user.id))) throw notFound;
+    return row;
+  }
+
+  async myReaction(userId: string, videoId: string) {
+    const row = await this.db.selectFrom('video_reactions').select('value').where('user_id', '=', userId).where('video_id', '=', videoId).executeTakeFirst();
+    return row?.value ?? 0;
+  }
+
+  async addView(userId: string, videoId: string) {
+    const result = await this.db.insertInto('video_views').values({ user_id: userId, video_id: videoId }).onConflict((c) => c.doNothing()).executeTakeFirst();
+    return Number(result.numInsertedOrUpdatedRows ?? 0);
   }
 
   /** Ce que [user] a le droit d'ouvrir parmi ces publications. */
@@ -41,6 +81,7 @@ export class VideoQueries {
     return {
       id: row.id, kind: row.kind, title: row.title, description: row.description, status: row.status, visibility: row.visibility,
       author: row.author, category: row.category, noPeople: row.no_people, rejectionReason: row.rejection_reason,
+      likes: Number(row.likes), dislikes: Number(row.dislikes), views: Number(row.views), comments: Number(row.comments),
       access: row.access, locked, priceHtg: money(row.price_htg), priceUsd: money(row.price_usd),
       subscriptionHtg: money(row.sub_price_htg), subscriptionUsd: money(row.sub_price_usd),
       durationMs: row.duration_ms === null ? null : Number(row.duration_ms),

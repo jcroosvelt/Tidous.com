@@ -23,6 +23,9 @@
 | D17 | Contenus gratuits, réservés aux abonnés du créateur, ou à l'unité ; le créateur fixe ses prix en HTG et en USD |
 | D18 | Abonnement Tidous mensuel et annuel : permet de télécharger vidéos et photos |
 | D19 | Le logo Tidous est incrusté dans chaque vidéo et photo publiée |
+| D20 | « Suivre » un créateur est gratuit ; l'abonnement payant reste un droit distinct |
+| D21 | Un Short est une vidéo verticale de 90 s au plus |
+| D22 | Une vue est comptée une fois par compte, hors auteur ; un commentaire peut être retiré par son auteur, l'auteur de la publication ou l'équipe |
 
 ## Ouvertes
 

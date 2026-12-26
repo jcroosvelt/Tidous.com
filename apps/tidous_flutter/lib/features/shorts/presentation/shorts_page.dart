@@ -1,29 +1,139 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:video_player/video_player.dart';
 
+import '../../../app/theme/color_tokens.dart';
+import '../../../core/network/api_error.dart';
 import '../../../core/widgets/brand.dart';
-import '../../../core/widgets/ui.dart';
 import '../../shell/presentation/nav_bar.dart';
+import '../../social/data/social.dart';
+import '../../social/presentation/follow_button.dart';
+import '../../video/data/video_repository.dart';
 
-const _shorts = [('StyleHaiti', 'Good Vibes Only ! ✨', '98 k'), ('SportLakay', 'Le geste du jour ⚽', '12 k'), ('MarieLove', 'Coulisses 🎶', '7,4 k')];
-
-class ShortsPage extends StatelessWidget {
+/// Vidéos verticales de 90 secondes au plus, à faire défiler.
+class ShortsPage extends ConsumerStatefulWidget {
   const ShortsPage({super.key});
+
+  @override
+  ConsumerState<ShortsPage> createState() => _ShortsPageState();
+}
+
+class _ShortsPageState extends ConsumerState<ShortsPage> {
+  int _current = 0;
 
   @override
   Widget build(BuildContext context) => Scaffold(
     bottomNavigationBar: const TidousNavBar(),
-    body: PageView.builder(
-      scrollDirection: Axis.vertical,
-      itemCount: _shorts.length,
-      itemBuilder: (context, i) {
-        final (author, caption, likes) = _shorts[i];
-        return DemoArt(
-          i + 2,
-          child: SafeArea(
+    body: ref
+        .watch(shortsProvider)
+        .when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (e, _) => Center(child: Text(errorMessage(e))),
+          data: (shorts) => shorts.isEmpty
+              ? const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(32),
+                    child: Text('Aucun Short pour le moment.\nPubliez une vidéo verticale de 90 secondes au plus.', textAlign: TextAlign.center),
+                  ),
+                )
+              : PageView.builder(
+                  scrollDirection: Axis.vertical,
+                  itemCount: shorts.length,
+                  onPageChanged: (i) => setState(() => _current = i),
+                  itemBuilder: (context, i) => _Short(shorts[i], active: i == _current),
+                ),
+        ),
+  );
+}
+
+class _Short extends ConsumerStatefulWidget {
+  const _Short(this.short, {required this.active});
+  final Video short;
+  final bool active;
+
+  @override
+  ConsumerState<_Short> createState() => _ShortState();
+}
+
+class _ShortState extends ConsumerState<_Short> {
+  VideoPlayerController? _controller;
+  String? _url;
+
+  /// Le lien complet n'est donné que par la fiche ; un Short verrouillé montre son aperçu.
+  void _load(Video video) {
+    final url = video.playbackUrl ?? video.previewUrl;
+    if (url == null || _url != null) return;
+    _url = url;
+    final controller = VideoPlayerController.networkUrl(Uri.parse(url));
+    _controller = controller;
+    controller.initialize().then((_) async {
+      if (!mounted) return;
+      await controller.setLooping(true);
+      // Sur le Web, la lecture automatique n'est permise que sans le son.
+      await controller.setVolume(0);
+      if (widget.active) await controller.play();
+      setState(() {});
+    }, onError: (Object _) {});
+  }
+
+  @override
+  void didUpdateWidget(_Short old) {
+    super.didUpdateWidget(old);
+    if (old.active != widget.active) widget.active ? _controller?.play() : _controller?.pause();
+  }
+
+  @override
+  void dispose() {
+    _controller?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final detail = ref.watch(videoProvider(widget.short.id)).value;
+    if (detail != null) _load(detail);
+    final video = detail ?? widget.short;
+    final controller = _controller;
+    final ready = controller != null && controller.value.isInitialized;
+    return GestureDetector(
+      onTap: () {
+        if (!ready) return;
+        // Premier toucher : le son ; ensuite pause et reprise.
+        if (controller.value.volume == 0) {
+          controller.setVolume(1);
+        } else {
+          controller.value.isPlaying ? controller.pause() : controller.play();
+        }
+      },
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (ready)
+            FittedBox(
+              fit: BoxFit.contain,
+              child: SizedBox(width: controller.value.size.width, height: controller.value.size.height, child: VideoPlayer(controller)),
+            )
+          else
+            const Center(child: CircularProgressIndicator()),
+          // Voiles sombres pour que le texte reste lisible sur une image claire.
+          const IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0x66000000), Colors.transparent, Colors.transparent, Color(0xE6000000)],
+                  stops: [0, .13, .62, 1],
+                ),
+              ),
+            ),
+          ),
+          SafeArea(
             child: Padding(
               padding: const EdgeInsets.all(14),
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
@@ -33,8 +143,6 @@ class ShortsPage extends StatelessWidget {
                         'Shorts',
                         style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Colors.white),
                       ),
-                      const SizedBox(width: 8),
-                      const DemoBadge(),
                       const Spacer(),
                       IconButton(
                         tooltip: 'Rechercher',
@@ -44,22 +152,41 @@ class ShortsPage extends StatelessWidget {
                     ],
                   ),
                   const Spacer(),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: ActionRail(likes: likes, dislikes: '2,1 k', comments: '856'),
+                  if (video.locked)
+                    const Chip(
+                      avatar: Icon(Icons.lock_outline, size: 16, color: TidousColors.pink),
+                      label: Text('Aperçu'),
+                    ),
+                  Row(
+                    children: [
+                      Flexible(
+                        child: InkWell(
+                          onTap: () => context.push('/c/${video.author}'),
+                          child: Text(
+                            '@${video.author}',
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontWeight: FontWeight.w700, color: Colors.white),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      FollowButton(video.author),
+                    ],
                   ),
-                  AuthorLine(author),
                   const SizedBox(height: 8),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text('$caption\n#Shorts #Tidous #Haïti', style: const TextStyle(color: Colors.white, height: 1.5)),
+                  Text(video.title, style: const TextStyle(color: Colors.white)),
+                  TextButton.icon(
+                    style: TextButton.styleFrom(foregroundColor: Colors.white, padding: EdgeInsets.zero),
+                    onPressed: () => context.push('/video/${video.id}'),
+                    icon: const Icon(Icons.chat_bubble_outline, size: 18),
+                    label: Text('${video.likes} j’aime • ${video.comments} commentaire${video.comments > 1 ? 's' : ''}'),
                   ),
                 ],
               ),
             ),
           ),
-        );
-      },
-    ),
-  );
+        ],
+      ),
+    );
+  }
 }

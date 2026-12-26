@@ -11,6 +11,9 @@ import '../../../core/widgets/ui.dart';
 import '../../auth/presentation/session_provider.dart';
 import '../../billing/data/billing.dart';
 import '../../home/presentation/home_page.dart';
+import '../../social/data/social.dart';
+import '../../social/presentation/comments_section.dart';
+import '../../social/presentation/follow_button.dart';
 import '../data/video_repository.dart';
 import 'report_sheet.dart';
 
@@ -35,6 +38,16 @@ class WatchPage extends ConsumerWidget {
     }
   }
 
+  Future<void> _react(BuildContext context, WidgetRef ref, int value) async {
+    if (ref.read(sessionProvider).value == null) return context.go('/connexion');
+    try {
+      await ref.read(socialRepositoryProvider).react(id, value);
+      ref.invalidate(videoProvider(id));
+    } catch (e) {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorMessage(e))));
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final signedIn = ref.watch(sessionProvider).value != null;
@@ -47,6 +60,7 @@ class WatchPage extends ConsumerWidget {
       body: ref
           .watch(videoProvider(id))
           .when(
+            skipLoadingOnReload: true,
             loading: () => const Center(child: CircularProgressIndicator()),
             error: (e, _) => Center(child: Text(errorMessage(e))),
             data: (video) => ListView(
@@ -92,21 +106,57 @@ class WatchPage extends ConsumerWidget {
                 const SizedBox(height: 14),
                 Text(video.title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 10),
+                Text('${video.views} vue${video.views > 1 ? 's' : ''} • ${video.category}', style: const TextStyle(color: TidousColors.muted)),
+                const SizedBox(height: 10),
                 Row(
                   children: [
-                    Avatar(video.author),
-                    const SizedBox(width: 8),
-                    Text('@${video.author}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                    Flexible(
+                      child: TextButton(
+                        style: TextButton.styleFrom(padding: EdgeInsets.zero, foregroundColor: Colors.white),
+                        onPressed: () => context.push('/c/${video.author}'),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            ExcludeSemantics(child: Avatar(video.author)),
+                            const SizedBox(width: 8),
+                            Flexible(
+                              child: Text(
+                                '@${video.author}',
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontWeight: FontWeight.w700),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                     const Spacer(),
-                    Chip(label: Text(video.category)),
+                    FollowButton(video.author),
                   ],
                 ),
+                if (video.status == 'published')
+                  Padding(
+                    padding: const EdgeInsets.only(top: 10),
+                    child: Row(
+                      spacing: 8,
+                      children: [
+                        for (final (value, icon, count, tooltip) in [(1, Icons.thumb_up, video.likes, 'J’aime'), (-1, Icons.thumb_down, video.dislikes, 'Je n’aime pas')])
+                          OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(backgroundColor: video.myReaction == value ? TidousColors.pink.withValues(alpha: .25) : null),
+                            icon: Icon(icon, size: 18, semanticLabel: tooltip),
+                            label: Text('$count'),
+                            onPressed: () => _react(context, ref, video.myReaction == value ? 0 : value),
+                          ),
+                      ],
+                    ),
+                  ),
                 if (video.status != 'published')
                   Card(
                     color: TidousColors.surface,
                     child: ListTile(leading: const Icon(Icons.info_outline), title: Text(video.statusLabel), subtitle: video.rejectionReason == null ? null : Text(video.rejectionReason!)),
                   ),
                 if (video.description.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 12), child: Text(video.description)),
+                if (video.status == 'published') CommentsSection(video.id, locked: video.locked),
               ],
             ),
           ),

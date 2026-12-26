@@ -23,6 +23,10 @@ export interface Database {
   performers: { id: Generated<string>; declared_by: string; legal_name: string; date_of_birth: ColumnType<Date, string, string>; id_document_key: Nullable<string>; status: Generated<'pending' | 'verified' | 'rejected'>; verified_by: Nullable<string>; verified_at: Nullable<Date>; created_at: Time; is_self: Generated<boolean> };
   video_reports: { id: Generated<string>; video_id: string; reporter_user_id: Nullable<string>; reason: string; details: Generated<string>; status: Generated<'open' | 'upheld' | 'dismissed'>; handled_by: Nullable<string>; handled_at: Nullable<Date>; created_at: Time };
   performer_consents: { id: Generated<string>; performer_id: string; document_key: string; scope: string; signed_at: Time; revoked_at: Nullable<Date> };
+  video_reactions: { video_id: string; user_id: string; value: number };
+  video_views: { video_id: string; user_id: string; created_at: Generated<Date> };
+  video_comments: { id: Generated<string>; video_id: string; user_id: string; body: string; created_at: Generated<Date>; deleted_at: Nullable<Date> };
+  follows: { follower_user_id: string; creator_user_id: string; created_at: Generated<Date> };
   audit_logs: { id: Generated<string>; actor_user_id: Nullable<string>; action: string; target_type: string; target_id: Nullable<string>; metadata_json: Generated<unknown>; ip_hash: Nullable<string>; created_at: Time };
 }
 

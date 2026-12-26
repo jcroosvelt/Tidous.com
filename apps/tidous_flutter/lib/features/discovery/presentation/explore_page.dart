@@ -1,43 +1,78 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/theme/color_tokens.dart';
+import '../../../core/network/api_error.dart';
 import '../../../core/widgets/ui.dart';
-import '../../demo/presentation/demo_data.dart';
-import '../../home/presentation/home_page.dart';
 import '../../shell/presentation/nav_bar.dart';
+import '../../social/data/social.dart';
+import '../../video/presentation/video_tile.dart';
 
-class ExplorePage extends StatefulWidget {
+class ExplorePage extends ConsumerStatefulWidget {
   const ExplorePage({super.key});
 
   @override
-  State<ExplorePage> createState() => _ExplorePageState();
+  ConsumerState<ExplorePage> createState() => _ExplorePageState();
 }
 
-class _ExplorePageState extends State<ExplorePage> {
+class _ExplorePageState extends ConsumerState<ExplorePage> {
   String _query = '';
+  Timer? _debounce;
 
   @override
-  Widget build(BuildContext context) {
-    final results = demoVideos.where((v) => '${v.title} ${v.author}'.toLowerCase().contains(_query.toLowerCase())).toList();
-    return Scaffold(
-      appBar: AppBar(title: const Row(children: [Text('Explorer'), SizedBox(width: 8), DemoBadge()]), automaticallyImplyLeading: false),
-      bottomNavigationBar: const TidousNavBar(current: '/explorer'),
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          children: [
-            TextField(
-              decoration: const InputDecoration(hintText: 'Rechercher une vidéo ou une chaîne', prefixIcon: Icon(Icons.search)),
-              onChanged: (v) => setState(() => _query = v),
-            ),
-            const SizedBox(height: 16),
-            Expanded(
-              child: results.isEmpty
-                  ? const Center(child: Text('Aucun résultat.'))
-                  : GridView.count(crossAxisCount: 2, mainAxisSpacing: 14, crossAxisSpacing: 12, childAspectRatio: 1.1, children: [for (final v in results) VideoCard(v)]),
-            ),
-          ],
-        ),
-      ),
-    );
+  void dispose() {
+    _debounce?.cancel();
+    super.dispose();
   }
+
+  /// On attend la fin de la frappe avant d'interroger le serveur.
+  void _search(String value) {
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 350), () => setState(() => _query = value.trim()));
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Explorer'), automaticallyImplyLeading: false),
+    bottomNavigationBar: const TidousNavBar(current: '/explorer'),
+    body: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        children: [
+          TextField(
+            maxLength: 60,
+            decoration: const InputDecoration(hintText: 'Rechercher une vidéo ou une chaîne', prefixIcon: Icon(Icons.search), counterText: ''),
+            onChanged: _search,
+          ),
+          const SizedBox(height: 8),
+          Expanded(
+            child: ref
+                .watch(searchProvider(_query))
+                .when(
+                  loading: () => const Center(child: CircularProgressIndicator()),
+                  error: (e, _) => Center(child: Text(errorMessage(e))),
+                  data: (found) => found.creators.isEmpty && found.videos.isEmpty
+                      ? const Center(child: Text('Aucun résultat.'))
+                      : ListView(
+                          children: [
+                            for (final c in found.creators)
+                              ListTile(
+                                contentPadding: EdgeInsets.zero,
+                                leading: Avatar(c.displayName),
+                                title: Text(c.displayName),
+                                subtitle: Text('@${c.username}', style: const TextStyle(color: TidousColors.muted)),
+                                onTap: () => context.push('/c/${c.username}'),
+                              ),
+                            for (final v in found.videos) VideoTile(v),
+                          ],
+                        ),
+                ),
+          ),
+        ],
+      ),
+    ),
+  );
 }

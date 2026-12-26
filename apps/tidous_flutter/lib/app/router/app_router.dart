@@ -20,6 +20,7 @@ import '../../features/settings/presentation/sessions_page.dart';
 import '../../features/settings/presentation/settings_page.dart';
 import '../../features/shell/presentation/splash_page.dart';
 import '../../features/shorts/presentation/shorts_page.dart';
+import '../../features/social/presentation/public_channel_page.dart';
 import '../../features/video/presentation/moderation_page.dart';
 import '../../features/video/presentation/upload_page.dart';
 import '../../features/video/presentation/watch_page.dart';
@@ -30,7 +31,7 @@ String? guard({required bool loading, required bool signedIn, required String pa
   if (loading) return path == '/chargement' ? null : '/chargement';
   final authPage = path == '/connexion' || path == '/inscription' || path == '/mot-de-passe';
   // Sans compte : accueil, exploration et aperçus seulement.
-  final open = path == '/' || path == '/explorer' || path.startsWith('/video/');
+  final open = path == '/' || path == '/explorer' || path.startsWith('/video/') || path.startsWith('/c/');
   if (!signedIn) {
     if (path == '/chargement') return '/';
     return authPage || open ? null : '/connexion';
@@ -45,7 +46,12 @@ final routerProvider = Provider<GoRouter>((ref) {
     refreshListenable: refresh,
     redirect: (context, state) {
       final session = ref.read(sessionProvider);
-      return guard(loading: session.isLoading, signedIn: session.value != null, path: state.matchedLocation);
+      final path = state.matchedLocation;
+      final next = state.uri.queryParameters['suite'];
+      // La page demandée est gardée pendant la reprise de session (rechargement, lien direct).
+      if (!session.isLoading && path == '/chargement' && next != null && next.startsWith('/')) return next;
+      final target = guard(loading: session.isLoading, signedIn: session.value != null, path: path);
+      return target == '/chargement' ? Uri(path: '/chargement', queryParameters: {'suite': state.uri.toString()}).toString() : target;
     },
     routes: [
       GoRoute(
@@ -70,6 +76,10 @@ final routerProvider = Provider<GoRouter>((ref) {
             child: demo == null ? WatchPage(id: id) : VideoPage(video: demo),
           );
         },
+      ),
+      GoRoute(
+        path: '/c/:username',
+        builder: (_, state) => AgeGate(child: PublicChannelPage(username: state.pathParameters['username']!)),
       ),
       GoRoute(path: '/abonnement', builder: (_, _) => const PlansPage()),
       GoRoute(path: '/tarifs', builder: (_, _) => const CreatorPricesPage()),
