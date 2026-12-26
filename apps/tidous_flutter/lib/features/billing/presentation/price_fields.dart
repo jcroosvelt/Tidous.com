@@ -1,3 +1,5 @@
+import '../../../core/i18n/i18n.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 /// Deux montants : gourdes pour Haïti, dollars pour les autres pays.
@@ -13,14 +15,14 @@ class PriceFields extends StatelessWidget {
         child: TextField(
           controller: htg,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: const InputDecoration(labelText: 'Prix en gourdes', hintText: 'Selon le taux', helperText: 'Vide = au taux'),
+          decoration: InputDecoration(labelText: tr('Prix en gourdes'), hintText: tr('Selon le taux'), helperText: tr('Vide = au taux')),
         ),
       ),
       Expanded(
         child: TextField(
           controller: usd,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: const InputDecoration(labelText: 'Prix en dollars US'),
+          decoration: InputDecoration(labelText: tr('Prix en dollars US')),
         ),
       ),
     ],

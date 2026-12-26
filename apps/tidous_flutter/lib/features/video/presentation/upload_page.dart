@@ -1,3 +1,5 @@
+import '../../../core/i18n/i18n.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -53,17 +55,17 @@ class _UploadPageState extends ConsumerState<UploadPage> {
   Future<void> _publish() async {
     final me = ref.read(performersProvider).value?.where((p) => p.isSelf && p.status != 'rejected').firstOrNull;
     final error = me == null
-        ? 'Envoyez d’abord votre pièce d’identité (une seule fois).'
+        ? tr('Envoyez d’abord votre pièce d’identité (une seule fois).')
         : _files.isEmpty
-        ? 'Choisissez au moins une photo ou une vidéo.'
+        ? tr('Choisissez au moins une photo ou une vidéo.')
         : !widget.story && _title.text.trim().length < 3
-        ? 'Le titre doit faire au moins 3 caractères.'
+        ? tr('Le titre doit faire au moins 3 caractères.')
         : !_nobody && _people.isEmpty && !_appears
-        ? 'Indiquez les personnes filmées, ou cochez « Personne n’apparaît ».'
+        ? tr('Indiquez les personnes filmées, ou cochez « Personne n’apparaît ».')
         : _access == 'paid' && (parsePrice(_usd.text) == null || (parsePrice(_htg.text) == null && _htg.text.trim().isNotEmpty))
-        ? 'Indiquez le prix en dollars (les gourdes peuvent rester vides).'
+        ? tr('Indiquez le prix en dollars (les gourdes peuvent rester vides).')
         : !_attest
-        ? 'Cochez l’engagement sur les droits et le consentement.'
+        ? tr('Cochez l’engagement sur les droits et le consentement.')
         : null;
     if (error != null) return setState(() => _error = error);
     setState(() {
@@ -90,7 +92,7 @@ class _UploadPageState extends ConsumerState<UploadPage> {
         );
         await repository.publish(
           uploadId: _uploads[file]!,
-          title: widget.story && _title.text.trim().length < 3 ? 'Story' : _title.text.trim(),
+          title: widget.story && _title.text.trim().length < 3 ? tr('Story') : _title.text.trim(),
           description: _description.text.trim(),
           story: widget.story,
           groupId: widget.story || _files.length == 1 ? null : _group,
@@ -105,7 +107,7 @@ class _UploadPageState extends ConsumerState<UploadPage> {
       }
       ref.invalidate(myVideosProvider);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Envoyé. La publication sera visible après validation.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Envoyé. La publication sera visible après validation.'))));
       context.go(widget.story ? '/' : '/chaine');
     } catch (e) {
       if (mounted) {
@@ -142,13 +144,13 @@ class _UploadPageState extends ConsumerState<UploadPage> {
     if (me?.status != 'verified') {
       return Scaffold(
         appBar: AppBar(
-          leading: IconButton(tooltip: 'Fermer', icon: const Icon(Icons.close), onPressed: () => context.canPop() ? context.pop() : context.go('/')),
-          title: const Text('Devenir créateur'),
+          leading: IconButton(tooltip: tr('Fermer'), icon: const Icon(Icons.close), onPressed: () => context.canPop() ? context.pop() : context.go('/')),
+          title: Text(tr('Devenir créateur')),
         ),
         body: ListView(
           padding: const EdgeInsets.all(20),
           children: [
-            const Text('Seuls les créateurs vérifiés peuvent publier et mettre des stories. Sans cela, vous pouvez regarder et commenter.'),
+            Text(tr('Seuls les créateurs vérifiés peuvent publier et mettre des stories. Sans cela, vous pouvez regarder et commenter.')),
             const SizedBox(height: 16),
             Card(
               color: TidousColors.surface,
@@ -156,13 +158,13 @@ class _UploadPageState extends ConsumerState<UploadPage> {
                 leading: Icon(me?.status == 'verified' ? Icons.verified : Icons.badge_outlined, color: me?.status == 'verified' ? const Color(0xFF4ADE80) : TidousColors.pink),
                 title: Text(
                   me == null
-                      ? 'Vérifiez votre identité'
+                      ? tr('Vérifiez votre identité')
                       : me.status == 'verified'
-                      ? 'Identité vérifiée'
-                      : 'Pièce en cours de vérification',
+                      ? tr('Identité vérifiée')
+                      : tr('Pièce en cours de vérification'),
                 ),
-                subtitle: Text(me == null ? 'Une seule fois, avec votre pièce d’identité.' : 'Vous n’aurez plus à l’envoyer.'),
-                trailing: me == null ? FilledButton(onPressed: () => addPerson(self: true), child: const Text('Envoyer')) : null,
+                subtitle: Text(me == null ? tr('Une seule fois, avec votre pièce d’identité.') : tr('Vous n’aurez plus à l’envoyer.')),
+                trailing: me == null ? FilledButton(onPressed: () => addPerson(self: true), child: Text(tr('Envoyer'))) : null,
               ),
             ),
           ],
@@ -173,8 +175,8 @@ class _UploadPageState extends ConsumerState<UploadPage> {
     if (!_chosen) {
       return Scaffold(
         appBar: AppBar(
-          leading: IconButton(tooltip: 'Fermer', icon: const Icon(Icons.close), onPressed: () => context.canPop() ? context.pop() : context.go('/')),
-          title: Text(widget.story ? 'Nouvelle story' : 'Nouvelle publication'),
+          leading: IconButton(tooltip: tr('Fermer'), icon: const Icon(Icons.close), onPressed: () => context.canPop() ? context.pop() : context.go('/')),
+          title: Text(widget.story ? tr('Nouvelle story') : tr('Nouvelle publication')),
         ),
         body: MediaGallery(
           initial: _files,
@@ -189,8 +191,8 @@ class _UploadPageState extends ConsumerState<UploadPage> {
 
     return Scaffold(
       appBar: AppBar(
-        leading: IconButton(tooltip: 'Retour à la galerie', icon: const Icon(Icons.arrow_back), onPressed: _busy || _published.isNotEmpty ? null : () => setState(() => _chosen = false)),
-        title: Text(widget.story ? 'Nouvelle story' : 'Publier'),
+        leading: IconButton(tooltip: tr('Retour à la galerie'), icon: const Icon(Icons.arrow_back), onPressed: _busy || _published.isNotEmpty ? null : () => setState(() => _chosen = false)),
+        title: Text(widget.story ? tr('Nouvelle story') : tr('Publier')),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
@@ -212,37 +214,37 @@ class _UploadPageState extends ConsumerState<UploadPage> {
             ),
           ),
           if (widget.story)
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(top: 12),
-              child: Text('Visible 24 h après validation. Une vidéo est coupée à 2 minutes.', style: TextStyle(color: TidousColors.muted)),
+              child: Text(tr('Visible 24 h après validation. Une vidéo est coupée à 2 minutes.'), style: TextStyle(color: TidousColors.muted)),
             ),
-          _section('Détails'),
+          _section(tr('Détails')),
           TextField(
             controller: _title,
             maxLength: 120,
-            decoration: InputDecoration(labelText: widget.story ? 'Légende (facultatif)' : 'Titre'),
+            decoration: InputDecoration(labelText: widget.story ? tr('Légende (facultatif)') : tr('Titre')),
           ),
           if (!widget.story) ...[
             TextField(
               controller: _description,
               maxLength: 2000,
               maxLines: 3,
-              decoration: const InputDecoration(labelText: 'Légende'),
+              decoration: InputDecoration(labelText: tr('Légende')),
             ),
           ],
           if (!widget.story)
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Publication privée'),
-              subtitle: const Text('Visible par vous seul.'),
+              title: Text(tr('Publication privée')),
+              subtitle: Text(tr('Visible par vous seul.')),
               value: _private,
               onChanged: (v) => setState(() => _private = v),
             ),
-          _section('Qui peut voir ?'),
+          _section(tr('Qui peut voir ?')),
           Wrap(
             spacing: 8,
             children: [
-              for (final (value, label) in [('free', 'Gratuit'), ('subscribers', 'Mes abonnés'), ('paid', 'Payant à l’unité')])
+              for (final (value, label) in [('free', tr('Gratuit')), ('subscribers', tr('Mes abonnés')), ('paid', tr('Payant à l’unité'))])
                 ChoiceChip(label: Text(label), selected: _access == value, onSelected: (_) => setState(() => _access = value)),
             ],
           ),
@@ -251,12 +253,12 @@ class _UploadPageState extends ConsumerState<UploadPage> {
               padding: const EdgeInsets.only(top: 12),
               child: PriceFields(htg: _htg, usd: _usd),
             ),
-          if (_access == 'subscribers') TextButton.icon(onPressed: () => context.push('/tarifs'), icon: const Icon(Icons.sell_outlined), label: const Text('Fixer le prix de mon abonnement')),
-          _section('Personnes filmées'),
+          if (_access == 'subscribers') TextButton.icon(onPressed: () => context.push('/tarifs'), icon: const Icon(Icons.sell_outlined), label: Text(tr('Fixer le prix de mon abonnement'))),
+          _section(tr('Personnes filmées')),
           CheckboxListTile(
             contentPadding: EdgeInsets.zero,
             controlAffinity: ListTileControlAffinity.leading,
-            title: const Text('Personne n’apparaît'),
+            title: Text(tr('Personne n’apparaît')),
             value: _nobody,
             onChanged: (v) => setState(() => _nobody = v ?? false),
           ),
@@ -264,7 +266,7 @@ class _UploadPageState extends ConsumerState<UploadPage> {
             CheckboxListTile(
               contentPadding: EdgeInsets.zero,
               controlAffinity: ListTileControlAffinity.leading,
-              title: const Text('J’apparais'),
+              title: Text(tr('J’apparais')),
               value: _appears,
               onChanged: (v) => setState(() => _appears = v ?? false),
             ),
@@ -274,14 +276,14 @@ class _UploadPageState extends ConsumerState<UploadPage> {
                 controlAffinity: ListTileControlAffinity.leading,
                 title: Text(p.name),
                 subtitle: Text(switch (p.status) {
-                  'verified' => 'Vérifiée',
-                  'rejected' => 'Refusée',
-                  _ => 'Vérification en attente',
+                  'verified' => tr('Vérifiée'),
+                  'rejected' => tr('Refusée'),
+                  _ => tr('Vérification en attente'),
                 }),
                 value: _people.contains(p.id),
                 onChanged: p.status == 'rejected' ? null : (v) => setState(() => v == true ? _people.add(p.id) : _people.remove(p.id)),
               ),
-            OutlinedButton.icon(icon: const Icon(Icons.person_add_alt), label: const Text('Ajouter une autre personne'), onPressed: addPerson),
+            OutlinedButton.icon(icon: const Icon(Icons.person_add_alt), label: Text(tr('Ajouter une autre personne')), onPressed: addPerson),
           ],
           const SizedBox(height: 12),
           CheckboxListTile(
@@ -289,7 +291,7 @@ class _UploadPageState extends ConsumerState<UploadPage> {
             controlAffinity: ListTileControlAffinity.leading,
             value: _attest,
             onChanged: (v) => setState(() => _attest = v ?? false),
-            title: const Text('Je détiens les droits et toute personne visible est majeure et consentante.'),
+            title: Text(tr('Je détiens les droits et toute personne visible est majeure et consentante.')),
           ),
           if (_error != null)
             Padding(
@@ -302,7 +304,7 @@ class _UploadPageState extends ConsumerState<UploadPage> {
               child: LinearProgressIndicator(value: _progress > 0 && _progress < 1 ? _progress : null),
             ),
           const SizedBox(height: 16),
-          FilledButton(onPressed: _busy ? null : _publish, child: Text(_busy ? (_files.length > 1 ? 'Envoi $_current sur ${_files.length}…' : 'Envoi en cours…') : 'Publier')),
+          FilledButton(onPressed: _busy ? null : _publish, child: Text(_busy ? (_files.length > 1 ? tr('Envoi {0} sur {1}…', [_current, _files.length]) : tr('Envoi en cours…')) : tr('Publier'))),
         ],
       ),
     );

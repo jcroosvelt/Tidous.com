@@ -1,3 +1,5 @@
+import '../../../core/i18n/i18n.dart';
+
 import 'dart:convert';
 
 /// Contenu d'un message : texte, sticker ou son. Ni photo, ni vidéo, ni fichier, ni lien.
@@ -32,8 +34,8 @@ class MessageContent {
 
   /// Ligne montrée dans la liste des conversations.
   String get preview => switch (type) {
-    'sticker' => 'Sticker',
-    'audio' => '🎤 Message vocal',
+    'sticker' => tr('Sticker'),
+    'audio' => tr('🎤 Message vocal'),
     _ => maskLinks(text),
   };
 }
@@ -43,4 +45,4 @@ class MessageContent {
 final _link = RegExp(r'(https?://|www\.)\S+|\b[a-z0-9][a-z0-9-]*\.(com|net|org|ht|fr|io|info|biz|xyz|tv|site|online|link|gg|ly|app)\b(/\S*)?|\b[a-z0-9-]+\.(me|co|be|to)/\S*', caseSensitive: false);
 
 bool containsLink(String text) => _link.hasMatch(text);
-String maskLinks(String text) => text.replaceAll(_link, '[lien masqué]');
+String maskLinks(String text) => text.replaceAll(_link, tr('[lien masqué]'));

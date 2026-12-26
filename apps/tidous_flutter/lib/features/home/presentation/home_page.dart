@@ -1,3 +1,5 @@
+import '../../../core/i18n/i18n.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -39,14 +41,14 @@ class HomePage extends ConsumerWidget {
         leading: !signedIn
             ? null
             : Builder(
-                builder: (context) => IconButton(tooltip: 'Menu', icon: const Icon(Icons.menu), onPressed: () => Scaffold.of(context).openDrawer()),
+                builder: (context) => IconButton(tooltip: tr('Menu'), icon: const Icon(Icons.menu), onPressed: () => Scaffold.of(context).openDrawer()),
               ),
         actions: [
-          if (!signedIn) TextButton(onPressed: () => context.go('/connexion'), child: const Text('Se connecter')),
-          IconButton(tooltip: 'Rechercher', icon: const Icon(Icons.search), onPressed: () => context.go('/explorer')),
+          if (!signedIn) TextButton(onPressed: () => context.go('/connexion'), child: Text(tr('Se connecter'))),
+          IconButton(tooltip: tr('Rechercher'), icon: const Icon(Icons.search), onPressed: () => context.go('/explorer')),
           if (signedIn)
             IconButton(
-              tooltip: 'Notifications',
+              tooltip: tr('Notifications'),
               icon: Badge(isLabelVisible: unread > 0, label: Text('$unread'), backgroundColor: TidousColors.pink, child: const Icon(Icons.notifications_none)),
               onPressed: () async {
                 await context.push('/notifications');
@@ -61,22 +63,22 @@ class HomePage extends ConsumerWidget {
         children: [
           if (signedIn) const StoriesRow(),
           const SizedBox(height: 8),
-          if (published.isNotEmpty) ...[const Text('Nouveautés', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)), for (final v in published) VideoTile(v), const SizedBox(height: 14)],
+          if (published.isNotEmpty) ...[Text(tr('Nouveautés'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)), for (final v in published) VideoTile(v), const SizedBox(height: 14)],
           _Hero(videos.first),
           const SizedBox(height: 18),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Row(
+              Row(
                 spacing: 8,
                 children: [
-                  Text('Vidéos recommandées', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                  Text(tr('Vidéos recommandées'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                   DemoBadge(),
                 ],
               ),
               TextButton(
                 onPressed: () => context.go('/explorer'),
-                child: const Text('Voir tout', style: TextStyle(color: Colors.white)),
+                child: Text(tr('Voir tout'), style: TextStyle(color: Colors.white)),
               ),
             ],
           ),
@@ -102,7 +104,7 @@ class _Hero extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
-    label: 'Regarder ${video.title}',
+    label: tr('Regarder {0}', [video.title]),
     child: InkWell(
       onTap: () => context.push('/video/${video.id}'),
       child: ConstrainedBox(
@@ -129,7 +131,7 @@ class _Hero extends StatelessWidget {
                             video.title,
                             style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: Colors.white),
                           ),
-                          const Text('Découvrez, vibrez, partagez !', style: TextStyle(color: Colors.white)),
+                          Text(tr('Découvrez, vibrez, partagez !'), style: TextStyle(color: Colors.white)),
                         ],
                       ),
                     ),

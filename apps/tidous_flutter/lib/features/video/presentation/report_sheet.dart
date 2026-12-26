@@ -1,3 +1,5 @@
+import '../../../core/i18n/i18n.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -16,7 +18,7 @@ const reportReasons = {
 
 Future<void> showReportSheet(BuildContext context, String videoId) async {
   final sent = await showModalBottomSheet<bool>(context: context, isScrollControlled: true, showDragHandle: true, backgroundColor: TidousColors.background, builder: (_) => _ReportSheet(videoId));
-  if (sent == true && context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Signalement envoyé. Merci.')));
+  if (sent == true && context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Signalement envoyé. Merci.'))));
 }
 
 class _ReportSheet extends ConsumerStatefulWidget {
@@ -39,7 +41,7 @@ class _ReportSheetState extends ConsumerState<_ReportSheet> {
   }
 
   Future<void> _send() async {
-    if (_reason == null) return setState(() => _error = 'Choisissez un motif.');
+    if (_reason == null) return setState(() => _error = tr('Choisissez un motif.'));
     setState(() => _busy = true);
     try {
       await ref.read(videoRepositoryProvider).report(widget.videoId, _reason!, _details.text.trim());
@@ -62,23 +64,23 @@ class _ReportSheetState extends ConsumerState<_ReportSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text('Signaler cette vidéo', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+          Text(tr('Signaler cette vidéo'), style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
           const SizedBox(height: 8),
           RadioGroup<String>(
             groupValue: _reason,
             onChanged: (v) => setState(() => _reason = v),
             child: Column(
-              children: [for (final r in reportReasons.entries) RadioListTile<String>(contentPadding: EdgeInsets.zero, value: r.key, title: Text(r.value))],
+              children: [for (final r in reportReasons.entries) RadioListTile<String>(contentPadding: EdgeInsets.zero, value: r.key, title: Text(tr(r.value)))],
             ),
           ),
           TextField(
             controller: _details,
             maxLength: 1000,
             maxLines: 2,
-            decoration: const InputDecoration(labelText: 'Précisions (facultatif)'),
+            decoration: InputDecoration(labelText: tr('Précisions (facultatif)')),
           ),
           if (_error != null) Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
-          FilledButton(onPressed: _busy ? null : _send, child: const Text('Envoyer le signalement')),
+          FilledButton(onPressed: _busy ? null : _send, child: Text(tr('Envoyer le signalement'))),
         ],
       ),
     ),

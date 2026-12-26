@@ -52,6 +52,9 @@ ApiClient client(FakeApi api, TokenStore store) => ApiClient(Dio()..httpClientAd
 const me = {'username': 'alice', 'displayName': 'Alice', 'email': 'alice@example.test'};
 
 void main() {
+  // Les tests lisent les textes français, quelle que soit la langue de la machine.
+  final binding = TestWidgetsFlutterBinding.ensureInitialized();
+  setUp(() => binding.platformDispatcher.localeTestValue = const Locale('fr'));
   test('majorité et date de naissance', () {
     final today = DateTime.utc(2026, 12, 26);
     expect(isAdult(DateTime.utc(2008, 12, 26), today), isTrue);
@@ -218,5 +221,17 @@ void main() {
 
   test('vidéos proposées : 2 par ligne sur téléphone, 4 sur tablette, 6 sur ordinateur', () {
     expect([390.0, 820.0, 1440.0].map(suggestionColumns), [2, 4, 6]);
+  });
+
+  testWidgets('langue : le choix traduit les écrans et se change à tout moment', (tester) async {
+    final api = FakeApi((o) => (401, {'code': 'unauthenticated'}));
+    await tester.pumpWidget(ProviderScope(overrides: [apiClientProvider.overrideWithValue(client(api, MemoryStore()))], child: const TidousApp(showCookieBanner: false)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('English'));
+    await tester.pumpAndSettle();
+    expect(find.text('I am 18 or older'), findsOneWidget);
+    await tester.tap(find.text('Español'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tengo 18 años o más'), findsOneWidget);
   });
 }

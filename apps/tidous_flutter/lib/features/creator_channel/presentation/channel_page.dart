@@ -1,3 +1,5 @@
+import '../../../core/i18n/i18n.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -45,7 +47,7 @@ class ChannelPage extends ConsumerWidget {
                     top: 8,
                     child: SafeArea(
                       child: IconButton(
-                        tooltip: 'Retour',
+                        tooltip: tr('Retour'),
                         icon: const Icon(Icons.arrow_back, color: Colors.white),
                         onPressed: () => context.go('/'),
                       ),
@@ -72,36 +74,36 @@ class ChannelPage extends ConsumerWidget {
                   Text('@${profile.username}', style: const TextStyle(color: TidousColors.muted)),
                   if (profile.bio.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(profile.bio)),
                   const SizedBox(height: 16),
-                  Row(children: [stat('${channel?.followers ?? 0}', 'Abonnés'), stat('${channel?.views ?? 0}', 'Vues'), stat('${videos.length}', 'Publications')]),
+                  Row(children: [stat('${channel?.followers ?? 0}', tr('Abonnés')), stat('${channel?.views ?? 0}', tr('Vues')), stat('${videos.length}', tr('Publications'))]),
                   const SizedBox(height: 16),
                   FilledButton.icon(
                     style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
                     onPressed: () => context.push('/profil'),
                     icon: const Icon(Icons.edit),
-                    label: const Text('Modifier mon profil'),
+                    label: Text(tr('Modifier mon profil')),
                   ),
                   const SizedBox(height: 8),
                   OutlinedButton.icon(
                     style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46)),
                     onPressed: () => context.push('/tarifs'),
                     icon: const Icon(Icons.sell_outlined),
-                    label: const Text('Mes tarifs'),
+                    label: Text(tr('Mes tarifs')),
                   ),
                   const SizedBox(height: 8),
-                  const TabBar(
+                  TabBar(
                     tabs: [
-                      Tab(text: 'Vidéos'),
-                      Tab(text: 'Shorts'),
-                      Tab(text: 'En direct'),
-                      Tab(text: 'Stories'),
+                      Tab(text: tr('Vidéos')),
+                      Tab(text: tr('Shorts')),
+                      Tab(text: tr('En direct')),
+                      Tab(text: tr('Stories')),
                     ],
                     labelPadding: EdgeInsets.zero,
                   ),
                   if (videos.isEmpty)
-                    const SizedBox(
+                    SizedBox(
                       height: 120,
                       child: Center(
-                        child: Text('Aucune publication pour le moment.', style: TextStyle(color: TidousColors.muted)),
+                        child: Text(tr('Aucune publication pour le moment.'), style: TextStyle(color: TidousColors.muted)),
                       ),
                     )
                   else

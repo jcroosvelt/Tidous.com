@@ -1,3 +1,5 @@
+import '../../../core/i18n/i18n.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/color_tokens.dart';
@@ -9,13 +11,13 @@ class SplashPage extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
     body: CustomPaint(
       painter: _Waves(),
-      child: const Center(
+      child: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Image(image: AssetImage('assets/images/logo-vertical-clair.png'), width: 250, semanticLabel: 'Tidous'),
             SizedBox(height: 16),
-            Text('Regarde. Partage. Connecte-toi.', style: TextStyle(color: Colors.white)),
+            Text(tr('Regarde. Partage. Connecte-toi.'), style: TextStyle(color: Colors.white)),
             SizedBox(height: 90),
             SizedBox(
               width: 100,

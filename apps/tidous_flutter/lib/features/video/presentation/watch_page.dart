@@ -1,3 +1,5 @@
+import '../../../core/i18n/i18n.dart';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -41,7 +43,7 @@ class WatchPage extends ConsumerWidget {
     try {
       final url = await ref.read(videoRepositoryProvider).downloadUrl(id);
       await ref.read(saverProvider)(url, photo);
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Enregistré sur votre appareil.')));
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Enregistré sur votre appareil.'))));
     } catch (e) {
       if (!context.mounted) return;
       if (e is DioException && (e.response?.data as Map?)?['code'] == 'subscription_required') {
@@ -79,12 +81,12 @@ class WatchPage extends ConsumerWidget {
 
   /// Copie un lien valable une heure. Hors du Web, il faudra attendre le nom de domaine.
   Future<void> _share(BuildContext context, WidgetRef ref) async {
-    var message = 'Le partage sera possible dès que Tidous aura son adresse en ligne.';
+    var message = tr('Le partage sera possible dès que Tidous aura son adresse en ligne.');
     try {
       if (publicUrl.isNotEmpty || kIsWeb) {
         final token = await ref.read(videoRepositoryProvider).share(id);
         await Clipboard.setData(ClipboardData(text: '${publicUrl.isNotEmpty ? publicUrl : Uri.base.origin}/#/p/$token'));
-        message = 'Lien copié, valable 1 heure.';
+        message = tr('Lien copié, valable 1 heure.');
       }
     } catch (e) {
       message = errorMessage(e);
@@ -107,7 +109,7 @@ class WatchPage extends ConsumerWidget {
     final currency = ref.watch(currencyProvider).value ?? 'USD';
     return Scaffold(
       appBar: AppBar(
-        leading: IconButton(tooltip: 'Retour', icon: const Icon(Icons.arrow_back), onPressed: () => context.canPop() ? context.pop() : context.go('/')),
+        leading: IconButton(tooltip: tr('Retour'), icon: const Icon(Icons.arrow_back), onPressed: () => context.canPop() ? context.pop() : context.go('/')),
       ),
       body: ref
           .watch(videoProvider(id))
@@ -139,10 +141,10 @@ class WatchPage extends ConsumerWidget {
                       leading: const Icon(Icons.lock_outline, color: TidousColors.pink),
                       title: Text(
                         video.access == 'paid'
-                            ? 'Prix : ${money(video.priceHtg, video.priceUsd, currency)}'
-                            : 'Réservé aux abonnés : ${money(video.subscriptionHtg, video.subscriptionUsd, currency)} / mois',
+                            ? tr('Prix : {0}', [money(video.priceHtg, video.priceUsd, currency)])
+                            : tr('Réservé aux abonnés : {0} / mois', [money(video.subscriptionHtg, video.subscriptionUsd, currency)]),
                       ),
-                      subtitle: const Text('Le paiement n’est pas encore activé.'),
+                      subtitle: Text(tr('Le paiement n’est pas encore activé.')),
                     ),
                   ),
                 if (!signedIn)
@@ -150,9 +152,9 @@ class WatchPage extends ConsumerWidget {
                     color: TidousColors.surface,
                     child: ListTile(
                       leading: const Icon(Icons.lock_outline, color: TidousColors.pink),
-                      title: const Text('Ceci est un aperçu'),
-                      subtitle: const Text('Connectez-vous pour voir toute la vidéo.'),
-                      trailing: FilledButton(onPressed: () => context.go('/connexion'), child: const Text('Se connecter')),
+                      title: Text(tr('Ceci est un aperçu')),
+                      subtitle: Text(tr('Connectez-vous pour voir toute la vidéo.')),
+                      trailing: FilledButton(onPressed: () => context.go('/connexion'), child: Text(tr('Se connecter'))),
                     ),
                   ),
                 if (video.group.length > 1)
@@ -167,7 +169,7 @@ class WatchPage extends ConsumerWidget {
                             Semantics(
                               button: true,
                               selected: m.id == video.id,
-                              label: 'Média ${i + 1} sur ${video.group.length}',
+                              label: tr('Média {0} sur {1}', [i + 1, video.group.length]),
                               excludeSemantics: true,
                               onTap: () => context.replace('/video/${m.id}'),
                               child: GestureDetector(
@@ -192,7 +194,7 @@ class WatchPage extends ConsumerWidget {
                 const SizedBox(height: 14),
                 Text(video.title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 10),
-                Text('${video.views} vue${video.views > 1 ? 's' : ''}', style: const TextStyle(color: TidousColors.muted)),
+                Text(tr(video.views > 1 ? '{0} vues' : '{0} vue', [video.views]), style: const TextStyle(color: TidousColors.muted)),
                 const SizedBox(height: 10),
                 Row(
                   children: [
@@ -227,13 +229,18 @@ class WatchPage extends ConsumerWidget {
                       spacing: 8,
                       runSpacing: 8,
                       children: [
-                        _action(Icons.thumb_up, '${video.likes}', () => _react(context, ref, video.myReaction == 1 ? 0 : 1), active: video.myReaction == 1, semantics: 'J’aime'),
-                        _action(Icons.thumb_down, '${video.dislikes}', () => _react(context, ref, video.myReaction == -1 ? 0 : -1), active: video.myReaction == -1, semantics: 'Je n’aime pas'),
-                        if (signedIn) _iconAction(Icons.reply, 'Partager', () => _share(context, ref)),
+                        _action(Icons.thumb_up, '${video.likes}', () => _react(context, ref, video.myReaction == 1 ? 0 : 1), active: video.myReaction == 1, semantics: tr('J’aime')),
+                        _action(Icons.thumb_down, '${video.dislikes}', () => _react(context, ref, video.myReaction == -1 ? 0 : -1), active: video.myReaction == -1, semantics: tr('Je n’aime pas')),
+                        if (signedIn) _iconAction(Icons.reply, tr('Partager'), () => _share(context, ref)),
                         if (signedIn)
-                          _iconAction(video.saved ? Icons.bookmark : Icons.bookmark_border, video.saved ? 'Enregistré' : 'Enregistrer', () => _save(context, ref, !video.saved), active: video.saved),
-                        if (signedIn && !video.locked) _iconAction(Icons.download, 'Télécharger', () => _download(context, ref, video.isPhoto)),
-                        _iconAction(Icons.flag_outlined, 'Signaler', () => showReportSheet(context, video.id)),
+                          _iconAction(
+                            video.saved ? Icons.bookmark : Icons.bookmark_border,
+                            video.saved ? tr('Enregistré') : tr('Enregistrer'),
+                            () => _save(context, ref, !video.saved),
+                            active: video.saved,
+                          ),
+                        if (signedIn && !video.locked) _iconAction(Icons.download, tr('Télécharger'), () => _download(context, ref, video.isPhoto)),
+                        _iconAction(Icons.flag_outlined, tr('Signaler'), () => showReportSheet(context, video.id)),
                       ],
                     ),
                   ),

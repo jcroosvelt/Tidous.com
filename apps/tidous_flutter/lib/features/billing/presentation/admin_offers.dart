@@ -1,3 +1,5 @@
+import '../../../core/i18n/i18n.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -22,6 +24,7 @@ class _AdminOffersState extends ConsumerState<AdminOffers> {
   final _creator = TextEditingController();
   final _commission = TextEditingController();
   final _rate = TextEditingController();
+  var _paid = false;
 
   @override
   void dispose() {
@@ -41,6 +44,7 @@ class _AdminOffersState extends ConsumerState<AdminOffers> {
     try {
       await action();
       ref.invalidate(plansProvider);
+      ref.invalidate(payoutsProvider);
       ref.invalidate(commissionProvider);
       ref.invalidate(exchangeRateProvider);
     } catch (e) {
@@ -52,16 +56,16 @@ class _AdminOffersState extends ConsumerState<AdminOffers> {
   @override
   Widget build(BuildContext context) => ExpansionTile(
     tilePadding: EdgeInsets.zero,
-    title: const Text('Prix, taux et commission', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+    title: Text(tr('Prix, taux et commission'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
     children: [
       TextField(
         controller: _rate,
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
         decoration: InputDecoration(
-          labelText: 'Taux : gourdes pour 1 dollar US',
+          labelText: tr('Taux : gourdes pour 1 dollar US'),
           helperText: switch (ref.watch(exchangeRateProvider).value) {
-            null => 'Pas encore fixé.',
-            final rate => 'Actuel : 1 \$ US = ${rate == rate.roundToDouble() ? rate.round() : rate.toString().replaceAll('.', ',')} HTG',
+            null => tr('Pas encore fixé.'),
+            final rate => tr('Actuel : 1 \$ US = {0} HTG', [rate == rate.roundToDouble() ? rate.round() : rate.toString().replaceAll('.', ',')]),
           },
         ),
       ),
@@ -70,20 +74,20 @@ class _AdminOffersState extends ConsumerState<AdminOffers> {
         child: TextButton(
           onPressed: () {
             final rate = double.tryParse(_rate.text.trim().replaceAll(',', '.'));
-            _run('Taux enregistré.', () async {
+            _run(tr('Taux enregistré.'), () async {
               if (rate == null) throw const FormatException();
               await ref.read(billingRepositoryProvider).setExchangeRate(rate);
             });
           },
-          child: const Text('Enregistrer le taux'),
+          child: Text(tr('Enregistrer le taux')),
         ),
       ),
       TextField(
         controller: _commission,
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
         decoration: InputDecoration(
-          labelText: 'Ma part sur les revenus des créateurs (%)',
-          helperText: ref.watch(commissionProvider).value == null ? 'Pas encore fixée.' : 'Actuelle : ${percentLabel(ref.watch(commissionProvider).value!)}',
+          labelText: tr('Ma part sur les revenus des créateurs (%)'),
+          helperText: ref.watch(commissionProvider).value == null ? tr('Pas encore fixée.') : tr('Actuelle : {0}', [percentLabel(ref.watch(commissionProvider).value!)]),
         ),
       ),
       Align(
@@ -91,18 +95,18 @@ class _AdminOffersState extends ConsumerState<AdminOffers> {
         child: TextButton(
           onPressed: () {
             final percent = double.tryParse(_commission.text.trim().replaceAll(',', '.'));
-            _run('Commission enregistrée.', () async {
+            _run(tr('Commission enregistrée.'), () async {
               if (percent == null) throw const FormatException();
               await ref.read(billingRepositoryProvider).setCommission(percent);
             });
           },
-          child: const Text('Enregistrer la commission'),
+          child: Text(tr('Enregistrer la commission')),
         ),
       ),
       for (final entry in _fields.entries) ...[
         Align(
           alignment: Alignment.centerLeft,
-          child: Text(entry.key == 'annual' ? 'Annuel' : 'Mensuel', style: const TextStyle(color: TidousColors.muted)),
+          child: Text(entry.key == 'annual' ? tr('Annuel') : tr('Mensuel'), style: const TextStyle(color: TidousColors.muted)),
         ),
         const SizedBox(height: 6),
         PriceFields(htg: entry.value.htg, usd: entry.value.usd),
@@ -111,30 +115,37 @@ class _AdminOffersState extends ConsumerState<AdminOffers> {
           child: TextButton(
             onPressed: () {
               final htg = parsePrice(entry.value.htg.text), usd = parsePrice(entry.value.usd.text);
-              _run('Prix enregistrés.', () async {
+              _run(tr('Prix enregistrés.'), () async {
                 if (usd == null || (htg == null && entry.value.htg.text.trim().isNotEmpty)) throw const FormatException();
                 await ref.read(billingRepositoryProvider).setPlanPrices(entry.key, htg, usd);
               });
             },
-            child: const Text('Enregistrer le prix'),
+            child: Text(tr('Enregistrer le prix')),
           ),
         ),
       ],
       TextField(
         controller: _username,
-        decoration: const InputDecoration(labelText: 'Pseudo à abonner'),
+        decoration: InputDecoration(labelText: tr('Pseudo à abonner')),
       ),
       const SizedBox(height: 8),
       TextField(
         controller: _creator,
-        decoration: const InputDecoration(labelText: 'Au créateur (vide : abonnement Tidous)'),
+        decoration: InputDecoration(labelText: tr('Au créateur (vide : abonnement Tidous)')),
+      ),
+      CheckboxListTile(
+        contentPadding: EdgeInsets.zero,
+        controlAffinity: ListTileControlAffinity.leading,
+        value: _paid,
+        onChanged: (v) => setState(() => _paid = v ?? false),
+        title: Text(tr('L’abonné a payé ce créateur (compte dans ses revenus)')),
       ),
       Row(
         mainAxisAlignment: MainAxisAlignment.end,
         children: [
-          for (final (code, label) in [('monthly', 'Offrir 1 mois'), ('annual', 'Offrir 1 an')])
+          for (final (code, label) in [('monthly', _paid ? tr('Accorder 1 mois') : tr('Offrir 1 mois')), ('annual', _paid ? tr('Accorder 1 an') : tr('Offrir 1 an'))])
             TextButton(
-              onPressed: () => _run('Abonnement accordé.', () => ref.read(billingRepositoryProvider).grant(_username.text.trim(), code, creator: _creator.text.trim())),
+              onPressed: () => _run(tr('Abonnement accordé.'), () => ref.read(billingRepositoryProvider).grant(_username.text.trim(), code, creator: _creator.text.trim(), paid: _paid)),
               child: Text(label),
             ),
         ],

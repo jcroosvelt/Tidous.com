@@ -562,3 +562,30 @@ describe('signalement automatique', () => {
     expect((await call('GET', '/v1/moderation/words', admin)).json().items).not.toContain('violon');
   });
 });
+
+describe('paiement des créateurs', () => {
+  it('cumule les ventes par période du 25 au 24 et enregistre un seul paiement', async () => {
+    const fan = await account('payeur');
+    const sell = (paid: boolean) => call('POST', '/v1/admin/subscriptions', admin, { username: 'payeur', plan: 'monthly', creator: 'auteur', paid });
+    await call('PUT', '/v1/creator/prices', author, { priceHtg: 100000, priceUsd: 800 });
+    await call('PUT', '/v1/admin/commission', admin, { percent: 25 });
+    await sql.query('UPDATE entitlements SET amount_usd = NULL, commission_bps = NULL');
+    expect((await sell(true)).statusCode).toBe(204);
+    expect((await sell(false)).statusCode).toBe(204); // offert : ne rapporte rien
+    expect((await call('GET', '/v1/admin/payouts', fan)).statusCode).toBe(403);
+    const items = async () => (await call('GET', '/v1/admin/payouts', admin)).json().items;
+    expect(await items()).toMatchObject([{ username: 'auteur', sales: 1, grossUsd: 800, commissionUsd: 200, netUsd: 600, status: 'open' }]);
+
+    const pay = (period: string) => call('POST', '/v1/admin/payouts', admin, { username: 'auteur', period, method: 'moncash', reference: 'TX-1234' });
+    expect((await pay((await items())[0].period)).json().code).toBe('period_open');
+
+    // La même vente faite le 24 puis le 25 juin 2025 tombe dans deux périodes différentes.
+    await sql.query("UPDATE entitlements SET created_at = '2025-06-24T12:00:00-04:00' WHERE amount_usd IS NOT NULL");
+    expect((await items())[0]).toMatchObject({ period: '2025-06', status: 'late' });
+    expect((await pay('2025-06')).statusCode).toBe(204);
+    expect((await pay('2025-06')).json().code).toBe('already_paid');
+    expect((await items())[0]).toMatchObject({ status: 'paid', reference: 'TX-1234', netUsd: 600 });
+    await sql.query("UPDATE entitlements SET created_at = '2025-06-25T12:00:00-04:00' WHERE amount_usd IS NOT NULL");
+    expect((await items()).map((i: { period: string }) => i.period)).toContain('2025-07');
+  });
+});

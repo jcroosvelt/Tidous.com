@@ -1,3 +1,5 @@
+import '../../../core/i18n/i18n.dart';
+
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -14,7 +16,7 @@ class LivePage extends StatefulWidget {
 
 class _LivePageState extends State<LivePage> {
   final _input = TextEditingController();
-  final _messages = [('MarieLove', 'Wow ! 🔥'), ('Kesnel', 'Bonsoir !'), ('Djenika', 'Excellent 👏'), ('Richelieu', '🔥🔥🔥'), ('Micheline', 'Trop bien !')];
+  final _messages = [(tr('MarieLove'), tr('Wow ! 🔥')), (tr('Kesnel'), tr('Bonsoir !')), (tr('Djenika'), tr('Excellent 👏')), (tr('Richelieu'), '🔥🔥🔥'), (tr('Micheline'), tr('Trop bien !'))];
 
   @override
   void dispose() {
@@ -25,7 +27,7 @@ class _LivePageState extends State<LivePage> {
   void _send() {
     final text = _input.text.trim();
     if (text.isEmpty) return;
-    setState(() => _messages.add(('Moi', text)));
+    setState(() => _messages.add((tr('Moi'), text)));
     _input.clear();
   }
 
@@ -52,7 +54,7 @@ class _LivePageState extends State<LivePage> {
               Row(
                 spacing: 8,
                 children: [
-                  _pill(const Text('● EN DIRECT'), const Color(0xFFC1121F)),
+                  _pill(Text(tr('● EN DIRECT')), const Color(0xFFC1121F)),
                   _pill(
                     const Row(
                       children: [
@@ -66,7 +68,7 @@ class _LivePageState extends State<LivePage> {
                   const DemoBadge(),
                   const Spacer(),
                   IconButton(
-                    tooltip: 'Fermer',
+                    tooltip: tr('Fermer'),
                     icon: const Icon(Icons.close, color: Colors.white),
                     onPressed: () => context.canPop() ? context.pop() : context.go('/'),
                   ),
@@ -127,11 +129,11 @@ class _LivePageState extends State<LivePage> {
                     child: TextField(
                       controller: _input,
                       onSubmitted: (_) => _send(),
-                      decoration: const InputDecoration(hintText: 'Écrire un message…', isDense: true),
+                      decoration: InputDecoration(hintText: tr('Écrire un message…'), isDense: true),
                     ),
                   ),
                   IconButton.filled(
-                    tooltip: 'Envoyer',
+                    tooltip: tr('Envoyer'),
                     style: IconButton.styleFrom(backgroundColor: TidousColors.purple),
                     onPressed: _send,
                     icon: const Icon(Icons.send, color: Colors.white),

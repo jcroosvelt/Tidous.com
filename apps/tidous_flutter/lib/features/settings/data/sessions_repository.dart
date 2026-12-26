@@ -1,3 +1,5 @@
+import '../../../core/i18n/i18n.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_client.dart';
@@ -16,13 +18,13 @@ class DeviceSession {
   /// Résumé lisible de l'agent utilisateur envoyé par l'appareil.
   String get label {
     final d = device ?? '';
-    if (d.contains('Android')) return 'Téléphone Android';
-    if (d.startsWith('Dart/')) return 'Application Tidous';
-    if (d.contains('iPhone') || d.contains('iPad')) return 'iPhone ou iPad';
-    if (d.contains('Windows')) return 'Ordinateur Windows';
-    if (d.contains('Mac OS')) return 'Ordinateur Mac';
-    if (d.contains('Linux')) return 'Ordinateur Linux';
-    return 'Appareil inconnu';
+    if (d.contains('Android')) return tr('Téléphone Android');
+    if (d.startsWith('Dart/')) return tr('Application Tidous');
+    if (d.contains('iPhone') || d.contains('iPad')) return tr('iPhone ou iPad');
+    if (d.contains('Windows')) return tr('Ordinateur Windows');
+    if (d.contains('Mac OS')) return tr('Ordinateur Mac');
+    if (d.contains('Linux')) return tr('Ordinateur Linux');
+    return tr('Appareil inconnu');
   }
 }
 

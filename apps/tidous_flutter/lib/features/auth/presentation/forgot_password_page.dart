@@ -1,3 +1,5 @@
+import '../../../core/i18n/i18n.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -30,8 +32,8 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
   @override
   Widget build(BuildContext context) => AuthForm(
     key: ValueKey(_codeSent),
-    title: _codeSent ? 'Nouveau mot de passe' : 'Mot de passe oublié',
-    action: _codeSent ? 'Changer le mot de passe' : 'Recevoir un code',
+    title: _codeSent ? tr('Nouveau mot de passe') : tr('Mot de passe oublié'),
+    action: _codeSent ? tr('Changer le mot de passe') : tr('Recevoir un code'),
     onSubmit: () async {
       final auth = ref.read(authRepositoryProvider);
       if (!_codeSent) {
@@ -40,32 +42,32 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
       } else {
         await auth.resetPassword(_code.text.trim(), _password.text);
         if (!context.mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Mot de passe changé. Connectez-vous.')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Mot de passe changé. Connectez-vous.'))));
         context.go('/connexion');
       }
     },
-    footer: TextButton(onPressed: () => context.go('/connexion'), child: const Text('Retour à la connexion')),
+    footer: TextButton(onPressed: () => context.go('/connexion'), child: Text(tr('Retour à la connexion'))),
     children: _codeSent
         ? [
-            const Text('Si un compte existe pour cette adresse, un code valable 30 minutes a été envoyé.', textAlign: TextAlign.center),
+            Text(tr('Si un compte existe pour cette adresse, un code valable 30 minutes a été envoyé.'), textAlign: TextAlign.center),
             TextFormField(
               controller: _code,
-              decoration: const InputDecoration(labelText: 'Code reçu'),
-              validator: (v) => (v?.trim().length ?? 0) >= 20 ? null : 'Collez le code reçu.',
+              decoration: InputDecoration(labelText: tr('Code reçu')),
+              validator: (v) => (v?.trim().length ?? 0) >= 20 ? null : tr('Collez le code reçu.'),
             ),
             TextFormField(
               controller: _password,
-              decoration: const InputDecoration(labelText: 'Nouveau mot de passe'),
+              decoration: InputDecoration(labelText: tr('Nouveau mot de passe')),
               obscureText: true,
-              validator: (v) => (v?.length ?? 0) >= 10 ? null : '10 caractères minimum.',
+              validator: (v) => (v?.length ?? 0) >= 10 ? null : tr('10 caractères minimum.'),
             ),
           ]
         : [
             TextFormField(
               controller: _email,
-              decoration: const InputDecoration(labelText: 'Adresse e-mail'),
+              decoration: InputDecoration(labelText: tr('Adresse e-mail')),
               keyboardType: TextInputType.emailAddress,
-              validator: (v) => v != null && v.contains('@') ? null : 'Entrez une adresse e-mail.',
+              validator: (v) => v != null && v.contains('@') ? null : tr('Entrez une adresse e-mail.'),
             ),
           ],
   );

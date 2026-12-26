@@ -15,7 +15,8 @@ export interface Database {
   uploads: { id: Generated<string>; owner_user_id: string; kind: 'video' | 'photo' | 'identity' | 'consent'; mime_type: string; size_bytes: ColumnType<string, number, number>; storage_key: string; status: Generated<'pending' | 'received' | 'used'>; created_at: Time };
   creator_accounts: { id: Generated<string>; user_id: string; status: Generated<'active' | 'suspended'>; sub_price_htg: ColumnType<string | null, number | null | undefined, number | null>; sub_price_usd: ColumnType<string | null, number | null | undefined, number | null> };
   platform_plans: { code: 'monthly' | 'annual'; months: number; price_htg: ColumnType<string | null, number | null, number | null>; price_usd: ColumnType<string | null, number | null, number | null> };
-  entitlements: { id: Generated<string>; user_id: string; kind: 'platform' | 'creator' | 'post'; creator_id: Nullable<string>; video_id: Nullable<string>; ends_at: Nullable<Date>; source: 'admin' | 'payment'; granted_by: Nullable<string>; created_at: Time };
+  entitlements: { id: Generated<string>; user_id: string; kind: 'platform' | 'creator' | 'post'; creator_id: Nullable<string>; video_id: Nullable<string>; ends_at: Nullable<Date>; source: 'admin' | 'payment'; granted_by: Nullable<string>; amount_usd: Nullable<number>; commission_bps: Nullable<number>; created_at: Time };
+  creator_payouts: { id: Generated<string>; creator_id: string; period: ColumnType<Date, string, string>; sales: number; gross_usd: number; commission_usd: number; net_usd: number; net_htg: ColumnType<string | null, number | null, number | null>; method: PayoutMethod; reference: string; paid_by: string; paid_at: Generated<Date> };
   media_assets: { id: Generated<string>; owner_user_id: string; upload_id: string; playback_key: Nullable<string>; preview_key: Nullable<string>; thumbnail_key: Nullable<string>; duration_ms: ColumnType<string | null, number | null | undefined, number | null>; width: Nullable<number>; height: Nullable<number>; processing_status: Generated<'processing' | 'ready' | 'failed'> };
   videos: { id: Generated<string>; creator_id: string; media_asset_id: string; title: string; description: Generated<string>; visibility: 'public' | 'private'; status: Generated<VideoStatus>; no_people: boolean; is_story: Generated<boolean>; comments_enabled: Generated<boolean>; group_id: Nullable<string>; kind: Generated<'video' | 'photo'>; access: Generated<'free' | 'subscribers' | 'paid'>; price_htg: ColumnType<string | null, number | null | undefined, number | null>; price_usd: ColumnType<string | null, number | null | undefined, number | null>; reviewed_by: Nullable<string>; reviewed_at: Nullable<Date>; rejection_reason: Nullable<string>; published_at: Nullable<Date>; created_at: Time; deleted_at: Nullable<Date> };
   video_performers: { video_id: string; performer_id: string };
@@ -43,6 +44,7 @@ export interface Database {
 export type VideoStatus = 'processing' | 'failed' | 'in_review' | 'published' | 'rejected' | 'removed';
 export type Role = 'member' | 'creator' | 'moderator' | 'admin';
 export type Db = Kysely<Database>;
+export type PayoutMethod = 'moncash' | 'natcash' | 'bank';
 export const DB = Symbol('DB');
 
 export function createDb(connectionString: string): Db {

@@ -1,3 +1,5 @@
+import '../../../core/i18n/i18n.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_client.dart';
@@ -21,11 +23,40 @@ int? parsePrice(String input) {
   return cents > 0 ? cents : null;
 }
 
+/// Ce qui est dû à un créateur pour une période (du 25 au 24), ou ce qui lui a été versé.
+class Payout {
+  Payout.fromJson(Map<String, dynamic> j)
+    : username = j['username'] as String,
+      displayName = j['displayName'] as String,
+      period = j['period'] as String,
+      sales = j['sales'] as int,
+      grossUsd = j['grossUsd'] as int,
+      commissionUsd = j['commissionUsd'] as int,
+      netUsd = j['netUsd'] as int,
+      netHtg = j['netHtg'] as int?,
+      status = j['status'] as String,
+      method = j['method'] as String?,
+      reference = j['reference'] as String?;
+
+  final String username, displayName, period, status;
+  final int sales, grossUsd, commissionUsd, netUsd;
+  final int? netHtg;
+  final String? method, reference;
+
+  /// La période « 2026-07 » se paie du 25/07 au 05/08.
+  (String, String) get window {
+    final [year, month] = period.split('-').map(int.parse).toList();
+    final next = DateTime.utc(year, month + 1);
+    String two(int n) => '$n'.padLeft(2, '0');
+    return ('25/${two(month)}/$year', '05/${two(next.month)}/${next.year}');
+  }
+}
+
 class Plan {
   Plan.fromJson(Map<String, dynamic> j) : code = j['code'] as String, htg = j['priceHtg'] as int?, usd = j['priceUsd'] as int?;
   final String code;
   final int? htg, usd;
-  String get label => code == 'annual' ? 'Annuel' : 'Mensuel';
+  String get label => code == 'annual' ? tr('Annuel') : tr('Mensuel');
 }
 
 typedef Plans = ({List<Plan> items, DateTime? activeUntil});
@@ -51,8 +82,12 @@ class BillingRepository {
   Future<double?> exchangeRate() async => ((await api.dio.get<Map<String, dynamic>>('/v1/exchange-rate')).data!['htgPerUsd'] as num?)?.toDouble();
   Future<void> setExchangeRate(double rate) => api.dio.put<void>('/v1/admin/exchange-rate', data: {'htgPerUsd': rate});
   Future<void> setPlanPrices(String code, int? htg, int usd) => api.dio.put<void>('/v1/admin/plans/$code', data: {'priceHtg': htg, 'priceUsd': usd});
-  Future<void> grant(String username, String plan, {String creator = ''}) =>
-      api.dio.post<void>('/v1/admin/subscriptions', data: {'username': username, 'plan': plan, if (creator.isNotEmpty) 'creator': creator});
+  Future<void> grant(String username, String plan, {String creator = '', bool paid = false}) =>
+      api.dio.post<void>('/v1/admin/subscriptions', data: {'username': username, 'plan': plan, if (creator.isNotEmpty) 'creator': creator, if (paid) 'paid': true});
+
+  Future<List<Payout>> payouts() async => [for (final p in (await api.dio.get<Map<String, dynamic>>('/v1/admin/payouts')).data!['items'] as List) Payout.fromJson(p as Map<String, dynamic>)];
+  Future<void> recordPayout(Payout p, String method, String reference) =>
+      api.dio.post<void>('/v1/admin/payouts', data: {'username': p.username, 'period': p.period, 'method': method, 'reference': reference});
 }
 
 final billingRepositoryProvider = Provider((ref) => BillingRepository(ref.watch(apiClientProvider)));
@@ -71,6 +106,10 @@ final commissionProvider = FutureProvider.autoDispose((ref) {
 
 /// 22.5 donne « 22,5 % ».
 String percentLabel(double value) => '${value == value.roundToDouble() ? value.round() : value.toString().replaceAll('.', ',')} %';
+final payoutsProvider = FutureProvider.autoDispose((ref) {
+  ref.watch(sessionProvider);
+  return ref.watch(billingRepositoryProvider).payouts();
+});
 final exchangeRateProvider = FutureProvider.autoDispose((ref) {
   ref.watch(sessionProvider);
   return ref.watch(billingRepositoryProvider).exchangeRate();

@@ -1,3 +1,5 @@
+import '../../../core/i18n/i18n.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -15,8 +17,8 @@ class ConversationsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) => Scaffold(
     appBar: AppBar(
-      leading: IconButton(tooltip: 'Retour', icon: const Icon(Icons.arrow_back), onPressed: () => context.canPop() ? context.pop() : context.go('/')),
-      title: const Text('Messages'),
+      leading: IconButton(tooltip: tr('Retour'), icon: const Icon(Icons.arrow_back), onPressed: () => context.canPop() ? context.pop() : context.go('/')),
+      title: Text(tr('Messages')),
     ),
     bottomNavigationBar: const TidousNavBar(),
     body: KeyGate(
@@ -26,10 +28,10 @@ class ConversationsPage extends ConsumerWidget {
             loading: () => const Center(child: CircularProgressIndicator()),
             error: (e, _) => Center(child: Text(errorMessage(e))),
             data: (items) => items.isEmpty
-                ? const Center(
+                ? Center(
                     child: Padding(
                       padding: EdgeInsets.all(32),
-                      child: Text('Aucun message.\nOuvrez la chaîne d’une personne pour lui écrire.', textAlign: TextAlign.center),
+                      child: Text(tr('Aucun message.\nOuvrez la chaîne d’une personne pour lui écrire.'), textAlign: TextAlign.center),
                     ),
                   )
                 : ListView(

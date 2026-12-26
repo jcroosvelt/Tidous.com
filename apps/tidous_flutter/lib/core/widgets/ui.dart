@@ -1,3 +1,5 @@
+import '../../core/i18n/i18n.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/color_tokens.dart';
@@ -69,7 +71,7 @@ class Avatar extends StatelessWidget {
 
 void notAvailable(BuildContext context) => ScaffoldMessenger.of(context)
   ..clearSnackBars()
-  ..showSnackBar(const SnackBar(content: Text('Pas encore disponible.')));
+  ..showSnackBar(SnackBar(content: Text(tr('Pas encore disponible.'))));
 
 /// Colonne d'actions des lecteurs (j'aime, commentaires, partage…).
 class ActionRail extends StatefulWidget {
@@ -103,12 +105,12 @@ class _ActionRailState extends State<ActionRail> {
   Widget build(BuildContext context) => Column(
     mainAxisSize: MainAxisSize.min,
     children: [
-      _item(Icons.thumb_up, widget.likes, 'J’aime', () => setState(() => _vote = _vote == 1 ? 0 : 1), active: _vote == 1),
-      _item(Icons.thumb_down, widget.dislikes, 'Je n’aime pas', () => setState(() => _vote = _vote == -1 ? 0 : -1), active: _vote == -1),
-      _item(Icons.chat, widget.comments, 'Commentaires', () => notAvailable(context)),
-      _item(Icons.reply, 'Partager', 'Partager', () => notAvailable(context)),
-      _item(Icons.flag_outlined, 'Signaler', 'Signaler', () => notAvailable(context)),
-      if (widget.gift) _item(Icons.card_giftcard, 'Cadeau', 'Cadeau', () => notAvailable(context)),
+      _item(Icons.thumb_up, widget.likes, tr('J’aime'), () => setState(() => _vote = _vote == 1 ? 0 : 1), active: _vote == 1),
+      _item(Icons.thumb_down, widget.dislikes, tr('Je n’aime pas'), () => setState(() => _vote = _vote == -1 ? 0 : -1), active: _vote == -1),
+      _item(Icons.chat, widget.comments, tr('Commentaires'), () => notAvailable(context)),
+      _item(Icons.reply, tr('Partager'), tr('Partager'), () => notAvailable(context)),
+      _item(Icons.flag_outlined, tr('Signaler'), tr('Signaler'), () => notAvailable(context)),
+      if (widget.gift) _item(Icons.card_giftcard, tr('Cadeau'), tr('Cadeau'), () => notAvailable(context)),
     ],
   );
 }
@@ -143,7 +145,7 @@ class _AuthorLineState extends State<AuthorLine> {
       FilledButton(
         style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: Colors.black, minimumSize: const Size(0, 34)),
         onPressed: () => setState(() => _followed = !_followed),
-        child: Text(_followed ? 'Abonné' : 'S’abonner'),
+        child: Text(_followed ? tr('Abonné') : tr('S’abonner')),
       ),
     ],
   );

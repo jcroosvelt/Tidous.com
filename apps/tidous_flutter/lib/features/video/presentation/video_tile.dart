@@ -1,3 +1,5 @@
+import '../../../core/i18n/i18n.dart';
+
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -38,7 +40,12 @@ class VideoTile extends StatelessWidget {
       style: const TextStyle(fontWeight: FontWeight.w700),
     ),
     subtitle: Text(
-      [showStatus ? video.statusLabel : '@${video.author}', if (video.isStory) 'Story', video.isPhoto ? 'Photo' : video.durationLabel, if (video.access != 'free') video.accessLabel].join(' • '),
+      [
+        showStatus ? video.statusLabel : '@${video.author}',
+        if (video.isStory) tr('Story'),
+        video.isPhoto ? tr('Photo') : video.durationLabel,
+        if (video.access != 'free') video.accessLabel,
+      ].join(' • '),
       style: TextStyle(color: showStatus && video.status != 'published' ? const Color(0xFFFFC300) : TidousColors.muted, fontSize: 12),
     ),
     trailing: video.locked ? const Icon(Icons.lock_outline, size: 18, color: TidousColors.pink) : null,
@@ -74,7 +81,7 @@ class VideoCard extends StatelessWidget {
                 bottom: 6,
                 child: _badge(
                   Text(
-                    video.isPhoto ? (video.groupCount > 1 ? '${video.groupCount} photos' : 'Photo') : video.durationLabel,
+                    video.isPhoto ? (video.groupCount > 1 ? tr('{0} photos', [video.groupCount]) : tr('Photo')) : video.durationLabel,
                     style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700),
                   ),
                 ),

@@ -1,3 +1,5 @@
+import '../../../core/i18n/i18n.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -46,7 +48,7 @@ class _SharedPageState extends ConsumerState<SharedPage> {
                 FilledButton(
                   style: FilledButton.styleFrom(minimumSize: const Size(160, 46)),
                   onPressed: () => context.go('/'),
-                  child: const Text('Accueil'),
+                  child: Text(tr('Accueil')),
                 ),
               ],
             ),

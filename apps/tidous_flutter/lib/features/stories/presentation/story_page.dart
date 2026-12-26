@@ -1,3 +1,5 @@
+import '../../../core/i18n/i18n.dart';
+
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -46,9 +48,9 @@ class _StoryPageState extends ConsumerState<StoryPage> {
     if (stories == null) {
       return Scaffold(
         appBar: AppBar(
-          leading: IconButton(tooltip: 'Fermer', icon: const Icon(Icons.close), onPressed: _close),
+          leading: IconButton(tooltip: tr('Fermer'), icon: const Icon(Icons.close), onPressed: _close),
         ),
-        body: Center(child: ref.watch(storiesProvider).isLoading ? const CircularProgressIndicator() : const Text('Cette story n’est plus disponible.')),
+        body: Center(child: ref.watch(storiesProvider).isLoading ? const CircularProgressIndicator() : Text(tr('Cette story n’est plus disponible.'))),
       );
     }
     final story = stories[_index];
@@ -77,12 +79,12 @@ class _StoryPageState extends ConsumerState<StoryPage> {
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Signaler',
+                    tooltip: tr('Signaler'),
                     icon: const Icon(Icons.flag_outlined, color: Colors.white),
                     onPressed: () => showReportSheet(context, story.id),
                   ),
                   IconButton(
-                    tooltip: 'Fermer',
+                    tooltip: tr('Fermer'),
                     icon: const Icon(Icons.close, color: Colors.white),
                     onPressed: _close,
                   ),
@@ -96,7 +98,7 @@ class _StoryPageState extends ConsumerState<StoryPage> {
                 child: _Media(story.id, key: ValueKey(story.id), onDone: () => _move(1)),
               ),
             ),
-            if (story.title != 'Story')
+            if (story.title != tr('Story'))
               Padding(
                 padding: const EdgeInsets.all(16),
                 child: Text(
@@ -180,18 +182,18 @@ class _MediaState extends ConsumerState<_Media> {
         else
           const Center(child: CircularProgressIndicator()),
         if (story.locked)
-          const Align(
+          Align(
             alignment: Alignment.bottomCenter,
             child: Chip(
               avatar: Icon(Icons.lock_outline, size: 16, color: TidousColors.pink),
-              label: Text('Aperçu : contenu réservé'),
+              label: Text(tr('Aperçu : contenu réservé')),
             ),
           ),
         if (controller != null && controller.value.isInitialized)
           Align(
             alignment: Alignment.bottomRight,
             child: IconButton(
-              tooltip: 'Son',
+              tooltip: tr('Son'),
               icon: Icon(controller.value.volume == 0 ? Icons.volume_off : Icons.volume_up, color: Colors.white),
               onPressed: () => setState(() => controller.setVolume(controller.value.volume == 0 ? 1 : 0)),
             ),

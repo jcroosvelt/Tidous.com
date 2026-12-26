@@ -1,3 +1,5 @@
+import '../../../core/i18n/i18n.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -42,8 +44,8 @@ class TidousNavBar extends ConsumerWidget {
         height: 66,
         child: Row(
           children: [
-            _tab(context, '/', 'Accueil', Icons.home_rounded),
-            _tab(context, '/explorer', 'Explorer', Icons.explore_outlined),
+            _tab(context, '/', tr('Accueil'), Icons.home_rounded),
+            _tab(context, '/explorer', tr('Explorer'), Icons.explore_outlined),
             // Seuls les créateurs publient.
             if (ref.watch(creatorProvider))
               Expanded(
@@ -51,14 +53,14 @@ class TidousNavBar extends ConsumerWidget {
                   child: DecoratedBox(
                     decoration: const BoxDecoration(gradient: TidousColors.gradient, shape: BoxShape.circle),
                     child: IconButton(
-                      tooltip: 'Publier',
+                      tooltip: tr('Publier'),
                       icon: const Icon(Icons.add, color: Colors.white),
                       onPressed: () => context.push('/publier'),
                     ),
                   ),
                 ),
               ),
-            _tab(context, '/chaine', 'Profil', Icons.account_circle_outlined),
+            _tab(context, '/chaine', tr('Profil'), Icons.account_circle_outlined),
           ],
         ),
       ),

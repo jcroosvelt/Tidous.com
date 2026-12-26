@@ -1,3 +1,5 @@
+import '../../../core/i18n/i18n.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/network/api_error.dart';
@@ -59,7 +61,7 @@ class _AuthFormState extends State<AuthForm> {
                       liveRegion: true,
                       child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
                     ),
-                  FilledButton(onPressed: _busy ? null : _submit, child: Text(_busy ? 'Patientez…' : widget.action)),
+                  FilledButton(onPressed: _busy ? null : _submit, child: Text(_busy ? tr('Patientez…') : widget.action)),
                   widget.footer,
                 ],
               ),

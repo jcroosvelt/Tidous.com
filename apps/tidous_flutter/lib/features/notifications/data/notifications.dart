@@ -1,3 +1,5 @@
+import '../../../core/i18n/i18n.dart';
+
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -19,14 +21,14 @@ class AppNotification {
   final DateTime at;
 
   String get text => switch (kind) {
-    'follow' => '@$actor vous suit.',
-    'comment' => '@$actor a commenté « $title ».',
-    'like' => '@$actor aime « $title ».',
-    'published' => '« $title » est publiée.',
-    'rejected' => '« $title » a été refusée.',
-    'removed' => '« $title » a été retirée.',
-    'new_story' => '@$actor a ajouté une story.',
-    _ => '@$actor a publié « $title ».',
+    'follow' => tr('@{0} vous suit.', [actor]),
+    'comment' => tr('@{0} a commenté « {1} ».', [actor, title]),
+    'like' => tr('@{0} aime « {1} ».', [actor, title]),
+    'published' => tr('« {0} » est publiée.', [title]),
+    'rejected' => tr('« {0} » a été refusée.', [title]),
+    'removed' => tr('« {0} » a été retirée.', [title]),
+    'new_story' => tr('@{0} a ajouté une story.', [actor]),
+    _ => tr('@{0} a publié « {1} ».', [actor, title]),
   };
 }
 

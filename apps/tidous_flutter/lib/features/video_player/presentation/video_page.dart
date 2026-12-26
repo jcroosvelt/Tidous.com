@@ -1,3 +1,5 @@
+import '../../../core/i18n/i18n.dart';
+
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -30,14 +32,14 @@ class _VideoPageState extends State<VideoPage> {
                 Row(
                   children: [
                     IconButton(
-                      tooltip: 'Retour',
+                      tooltip: tr('Retour'),
                       icon: const Icon(Icons.arrow_back, color: Colors.white),
                       onPressed: () => context.canPop() ? context.pop() : context.go('/'),
                     ),
                     const DemoBadge(),
                     const Spacer(),
                     IconButton(
-                      tooltip: 'Plus',
+                      tooltip: tr('Plus'),
                       icon: const Icon(Icons.more_vert, color: Colors.white),
                       onPressed: () => notAvailable(context),
                     ),

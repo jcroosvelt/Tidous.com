@@ -1,3 +1,5 @@
+import '../../../core/i18n/i18n.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -59,15 +61,15 @@ class AppDrawer extends ConsumerWidget {
                 children: [
                   for (final (label, icon, path) in [
                     ..._items,
-                    ref.watch(creatorProvider) ? ('Nouvelle story', Icons.motion_photos_on_outlined, '/publier?story=1') : ('Devenir créateur', Icons.badge_outlined, '/publier'),
-                    if (profile?.isModerator ?? false) (profile!.isAdmin ? 'Administration' : 'Modération', Icons.verified_user_outlined, '/moderation'),
+                    ref.watch(creatorProvider) ? (tr('Nouvelle story'), Icons.motion_photos_on_outlined, '/publier?story=1') : (tr('Devenir créateur'), Icons.badge_outlined, '/publier'),
+                    if (profile?.isModerator ?? false) (profile!.isAdmin ? tr('Administration') : tr('Modération'), Icons.verified_user_outlined, '/moderation'),
                   ])
                     DecoratedBox(
                       decoration: BoxDecoration(gradient: path == location ? TidousColors.gradient : null, borderRadius: BorderRadius.circular(16)),
                       child: ListTile(
                         dense: true,
                         leading: Icon(icon, color: Colors.white),
-                        title: Text(label, style: const TextStyle(color: Colors.white, fontSize: 15)),
+                        title: Text(tr(label), style: const TextStyle(color: Colors.white, fontSize: 15)),
                         onTap: () {
                           Scaffold.of(context).closeDrawer();
                           if (path == null) {
@@ -87,7 +89,7 @@ class AppDrawer extends ConsumerWidget {
                 style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(46)),
                 onPressed: () => ref.read(sessionProvider.notifier).logout(),
                 icon: const Icon(Icons.logout),
-                label: const Text('Se déconnecter'),
+                label: Text(tr('Se déconnecter')),
               ),
             ),
           ],

@@ -1,3 +1,5 @@
+import '../../../core/i18n/i18n.dart';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -83,8 +85,8 @@ class _CommentsSectionState extends ConsumerState<CommentsSection> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('Signaler ce commentaire', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-            for (final MapEntry(:key, :value) in commentReasons.entries) ListTile(title: Text(value), onTap: () => Navigator.pop(context, key)),
+            Text(tr('Signaler ce commentaire'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            for (final MapEntry(:key, :value) in commentReasons.entries) ListTile(title: Text(tr(value)), onTap: () => Navigator.pop(context, key)),
           ],
         ),
       ),
@@ -92,7 +94,7 @@ class _CommentsSectionState extends ConsumerState<CommentsSection> {
     if (reason == null) return;
     await _run(() async {
       await _repository.reportComment(c.id, reason);
-      _say('Signalement envoyé. Merci.');
+      _say(tr('Signalement envoyé. Merci.'));
     });
   }
 
@@ -100,7 +102,7 @@ class _CommentsSectionState extends ConsumerState<CommentsSection> {
     switch (option) {
       case 'copy':
         await Clipboard.setData(ClipboardData(text: c.body));
-        _say('Commentaire copié.');
+        _say(tr('Commentaire copié.'));
       case 'edit':
         _compose(editing: c);
       case 'delete':
@@ -109,7 +111,7 @@ class _CommentsSectionState extends ConsumerState<CommentsSection> {
         await _report(c);
       case 'block':
         await _run(() => _repository.block(c.authorId));
-        _say('@${c.author} est bloqué : vous ne verrez plus ses messages.');
+        _say(tr('@{0} est bloqué : vous ne verrez plus ses messages.', [c.author]));
     }
   }
 
@@ -139,14 +141,14 @@ class _CommentsSectionState extends ConsumerState<CommentsSection> {
                   TextButton.icon(
                     style: TextButton.styleFrom(minimumSize: const Size(0, 30), padding: const EdgeInsets.only(right: 10), foregroundColor: c.liked ? TidousColors.pink : TidousColors.muted),
                     onPressed: signedIn ? () => _run(() => _repository.likeComment(c.id, !c.liked)) : null,
-                    icon: Icon(c.liked ? Icons.favorite : Icons.favorite_border, size: 16, semanticLabel: 'Aimer le commentaire'),
+                    icon: Icon(c.liked ? Icons.favorite : Icons.favorite_border, size: 16, semanticLabel: tr('Aimer le commentaire')),
                     label: Text('${c.likes}'),
                   ),
                   if (signedIn && !widget.locked)
                     TextButton(
                       style: TextButton.styleFrom(minimumSize: const Size(0, 30), foregroundColor: TidousColors.muted),
                       onPressed: () => _compose(replyTo: c),
-                      child: const Text('Répondre'),
+                      child: Text(tr('Répondre')),
                     ),
                 ],
               ),
@@ -154,15 +156,15 @@ class _CommentsSectionState extends ConsumerState<CommentsSection> {
           ),
         ),
         PopupMenuButton<String>(
-          tooltip: 'Options du commentaire',
+          tooltip: tr('Options du commentaire'),
           icon: const Icon(Icons.more_vert, size: 20),
           onSelected: (option) => _option(option, c),
           itemBuilder: (_) => [
-            const PopupMenuItem(value: 'copy', child: Text('Copier')),
-            if (c.mine) const PopupMenuItem(value: 'edit', child: Text('Modifier')),
-            if (c.canDelete) const PopupMenuItem(value: 'delete', child: Text('Supprimer')),
-            if (signedIn && !c.mine) const PopupMenuItem(value: 'report', child: Text('Signaler')),
-            if (signedIn && !c.mine) PopupMenuItem(value: 'block', child: Text('Bloquer @${c.author}')),
+            PopupMenuItem(value: 'copy', child: Text(tr('Copier'))),
+            if (c.mine) PopupMenuItem(value: 'edit', child: Text(tr('Modifier'))),
+            if (c.canDelete) PopupMenuItem(value: 'delete', child: Text(tr('Supprimer'))),
+            if (signedIn && !c.mine) PopupMenuItem(value: 'report', child: Text(tr('Signaler'))),
+            if (signedIn && !c.mine) PopupMenuItem(value: 'block', child: Text(tr('Bloquer @{0}', [c.author]))),
           ],
         ),
       ],
@@ -182,10 +184,10 @@ class _CommentsSectionState extends ConsumerState<CommentsSection> {
         Row(
           children: [
             Expanded(
-              child: Text('Commentaires${data == null ? '' : ' (${data.items.length})'}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+              child: Text('${tr('Commentaires')}${data == null ? '' : ' (${data.items.length})'}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
             ),
             PopupMenuButton<String>(
-              tooltip: 'Options des commentaires',
+              tooltip: tr('Options des commentaires'),
               icon: const Icon(Icons.tune),
               onSelected: (option) async {
                 if (option != 'toggle') {
@@ -197,22 +199,22 @@ class _CommentsSectionState extends ConsumerState<CommentsSection> {
                 await _run(() => _repository.enableComments(widget.videoId, !enabled));
               },
               itemBuilder: (_) => [
-                CheckedPopupMenuItem(value: 'recent', checked: _sort == 'recent', child: const Text('Les plus récents')),
-                CheckedPopupMenuItem(value: 'top', checked: _sort == 'top', child: const Text('Les plus aimés')),
-                if (widget.owner) PopupMenuItem(value: 'toggle', child: Text(enabled ? 'Fermer les commentaires' : 'Ouvrir les commentaires')),
+                CheckedPopupMenuItem(value: 'recent', checked: _sort == 'recent', child: Text(tr('Les plus récents'))),
+                CheckedPopupMenuItem(value: 'top', checked: _sort == 'top', child: Text(tr('Les plus aimés'))),
+                if (widget.owner) PopupMenuItem(value: 'toggle', child: Text(enabled ? tr('Fermer les commentaires') : tr('Ouvrir les commentaires'))),
               ],
             ),
           ],
         ),
         if (_replyTo != null || _editing != null)
-          InputChip(label: Text(_editing != null ? 'Modification de votre commentaire' : 'Réponse à @${_replyTo!.author}'), onDeleted: _compose, deleteButtonTooltipMessage: 'Annuler'),
+          InputChip(label: Text(_editing != null ? tr('Modification de votre commentaire') : tr('Réponse à @{0}', [_replyTo!.author])), onDeleted: _compose, deleteButtonTooltipMessage: tr('Annuler')),
         if (!enabled)
-          const Padding(
+          Padding(
             padding: EdgeInsets.symmetric(vertical: 8),
-            child: Text('Les commentaires sont fermés.', style: TextStyle(color: TidousColors.muted)),
+            child: Text(tr('Les commentaires sont fermés.'), style: TextStyle(color: TidousColors.muted)),
           ),
         if (!signedIn)
-          TextButton(onPressed: () => context.go('/connexion'), child: const Text('Connectez-vous pour commenter'))
+          TextButton(onPressed: () => context.go('/connexion'), child: Text(tr('Connectez-vous pour commenter')))
         else if (!widget.locked && (enabled || _editing != null))
           TextField(
             controller: _input,
@@ -221,10 +223,10 @@ class _CommentsSectionState extends ConsumerState<CommentsSection> {
             minLines: 1,
             maxLines: 4,
             decoration: InputDecoration(
-              hintText: 'Ajouter un commentaire',
+              hintText: tr('Ajouter un commentaire'),
               counterText: '',
               suffixIcon: IconButton(
-                tooltip: 'Envoyer le commentaire',
+                tooltip: tr('Envoyer le commentaire'),
                 icon: const Icon(Icons.send, color: TidousColors.pink),
                 onPressed: _send,
               ),
@@ -238,9 +240,9 @@ class _CommentsSectionState extends ConsumerState<CommentsSection> {
           error: (e, _) => [Text(errorMessage(e))],
           data: (data) => [
             if (data.items.isEmpty && enabled)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.symmetric(vertical: 12),
-                child: Text('Aucun commentaire.', style: TextStyle(color: TidousColors.muted)),
+                child: Text(tr('Aucun commentaire.'), style: TextStyle(color: TidousColors.muted)),
               ),
             // Chaque commentaire est suivi de ses réponses, les plus anciennes d'abord.
             if (_expanded)
@@ -250,7 +252,7 @@ class _CommentsSectionState extends ConsumerState<CommentsSection> {
               ]
             else if (_latest(data.items) case final last?)
               _tile(last, signedIn),
-            if (data.items.length > 1) TextButton(onPressed: () => setState(() => _expanded = !_expanded), child: Text(_expanded ? 'Voir moins' : 'Voir plus')),
+            if (data.items.length > 1) TextButton(onPressed: () => setState(() => _expanded = !_expanded), child: Text(_expanded ? tr('Voir moins') : tr('Voir plus'))),
           ],
         ),
       ],

@@ -1,3 +1,5 @@
+import '../../../core/i18n/i18n.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -53,9 +55,9 @@ class _SuggestionsState extends ConsumerState<Suggestions> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (_videos.isNotEmpty)
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(top: 24, bottom: 8),
-            child: Text('Autres vidéos', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+            child: Text(tr('Autres vidéos'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
           ),
         for (var i = 0; i < _videos.length; i += columns)
           Padding(
@@ -66,7 +68,7 @@ class _SuggestionsState extends ConsumerState<Suggestions> {
               children: [for (var j = i; j < i + columns; j++) Expanded(child: j < _videos.length ? VideoCard(_videos[j]) : const SizedBox())],
             ),
           ),
-        if (_busy) const Center(child: CircularProgressIndicator()) else if (_next != null) OutlinedButton(onPressed: _load, child: const Text('Voir plus')),
+        if (_busy) const Center(child: CircularProgressIndicator()) else if (_next != null) OutlinedButton(onPressed: _load, child: Text(tr('Voir plus'))),
       ],
     );
   }

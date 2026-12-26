@@ -1,3 +1,5 @@
+import '../../../core/i18n/i18n.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -48,7 +50,7 @@ class StoriesRow extends ConsumerWidget {
         children: [
           if (creator)
             circle(
-              'Ma story',
+              tr('Ma story'),
               const CircleAvatar(
                 radius: 28,
                 backgroundColor: TidousColors.surface,
@@ -56,10 +58,10 @@ class StoriesRow extends ConsumerWidget {
               ),
               () => context.push('/publier?story=1'),
               highlight: false,
-              semantics: 'Ajouter une story',
+              semantics: tr('Ajouter une story'),
             ),
           for (final MapEntry(key: author, value: items) in stories.entries)
-            circle(author, Avatar(author, radius: 28), () => context.push('/stories/$author'), highlight: items.any((s) => !s.seen), semantics: 'Story de $author'),
+            circle(author, Avatar(author, radius: 28), () => context.push('/stories/$author'), highlight: items.any((s) => !s.seen), semantics: tr('Story de {0}', [author])),
         ],
       ),
     );

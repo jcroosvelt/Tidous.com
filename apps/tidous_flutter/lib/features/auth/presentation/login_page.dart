@@ -1,3 +1,5 @@
+import '../../../core/i18n/i18n.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -26,30 +28,30 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 
   @override
   Widget build(BuildContext context) => AuthForm(
-    title: 'Connexion',
-    action: 'Se connecter',
+    title: tr('Connexion'),
+    action: tr('Se connecter'),
     onSubmit: () async {
       final profile = await ref.read(authRepositoryProvider).login(_email.text.trim(), _password.text);
       ref.read(sessionProvider.notifier).signedIn(profile);
     },
     footer: Column(
       children: [
-        TextButton(onPressed: () => context.go('/mot-de-passe'), child: const Text('Mot de passe oublié ?')),
-        TextButton(onPressed: () => context.go('/inscription'), child: const Text('Créer un compte')),
+        TextButton(onPressed: () => context.go('/mot-de-passe'), child: Text(tr('Mot de passe oublié ?'))),
+        TextButton(onPressed: () => context.go('/inscription'), child: Text(tr('Créer un compte'))),
       ],
     ),
     children: [
       TextFormField(
         controller: _email,
-        decoration: const InputDecoration(labelText: 'Adresse e-mail'),
+        decoration: InputDecoration(labelText: tr('Adresse e-mail')),
         keyboardType: TextInputType.emailAddress,
-        validator: (v) => v != null && v.contains('@') ? null : 'Entrez une adresse e-mail.',
+        validator: (v) => v != null && v.contains('@') ? null : tr('Entrez une adresse e-mail.'),
       ),
       TextFormField(
         controller: _password,
-        decoration: const InputDecoration(labelText: 'Mot de passe'),
+        decoration: InputDecoration(labelText: tr('Mot de passe')),
         obscureText: true,
-        validator: (v) => v != null && v.isNotEmpty ? null : 'Entrez votre mot de passe.',
+        validator: (v) => v != null && v.isNotEmpty ? null : tr('Entrez votre mot de passe.'),
       ),
     ],
   );

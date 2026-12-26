@@ -1,3 +1,5 @@
+import '../../../core/i18n/i18n.dart';
+
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -67,12 +69,12 @@ class _ShieldGateState extends ConsumerState<ShieldGate> {
       children: [
         widget.child,
         if (hidden)
-          const Positioned.fill(
+          Positioned.fill(
             child: ColoredBox(
               color: Colors.black,
               child: Center(
                 child: Text(
-                  'Contenu masqué.\nLes captures d’écran sont réservées aux abonnés.',
+                  tr('Contenu masqué.\nLes captures d’écran sont réservées aux abonnés.'),
                   textAlign: TextAlign.center,
                   textDirection: TextDirection.ltr,
                   style: TextStyle(color: Colors.white70, fontSize: 14, decoration: TextDecoration.none),

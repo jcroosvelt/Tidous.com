@@ -48,6 +48,9 @@
 | D42 | Pas de validation par publication : mise en ligne dès que les identités sont vérifiées ; l'administration ne traite que les identités et les signalements |
 | D43 | Signalement automatique : un mot surveillé (liste modifiable en admin) dans le titre ou la légende retient la publication jusqu'à la décision |
 | D44 | Vidéos proposées en grille : 2 par ligne sur téléphone, 4 sur tablette, 6 sur ordinateur |
+| D45 | Quatre langues : français, anglais, espagnol, portugais. Celle de l'appareil au premier lancement (français sinon), puis au choix (entrée et Paramètres). La phrase française sert de clé dans `core/i18n/translations.dart` ; un test refuse tout texte sans traduction |
+| D46 | Le téléchargement se fait dans l'application, sans ouvrir de navigateur, et reste refusé par le serveur sans abonnement. Aucune page de l'application ne s'ouvre dans un navigateur, sauf la future connexion Google (pas encore faite) |
+| D47 | Les créateurs sont payés chaque mois, entre le 25 et le 5. Choix d'implémentation à confirmer : la période d'un mois va du 25 précédent au 24 inclus (heure d'Haïti). L'argent est envoyé hors de l'application (MonCash, NatCash, virement), puis noté dans l'administration avec son numéro de transaction, une seule fois par période ; possible encore après le 5 (marqué « en retard »). La part de Tidous est celle en vigueur à la vente. Seules les ventes confirmées par l'administrateur comptent (« l'abonné a payé ») ; un abonnement offert ne rapporte rien ; les abonnements Tidous ne sont pas partagés |
 
 ## Ouvertes
 

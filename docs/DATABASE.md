@@ -37,3 +37,7 @@ erDiagram
 ## Conservation (à valider juridiquement)
 
 Sessions expirées : 30 jours. Événements bruts de paiement : durée légale comptable. Vues : agrégées par jour, détail purgé après 90 jours. Messages et comptes supprimés : purge différée, sauf obligation légale.
+
+## 0012 : paiement des créateurs
+
+`entitlements.amount_usd` (centimes) et `commission_bps` marquent une vente. `creator_payouts` garde un paiement par créateur et par période (montants, moyen, numéro de transaction, administrateur).

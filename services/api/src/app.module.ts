@@ -15,6 +15,7 @@ import { HealthController } from './modules/health/health.controller.js';
 import { ProfilesController } from './modules/profiles/profiles.controller.js';
 import { Storage } from './integrations/storage/storage.js';
 import { BillingController } from './modules/billing/billing.controller.js';
+import { PayoutsController } from './modules/billing/payouts.controller.js';
 import { SocialController } from './modules/social/social.controller.js';
 import { DevicesController, KeyBackupController, MessagingController } from './modules/messaging/messaging.controller.js';
 import { NotificationsController } from './modules/notifications/notifications.controller.js';
@@ -34,7 +35,7 @@ export class AppModule implements OnApplicationShutdown {
       module: AppModule,
       // Compteurs en mémoire : suffisant avec une seule instance, à déplacer dans Redis ensuite.
       imports: [ThrottlerModule.forRoot([{ limit: 120, ttl: 60_000 }])],
-      controllers: [AuthController, ProfilesController, ConsentsController, ContextController, AdminController, HealthController, MediaController, PerformersController, VideosController, ModerationController, BillingController, SocialController, MessagingController, DevicesController, KeyBackupController, NotificationsController],
+      controllers: [AuthController, ProfilesController, ConsentsController, ContextController, AdminController, HealthController, MediaController, PerformersController, VideosController, ModerationController, BillingController, PayoutsController, SocialController, MessagingController, DevicesController, KeyBackupController, NotificationsController],
       providers: [
         { provide: CONFIG, useValue: config },
         { provide: DB, useFactory: () => createDb(config.databaseUrl) },

@@ -1,3 +1,5 @@
+import '../../../core/i18n/i18n.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -30,7 +32,7 @@ class _KeyGateState extends ConsumerState<KeyGate> {
   Future<void> _submit(MessagingKey key) async {
     final password = _password.text;
     final setup = key.status == KeyStatus.needsPassword;
-    final problem = password.length < 8 ? '8 caractères au moins.' : (setup && password != _confirm.text ? 'Les deux mots de passe sont différents.' : null);
+    final problem = password.length < 8 ? tr('8 caractères au moins.') : (setup && password != _confirm.text ? tr('Les deux mots de passe sont différents.') : null);
     if (problem != null) return setState(() => _error = problem);
     setState(() {
       _busy = true;
@@ -41,7 +43,7 @@ class _KeyGateState extends ConsumerState<KeyGate> {
       if (setup) {
         await vault.save(key.identity!, password);
       } else if (!await vault.restore(key.backup!, password)) {
-        _error = 'Mot de passe incorrect.';
+        _error = tr('Mot de passe incorrect.');
       }
     } catch (e) {
       _error = errorMessage(e);
@@ -53,11 +55,11 @@ class _KeyGateState extends ConsumerState<KeyGate> {
     final sure = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Repartir de zéro ?'),
-        content: const Text('Vos anciens messages ne pourront plus être lus, sur aucun téléphone.'),
+        title: Text(tr('Repartir de zéro ?')),
+        content: Text(tr('Vos anciens messages ne pourront plus être lus, sur aucun téléphone.')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Annuler')),
-          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Repartir de zéro')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('Annuler'))),
+          TextButton(onPressed: () => Navigator.pop(context, true), child: Text(tr('Repartir de zéro'))),
         ],
       ),
     );
@@ -77,15 +79,15 @@ class _KeyGateState extends ConsumerState<KeyGate> {
         const Icon(Icons.lock_outline, size: 48, color: TidousColors.pink),
         const SizedBox(height: 14),
         Text(
-          setup ? 'Protégez vos conversations' : 'Retrouvez vos conversations',
+          setup ? tr('Protégez vos conversations') : tr('Retrouvez vos conversations'),
           textAlign: TextAlign.center,
           style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 8),
         Text(
           setup
-              ? 'Choisissez un mot de passe de messagerie. Il vous servira à relire vos messages sur un nouveau téléphone. Tidous ne le connaît pas et ne peut pas le retrouver.'
-              : 'Entrez votre mot de passe de messagerie pour relire vos messages sur ce téléphone.',
+              ? tr('Choisissez un mot de passe de messagerie. Il vous servira à relire vos messages sur un nouveau téléphone. Tidous ne le connaît pas et ne peut pas le retrouver.')
+              : tr('Entrez votre mot de passe de messagerie pour relire vos messages sur ce téléphone.'),
           textAlign: TextAlign.center,
           style: const TextStyle(color: TidousColors.muted),
         ),
@@ -93,19 +95,19 @@ class _KeyGateState extends ConsumerState<KeyGate> {
         TextField(
           controller: _password,
           obscureText: true,
-          decoration: InputDecoration(labelText: 'Mot de passe de messagerie', errorText: _error),
+          decoration: InputDecoration(labelText: tr('Mot de passe de messagerie'), errorText: _error),
         ),
         if (setup) ...[
           const SizedBox(height: 10),
           TextField(
             controller: _confirm,
             obscureText: true,
-            decoration: const InputDecoration(labelText: 'Confirmez le mot de passe'),
+            decoration: InputDecoration(labelText: tr('Confirmez le mot de passe')),
           ),
         ],
         const SizedBox(height: 18),
-        FilledButton(onPressed: _busy ? null : () => _submit(key), child: Text(_busy ? 'Un instant…' : (setup ? 'Activer' : 'Retrouver mes messages'))),
-        if (!setup) TextButton(onPressed: _busy ? null : _forgot, child: const Text('J’ai oublié ce mot de passe')),
+        FilledButton(onPressed: _busy ? null : () => _submit(key), child: Text(_busy ? tr('Un instant…') : (setup ? tr('Activer') : tr('Retrouver mes messages')))),
+        if (!setup) TextButton(onPressed: _busy ? null : _forgot, child: Text(tr('J’ai oublié ce mot de passe'))),
       ],
     );
   }

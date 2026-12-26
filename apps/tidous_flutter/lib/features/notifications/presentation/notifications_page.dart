@@ -1,3 +1,5 @@
+import '../../../core/i18n/i18n.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -38,13 +40,13 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
     final items = _shown?.items;
     return Scaffold(
       appBar: AppBar(
-        leading: IconButton(tooltip: 'Retour', icon: const Icon(Icons.arrow_back), onPressed: () => context.canPop() ? context.pop() : context.go('/')),
-        title: const Text('Notifications'),
+        leading: IconButton(tooltip: tr('Retour'), icon: const Icon(Icons.arrow_back), onPressed: () => context.canPop() ? context.pop() : context.go('/')),
+        title: Text(tr('Notifications')),
       ),
       body: items == null
           ? Center(child: inbox.hasError ? Text(errorMessage(inbox.error!)) : const CircularProgressIndicator())
           : items.isEmpty
-          ? const Center(child: Text('Aucune notification.'))
+          ? Center(child: Text(tr('Aucune notification.')))
           : ListView(
               children: [
                 for (final n in items)

@@ -1,3 +1,5 @@
+import '../../../core/i18n/i18n.dart';
+
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -16,9 +18,9 @@ const _maxPhoto = 15 * 1024 * 1024;
 /// Pourquoi ce fichier ne peut pas être publié, ou null.
 String? mediaProblem(PickedFile file) {
   final mime = file.mime;
-  if (mime == null || mime == 'application/pdf') return '${file.name} : formats acceptés JPG, PNG, MP4, MOV ou WebM.';
+  if (mime == null || mime == 'application/pdf') return tr('{0} : formats acceptés JPG, PNG, MP4, MOV ou WebM.', [file.name]);
   final photo = mime.startsWith('image/');
-  if (file.size > (photo ? _maxPhoto : _maxVideo)) return '${file.name} : ${photo ? '15' : '500'} Mo au maximum.';
+  if (file.size > (photo ? _maxPhoto : _maxVideo)) return tr('{0} : {1} Mo au maximum.', [file.name, photo ? '15' : '500']);
   return null;
 }
 
@@ -76,7 +78,7 @@ class _MediaGalleryState extends ConsumerState<MediaGallery> {
       setState(() {
         _error = null;
         for (final file in picked) {
-          final problem = mediaProblem(file) ?? (_files.length >= maxMedia ? '$maxMedia éléments au maximum.' : null);
+          final problem = mediaProblem(file) ?? (_files.length >= maxMedia ? tr('{0} éléments au maximum.', [maxMedia]) : null);
           if (problem != null) {
             _error = problem;
           } else {
@@ -135,7 +137,7 @@ class _MediaGalleryState extends ConsumerState<MediaGallery> {
     return Semantics(
       button: true,
       selected: rank >= 0,
-      label: asset.type == AssetType.video ? 'Vidéo' : 'Photo',
+      label: asset.type == AssetType.video ? tr('Vidéo') : tr('Photo'),
       child: InkWell(
         onTap: () => setState(() {
           if (rank >= 0) {
@@ -143,7 +145,7 @@ class _MediaGalleryState extends ConsumerState<MediaGallery> {
           } else if (_selected.length + _files.length < maxMedia) {
             _selected.add(asset);
           } else {
-            _error = '$maxMedia éléments au maximum.';
+            _error = tr('{0} éléments au maximum.', [maxMedia]);
           }
         }),
         child: Stack(
@@ -182,8 +184,8 @@ class _MediaGalleryState extends ConsumerState<MediaGallery> {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Text('Tidous a besoin d’accéder à vos photos et vidéos.', textAlign: TextAlign.center),
-                            TextButton(onPressed: PhotoManager.openSetting, child: const Text('Ouvrir les réglages')),
+                            Text(tr('Tidous a besoin d’accéder à vos photos et vidéos.'), textAlign: TextAlign.center),
+                            TextButton(onPressed: PhotoManager.openSetting, child: Text(tr('Ouvrir les réglages'))),
                           ],
                         ),
                       )
@@ -207,19 +209,19 @@ class _MediaGalleryState extends ConsumerState<MediaGallery> {
                   children: [
                     Semantics(
                       button: true,
-                      label: 'Ouvrir mes photos et vidéos',
+                      label: tr('Ouvrir mes photos et vidéos'),
                       excludeSemantics: true,
                       onTap: _browse,
                       child: InkWell(
                         onTap: _browse,
-                        child: const ColoredBox(
+                        child: ColoredBox(
                           color: TidousColors.surface,
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Icon(Icons.add_photo_alternate_outlined, color: TidousColors.pink, size: 36),
                               SizedBox(height: 6),
-                              Text('Photos et vidéos', style: TextStyle(fontSize: 11)),
+                              Text(tr('Photos et vidéos'), style: TextStyle(fontSize: 11)),
                             ],
                           ),
                         ),
@@ -228,7 +230,7 @@ class _MediaGalleryState extends ConsumerState<MediaGallery> {
                     for (final (i, file) in _files.indexed)
                       Semantics(
                         button: true,
-                        label: 'Retirer ${file.name}',
+                        label: tr('Retirer {0}', [file.name]),
                         excludeSemantics: true,
                         onTap: () => setState(() => _files.removeAt(i)),
                         child: InkWell(
@@ -256,7 +258,7 @@ class _MediaGalleryState extends ConsumerState<MediaGallery> {
             padding: const EdgeInsets.all(12),
             child: SizedBox(
               width: double.infinity,
-              child: FilledButton(onPressed: count == 0 || _busy ? null : _continue, child: Text(count == 0 ? 'Continuer' : 'Continuer ($count)')),
+              child: FilledButton(onPressed: count == 0 || _busy ? null : _continue, child: Text(count == 0 ? tr('Continuer') : '${tr('Continuer')} ($count)')),
             ),
           ),
         ),

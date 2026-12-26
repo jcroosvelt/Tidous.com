@@ -1,3 +1,5 @@
+import '../../../core/i18n/i18n.dart';
+
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -36,7 +38,7 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Explorer'), automaticallyImplyLeading: false),
+    appBar: AppBar(title: Text(tr('Explorer')), automaticallyImplyLeading: false),
     bottomNavigationBar: const TidousNavBar(current: '/explorer'),
     body: Padding(
       padding: const EdgeInsets.all(16),
@@ -44,7 +46,7 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
         children: [
           TextField(
             maxLength: 60,
-            decoration: const InputDecoration(hintText: 'Rechercher une vidéo ou une chaîne', prefixIcon: Icon(Icons.search), counterText: ''),
+            decoration: InputDecoration(hintText: tr('Rechercher une vidéo ou une chaîne'), prefixIcon: Icon(Icons.search), counterText: ''),
             onChanged: _search,
           ),
           const SizedBox(height: 8),
@@ -55,7 +57,7 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
                   loading: () => const Center(child: CircularProgressIndicator()),
                   error: (e, _) => Center(child: Text(errorMessage(e))),
                   data: (found) => found.creators.isEmpty && found.videos.isEmpty
-                      ? const Center(child: Text('Aucun résultat.'))
+                      ? Center(child: Text(tr('Aucun résultat.')))
                       : ListView(
                           children: [
                             for (final c in found.creators)

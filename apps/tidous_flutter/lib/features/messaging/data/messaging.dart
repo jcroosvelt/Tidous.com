@@ -1,3 +1,5 @@
+import '../../../core/i18n/i18n.dart';
+
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -35,7 +37,7 @@ class MessagingRepository {
         id: j['id'] as String,
         username: j['username'] as String,
         displayName: j['displayName'] as String,
-        last: (await _read(j, j['id'] as String))?.preview ?? '🔒 Message chiffré',
+        last: (await _read(j, j['id'] as String))?.preview ?? tr('🔒 Message chiffré'),
         lastAt: DateTime.parse(j['lastAt'] as String).toLocal(),
         unread: j['unread'] as int,
       ),

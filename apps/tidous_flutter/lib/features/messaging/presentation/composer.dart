@@ -1,3 +1,5 @@
+import '../../../core/i18n/i18n.dart';
+
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -45,7 +47,7 @@ class _ComposerState extends State<Composer> {
   Future<void> _sendText() async {
     final text = _input.text.trim();
     if (text.isEmpty || _busy) return;
-    if (containsLink(text)) return _say('Les liens ne sont pas autorisés dans la messagerie.');
+    if (containsLink(text)) return _say(tr('Les liens ne sont pas autorisés dans la messagerie.'));
     _busy = true;
     if (await widget.onSend(MessageContent.text(text))) _input.clear();
     _busy = false;
@@ -55,7 +57,7 @@ class _ComposerState extends State<Composer> {
   Future<void> _record() async {
     try {
       final recorder = _recorder ??= AudioRecorder();
-      if (!await recorder.hasPermission()) return _say('Autorisez le micro pour envoyer un message vocal.');
+      if (!await recorder.hasPermission()) return _say(tr('Autorisez le micro pour envoyer un message vocal.'));
       final aac = await recorder.isEncoderSupported(AudioEncoder.aacLc);
       _mime = aac ? 'audio/mp4' : 'audio/webm';
       await recorder.start(RecordConfig(encoder: aac ? AudioEncoder.aacLc : AudioEncoder.opus, bitRate: 24000, numChannels: 1), path: await recordingPath());
@@ -70,7 +72,7 @@ class _ComposerState extends State<Composer> {
         if (_seconds >= _maxSeconds) _stop(send: true);
       });
     } catch (_) {
-      _say('Impossible d’enregistrer sur cet appareil.');
+      _say(tr('Impossible d’enregistrer sur cet appareil.'));
     }
   }
 
@@ -84,7 +86,7 @@ class _ComposerState extends State<Composer> {
       final bytes = await takeRecording(path);
       if (send) await widget.onAudio(bytes, _mime, seconds < 1 ? 1 : seconds);
     } catch (_) {
-      _say('Le message vocal n’est pas parti.');
+      _say(tr('Le message vocal n’est pas parti.'));
     }
   }
 
@@ -94,10 +96,10 @@ class _ComposerState extends State<Composer> {
       length: 2,
       child: Column(
         children: [
-          const TabBar(
+          TabBar(
             tabs: [
-              Tab(text: 'Émoticônes'),
-              Tab(text: 'Stickers'),
+              Tab(text: tr('Émoticônes')),
+              Tab(text: tr('Stickers')),
             ],
           ),
           Expanded(
@@ -125,7 +127,7 @@ class _ComposerState extends State<Composer> {
                     for (final id in stickers.keys)
                       Semantics(
                         button: true,
-                        label: 'Sticker ${stickers[id]!.word}',
+                        label: tr('Sticker {0}', [stickers[id]!.word]),
                         excludeSemantics: true,
                         child: InkWell(
                           onTap: () async {
@@ -156,12 +158,12 @@ class _ComposerState extends State<Composer> {
           child: _recording
               ? Row(
                   children: [
-                    IconButton(tooltip: 'Annuler', icon: const Icon(Icons.delete_outline), onPressed: () => _stop(send: false)),
+                    IconButton(tooltip: tr('Annuler'), icon: const Icon(Icons.delete_outline), onPressed: () => _stop(send: false)),
                     const Icon(Icons.mic, color: TidousColors.pink),
                     const SizedBox(width: 8),
-                    Expanded(child: Text('Enregistrement ${_seconds ~/ 60}:${(_seconds % 60).toString().padLeft(2, '0')}')),
+                    Expanded(child: Text(tr('Enregistrement {0}', ['${_seconds ~/ 60}:${(_seconds % 60).toString().padLeft(2, '0')}']))),
                     IconButton.filled(
-                      tooltip: 'Envoyer le message vocal',
+                      tooltip: tr('Envoyer le message vocal'),
                       onPressed: () => _stop(send: true),
                       icon: const Icon(Icons.send, color: Colors.white),
                     ),
@@ -170,24 +172,24 @@ class _ComposerState extends State<Composer> {
               : Row(
                   spacing: 6,
                   children: [
-                    IconButton(tooltip: 'Émoticônes et stickers', icon: Icon(_panel ? Icons.keyboard : Icons.emoji_emotions_outlined), onPressed: () => setState(() => _panel = !_panel)),
+                    IconButton(tooltip: tr('Émoticônes et stickers'), icon: Icon(_panel ? Icons.keyboard : Icons.emoji_emotions_outlined), onPressed: () => setState(() => _panel = !_panel)),
                     Expanded(
                       child: TextField(
                         controller: _input,
                         maxLength: 1000,
                         onChanged: (_) => setState(() {}),
                         onSubmitted: (_) => _sendText(),
-                        decoration: const InputDecoration(hintText: 'Écrire un message…', isDense: true, counterText: ''),
+                        decoration: InputDecoration(hintText: tr('Écrire un message…'), isDense: true, counterText: ''),
                       ),
                     ),
                     _input.text.trim().isEmpty
                         ? IconButton.filled(
-                            tooltip: 'Message vocal',
+                            tooltip: tr('Message vocal'),
                             onPressed: _record,
                             icon: const Icon(Icons.mic, color: Colors.white),
                           )
                         : IconButton.filled(
-                            tooltip: 'Envoyer',
+                            tooltip: tr('Envoyer'),
                             onPressed: _sendText,
                             icon: const Icon(Icons.send, color: Colors.white),
                           ),

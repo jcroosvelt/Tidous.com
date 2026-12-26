@@ -1,3 +1,5 @@
+import '../../../core/i18n/i18n.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -24,7 +26,7 @@ class PublicChannelPage extends ConsumerWidget {
     final videos = ref.watch(authorVideosProvider(username)).value ?? [];
     return Scaffold(
       appBar: AppBar(
-        leading: IconButton(tooltip: 'Retour', icon: const Icon(Icons.arrow_back), onPressed: () => context.canPop() ? context.pop() : context.go('/')),
+        leading: IconButton(tooltip: tr('Retour'), icon: const Icon(Icons.arrow_back), onPressed: () => context.canPop() ? context.pop() : context.go('/')),
         title: Text('@$username'),
       ),
       body: ref
@@ -43,7 +45,7 @@ class PublicChannelPage extends ConsumerWidget {
                   style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
                 ),
                 Text(
-                  '${channel.followers} fan${channel.followers > 1 ? 's' : ''} • ${channel.views} vue${channel.views > 1 ? 's' : ''} • ${videos.length} publication${videos.length > 1 ? 's' : ''}',
+                  '${tr(channel.followers > 1 ? '{0} fans' : '{0} fan', [channel.followers])} • ${tr(channel.views > 1 ? '{0} vues' : '{0} vue', [channel.views])} • ${tr(videos.length > 1 ? '{0} publications' : '{0} publication', [videos.length])}',
                   textAlign: TextAlign.center,
                   style: const TextStyle(color: TidousColors.muted),
                 ),
@@ -61,7 +63,7 @@ class PublicChannelPage extends ConsumerWidget {
                     if (!channel.self)
                       OutlinedButton.icon(
                         icon: const Icon(Icons.mail_outline, size: 18),
-                        label: const Text('Message'),
+                        label: Text(tr('Message')),
                         onPressed: () async {
                           if (ref.read(sessionProvider).value == null) return context.go('/connexion');
                           try {
@@ -79,12 +81,12 @@ class PublicChannelPage extends ConsumerWidget {
                     color: TidousColors.surface,
                     child: ListTile(
                       leading: const Icon(Icons.lock_outline, color: TidousColors.pink),
-                      title: Text('Abonnement : ${money(channel.subscriptionHtg, channel.subscriptionUsd, currency)} / mois'),
-                      subtitle: const Text('Le paiement n’est pas encore activé.'),
+                      title: Text(tr('Abonnement : {0} / mois', [money(channel.subscriptionHtg, channel.subscriptionUsd, currency)])),
+                      subtitle: Text(tr('Le paiement n’est pas encore activé.')),
                     ),
                   ),
                 const SizedBox(height: 10),
-                if (videos.isEmpty) const SizedBox(height: 120, child: Center(child: Text('Aucune publication pour le moment.'))) else for (final v in videos) VideoTile(v),
+                if (videos.isEmpty) SizedBox(height: 120, child: Center(child: Text(tr('Aucune publication pour le moment.')))) else for (final v in videos) VideoTile(v),
               ],
             ),
           ),

@@ -1,3 +1,5 @@
+import '../../../core/i18n/i18n.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -35,13 +37,13 @@ class _PerformerSheetState extends ConsumerState<PerformerSheet> {
   Future<void> _save() async {
     final birth = parseBirthDate(_birth.text);
     final error = _name.text.trim().length < 2
-        ? 'Indiquez le nom complet.'
+        ? tr('Indiquez le nom complet.')
         : birth == null
-        ? 'Date de naissance invalide (JJ/MM/AAAA).'
+        ? tr('Date de naissance invalide (JJ/MM/AAAA).')
         : !isAdult(birth, DateTime.now())
-        ? 'Interdit : cette personne a moins de 18 ans.'
+        ? tr('Interdit : cette personne a moins de 18 ans.')
         : _identity == null
-        ? 'Joignez la pièce d’identité.'
+        ? tr('Joignez la pièce d’identité.')
         : null;
     if (error != null) return setState(() => _error = error);
     setState(() {
@@ -80,30 +82,30 @@ class _PerformerSheetState extends ConsumerState<PerformerSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 12,
         children: [
-          Text(widget.self ? 'Ma pièce d’identité' : 'Personne filmée', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+          Text(widget.self ? tr('Ma pièce d’identité') : tr('Personne filmée'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
           Text(
-            widget.self ? 'Demandée une seule fois. Seul un administrateur la consulte pour vérifier votre âge.' : 'Seul un administrateur consulte la pièce pour vérifier l’âge.',
+            widget.self ? tr('Demandée une seule fois. Seul un administrateur la consulte pour vérifier votre âge.') : tr('Seul un administrateur consulte la pièce pour vérifier l’âge.'),
             style: const TextStyle(color: TidousColors.muted),
           ),
           TextField(
             controller: _name,
-            decoration: const InputDecoration(labelText: 'Nom complet (comme sur la pièce)'),
+            decoration: InputDecoration(labelText: tr('Nom complet (comme sur la pièce)')),
           ),
           TextField(
             controller: _birth,
             keyboardType: TextInputType.datetime,
-            decoration: const InputDecoration(labelText: 'Date de naissance (JJ/MM/AAAA)'),
+            decoration: InputDecoration(labelText: tr('Date de naissance (JJ/MM/AAAA)')),
           ),
-          _file('Pièce d’identité', _identity, (f) => _identity = f),
+          _file(tr('Pièce d’identité'), _identity, (f) => _identity = f),
           if (_error != null) Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
           FilledButton(
             onPressed: _busy ? null : _save,
             child: Text(
               _busy
-                  ? 'Envoi…'
+                  ? tr('Envoi…')
                   : widget.self
-                  ? 'Envoyer ma pièce'
-                  : 'Ajouter cette personne',
+                  ? tr('Envoyer ma pièce')
+                  : tr('Ajouter cette personne'),
             ),
           ),
         ],

@@ -1,3 +1,5 @@
+import '../../../core/i18n/i18n.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -24,7 +26,7 @@ class SessionsPage extends ConsumerWidget {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Appareils connectés')),
+      appBar: AppBar(title: Text(tr('Appareils connectés'))),
       body: ref
           .watch(sessionsProvider)
           .when(
@@ -34,7 +36,7 @@ class SessionsPage extends ConsumerWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(errorMessage(e)),
-                  TextButton(onPressed: () => ref.invalidate(sessionsProvider), child: const Text('Réessayer')),
+                  TextButton(onPressed: () => ref.invalidate(sessionsProvider), child: Text(tr('Réessayer'))),
                 ],
               ),
             ),
@@ -43,9 +45,9 @@ class SessionsPage extends ConsumerWidget {
                 for (final s in items)
                   ListTile(
                     leading: const Icon(Icons.devices),
-                    title: Text(s.current ? '${s.label} (cet appareil)' : s.label),
-                    subtitle: Text('Connecté le ${date(s.createdAt)}'),
-                    trailing: s.current ? null : TextButton(onPressed: () => revoke(s.id), child: const Text('Déconnecter')),
+                    title: Text(s.current ? tr('{0} (cet appareil)', [s.label]) : s.label),
+                    subtitle: Text(tr('Connecté le {0}', [date(s.createdAt)])),
+                    trailing: s.current ? null : TextButton(onPressed: () => revoke(s.id), child: Text(tr('Déconnecter'))),
                   ),
               ],
             ),

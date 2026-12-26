@@ -1,3 +1,5 @@
+import '../../../core/i18n/i18n.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -44,16 +46,16 @@ class _ModerationWordsState extends ConsumerState<ModerationWords> {
     final words = ref.watch(moderationWordsProvider).value ?? const <String>[];
     return ExpansionTile(
       tilePadding: EdgeInsets.zero,
-      title: const Text('Mots surveillés', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-      subtitle: const Text('Un de ces mots dans un titre ou une légende signale la publication.'),
+      title: Text(tr('Mots surveillés'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+      subtitle: Text(tr('Un de ces mots dans un titre ou une légende signale la publication.')),
       children: [
         TextField(
           controller: _word,
           maxLength: 40,
           onSubmitted: (_) => _add(),
           decoration: InputDecoration(
-            labelText: 'Ajouter un mot',
-            suffixIcon: IconButton(tooltip: 'Ajouter le mot', icon: const Icon(Icons.add), onPressed: _add),
+            labelText: tr('Ajouter un mot'),
+            suffixIcon: IconButton(tooltip: tr('Ajouter le mot'), icon: const Icon(Icons.add), onPressed: _add),
           ),
         ),
         Wrap(
@@ -61,7 +63,7 @@ class _ModerationWordsState extends ConsumerState<ModerationWords> {
           runSpacing: 6,
           children: [
             for (final word in words)
-              InputChip(label: Text(word), deleteButtonTooltipMessage: 'Retirer $word', onDeleted: () => _run(() => ref.read(videoRepositoryProvider).removeModerationWord(word))),
+              InputChip(label: Text(word), deleteButtonTooltipMessage: tr('Retirer {0}', [word]), onDeleted: () => _run(() => ref.read(videoRepositoryProvider).removeModerationWord(word))),
           ],
         ),
       ],

@@ -1,3 +1,5 @@
+import '../../../core/i18n/i18n.dart';
+
 import 'dart:async';
 import 'dart:math';
 
@@ -111,20 +113,20 @@ class Video {
   final int? priceHtg, priceUsd, subscriptionHtg, subscriptionUsd;
   bool get isPhoto => kind == 'photo';
   String get accessLabel => switch (access) {
-    'subscribers' => 'Abonnés',
-    'paid' => 'Payant',
-    _ => 'Gratuit',
+    'subscribers' => tr('Abonnés'),
+    'paid' => tr('Payant'),
+    _ => tr('Gratuit'),
   };
 
   String get durationLabel => '${duration.inMinutes.toString().padLeft(2, '0')}:${(duration.inSeconds % 60).toString().padLeft(2, '0')}';
 
   String get statusLabel => switch (status) {
-    'processing' => 'Traitement en cours',
-    'in_review' => 'En attente de vérification',
-    'published' => 'Publiée',
-    'rejected' => 'Refusée',
-    'failed' => 'Fichier illisible',
-    _ => 'Retirée',
+    'processing' => tr('Traitement en cours'),
+    'in_review' => tr('En attente de vérification'),
+    'published' => tr('Publiée'),
+    'rejected' => tr('Refusée'),
+    'failed' => tr('Fichier illisible'),
+    _ => tr('Retirée'),
   };
 }
 

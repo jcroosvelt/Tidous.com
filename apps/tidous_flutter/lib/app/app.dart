@@ -1,3 +1,5 @@
+import '../core/i18n/i18n.dart';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -19,9 +21,14 @@ class TidousApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     ref.watch(deviceIdentityProvider);
+    ref.watch(languageProvider);
+    ref.listen(languageProvider, (_, _) => WidgetsBinding.instance.addPostFrameCallback((_) => rebuildAll(context)));
     return MaterialApp.router(
+      locale: currentLocale,
+      supportedLocales: [for (final code in languages.keys) Locale(code)],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       // Titre de l'onglet et de la tâche : suit l'icône choisie.
-      title: appIcons[ref.watch(appIconProvider)]!,
+      title: tr(appIcons[ref.watch(appIconProvider)]!),
       theme: tidousTheme(),
       debugShowCheckedModeBanner: false,
       routerConfig: ref.watch(routerProvider),

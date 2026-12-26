@@ -1,3 +1,5 @@
+import '../../../core/i18n/i18n.dart';
+
 import 'dart:async';
 
 import 'package:flutter/services.dart';
@@ -81,7 +83,7 @@ class _TidousPlayerState extends State<TidousPlayer> {
         aspectRatio: 16 / 9,
         child: ColoredBox(
           color: Colors.black,
-          child: Center(child: _failed ? const Text('Lecture impossible sur cet appareil.') : const CircularProgressIndicator(color: TidousColors.pink)),
+          child: Center(child: _failed ? Text(tr('Lecture impossible sur cet appareil.')) : const CircularProgressIndicator(color: TidousColors.pink)),
         ),
       );
     }
@@ -187,7 +189,7 @@ class _SurfaceState extends State<_Surface> {
                     mainAxisSize: MainAxisSize.min,
                     spacing: 18,
                     children: [
-                      _button(Icons.replay_10, 'Reculer de 10 secondes', () => _jump(-10), size: 34),
+                      _button(Icons.replay_10, tr('Reculer de 10 secondes'), () => _jump(-10), size: 34),
                       DecoratedBox(
                         decoration: const BoxDecoration(gradient: TidousColors.gradient, shape: BoxShape.circle),
                         child: _button(
@@ -196,12 +198,12 @@ class _SurfaceState extends State<_Surface> {
                               : value.isPlaying
                               ? Icons.pause
                               : Icons.play_arrow,
-                          value.isPlaying ? 'Pause' : 'Lire',
+                          value.isPlaying ? tr('Pause') : tr('Lire'),
                           _toggle,
                           size: 38,
                         ),
                       ),
-                      _button(Icons.forward_10, 'Avancer de 10 secondes', () => _jump(10), size: 34),
+                      _button(Icons.forward_10, tr('Avancer de 10 secondes'), () => _jump(10), size: 34),
                     ],
                   ),
                 ),
@@ -220,10 +222,14 @@ class _SurfaceState extends State<_Surface> {
                             const SizedBox(width: 14),
                             Text('${clock(value.position)} / ${clock(value.duration)}', style: const TextStyle(color: Colors.white, fontSize: 12)),
                             const Spacer(),
-                            _button(value.volume == 0 ? Icons.volume_off : Icons.volume_up, value.volume == 0 ? 'Activer le son' : 'Couper le son', () => _video.setVolume(value.volume == 0 ? 1 : 0)),
-                            _button(value.isLooping ? Icons.repeat_on : Icons.repeat, 'Lire en boucle', () => _video.setLooping(!value.isLooping)),
+                            _button(
+                              value.volume == 0 ? Icons.volume_off : Icons.volume_up,
+                              value.volume == 0 ? tr('Activer le son') : tr('Couper le son'),
+                              () => _video.setVolume(value.volume == 0 ? 1 : 0),
+                            ),
+                            _button(value.isLooping ? Icons.repeat_on : Icons.repeat, tr('Lire en boucle'), () => _video.setLooping(!value.isLooping)),
                             PopupMenuButton<double>(
-                              tooltip: 'Vitesse',
+                              tooltip: tr('Vitesse'),
                               initialValue: value.playbackSpeed,
                               onSelected: _video.setPlaybackSpeed,
                               itemBuilder: (_) => [
@@ -237,8 +243,8 @@ class _SurfaceState extends State<_Surface> {
                                 ),
                               ),
                             ),
-                            if (widget.onDownload case final download?) _button(Icons.download, 'Télécharger la vidéo', download),
-                            _button(widget.fullscreen ? Icons.fullscreen_exit : Icons.fullscreen, widget.fullscreen ? 'Quitter le plein écran' : 'Plein écran', widget.onFullscreen),
+                            if (widget.onDownload case final download?) _button(Icons.download, tr('Télécharger la vidéo'), download),
+                            _button(widget.fullscreen ? Icons.fullscreen_exit : Icons.fullscreen, widget.fullscreen ? tr('Quitter le plein écran') : tr('Plein écran'), widget.onFullscreen),
                           ],
                         ),
                       ],
@@ -269,7 +275,7 @@ class _SeekBar extends StatelessWidget {
         void seek(double x) => video.seekTo(value.duration * (x / box.maxWidth).clamp(0.0, 1.0));
         return Semantics(
           slider: true,
-          label: 'Position',
+          label: tr('Position'),
           value: clock(value.position),
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,

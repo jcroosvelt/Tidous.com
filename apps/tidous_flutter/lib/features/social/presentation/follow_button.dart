@@ -1,3 +1,5 @@
+import '../../../core/i18n/i18n.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -26,13 +28,13 @@ class FollowButton extends ConsumerWidget {
           showDialog<void>(
             context: context,
             builder: (context) => AlertDialog(
-              title: Text('S’abonner à @$username'),
-              content: Text('$price par mois.\n\nLe paiement n’est pas encore activé.'),
-              actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Fermer'))],
+              title: Text(tr('S’abonner à @{0}', [username])),
+              content: Text(tr('{0} par mois.\n\nLe paiement n’est pas encore activé.', [price])),
+              actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Fermer')))],
             ),
           );
         },
-        child: const Text('S’abonner'),
+        child: Text(tr('S’abonner')),
       );
     }
     return FilledButton(
@@ -46,7 +48,7 @@ class FollowButton extends ConsumerWidget {
           if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorMessage(e))));
         }
       },
-      child: Text(channel.followed ? 'Suivi' : 'Suivre'),
+      child: Text(channel.followed ? tr('Suivi') : tr('Suivre')),
     );
   }
 }

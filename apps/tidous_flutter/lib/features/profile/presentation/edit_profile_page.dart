@@ -1,3 +1,5 @@
+import '../../../core/i18n/i18n.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -34,7 +36,7 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
     try {
       final profile = await ref.read(profileRepositoryProvider).update(displayName: _name.text.trim(), bio: _bio.text.trim(), private: _private);
       ref.read(sessionProvider.notifier).signedIn(profile);
-      messenger.showSnackBar(const SnackBar(content: Text('Profil enregistré.')));
+      messenger.showSnackBar(SnackBar(content: Text(tr('Profil enregistré.'))));
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(errorMessage(e))));
     } finally {
@@ -44,7 +46,7 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Mon profil')),
+    appBar: AppBar(title: Text(tr('Mon profil'))),
     body: Form(
       key: _form,
       child: ListView(
@@ -53,25 +55,25 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
           TextFormField(
             controller: _name,
             maxLength: 60,
-            decoration: const InputDecoration(labelText: 'Pseudo affiché'),
-            validator: (v) => v != null && v.trim().isNotEmpty ? null : 'Entrez un nom.',
+            decoration: InputDecoration(labelText: tr('Pseudo affiché')),
+            validator: (v) => v != null && v.trim().isNotEmpty ? null : tr('Entrez un nom.'),
           ),
           const SizedBox(height: 8),
           TextFormField(
             controller: _bio,
             maxLength: 500,
             maxLines: 4,
-            decoration: const InputDecoration(labelText: 'Biographie'),
+            decoration: InputDecoration(labelText: tr('Biographie')),
           ),
           SwitchListTile(
             value: _private,
             onChanged: (v) => setState(() => _private = v),
-            title: const Text('Profil privé'),
-            subtitle: const Text('Les autres ne pourront pas voir votre profil.'),
+            title: Text(tr('Profil privé')),
+            subtitle: Text(tr('Les autres ne pourront pas voir votre profil.')),
             contentPadding: EdgeInsets.zero,
           ),
           const SizedBox(height: 16),
-          FilledButton(onPressed: _busy ? null : _save, child: Text(_busy ? 'Enregistrement…' : 'Enregistrer')),
+          FilledButton(onPressed: _busy ? null : _save, child: Text(_busy ? tr('Enregistrement…') : tr('Enregistrer'))),
         ],
       ),
     ),

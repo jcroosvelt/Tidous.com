@@ -1,3 +1,5 @@
+import '../../../core/i18n/i18n.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -33,9 +35,10 @@ class AgeGate extends ConsumerWidget {
               spacing: 14,
               children: [
                 const Center(child: Brand(height: 56)),
-                const Text('Tidous est réservé aux personnes de 18 ans et plus.', textAlign: TextAlign.center, style: TextStyle(fontSize: 17)),
-                FilledButton(onPressed: () => ref.read(adultConfirmedProvider.notifier).confirm(), child: const Text('J’ai 18 ans ou plus')),
-                TextButton(onPressed: () => context.go('/connexion'), child: const Text('Se connecter')),
+                Text(tr('Tidous est réservé aux personnes de 18 ans et plus.'), textAlign: TextAlign.center, style: TextStyle(fontSize: 17)),
+                FilledButton(onPressed: () => ref.read(adultConfirmedProvider.notifier).confirm(), child: Text(tr('J’ai 18 ans ou plus'))),
+                const LanguagePicker(),
+                TextButton(onPressed: () => context.go('/connexion'), child: Text(tr('Se connecter'))),
               ],
             ),
           ),

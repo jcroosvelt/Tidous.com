@@ -1,3 +1,5 @@
+import '../../../core/i18n/i18n.dart';
+
 import 'dart:async';
 
 import 'package:audioplayers/audioplayers.dart';
@@ -54,7 +56,7 @@ class _AudioBubbleState extends ConsumerState<AudioBubble> {
       mainAxisSize: MainAxisSize.min,
       children: [
         IconButton(
-          tooltip: _playing ? 'Arrêter' : 'Écouter le message vocal',
+          tooltip: _playing ? tr('Arrêter') : tr('Écouter le message vocal'),
           onPressed: _toggle,
           icon: Icon(_playing ? Icons.stop_circle : Icons.play_circle, color: Colors.white, size: 30),
         ),

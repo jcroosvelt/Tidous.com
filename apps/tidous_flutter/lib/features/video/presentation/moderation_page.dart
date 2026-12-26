@@ -1,3 +1,6 @@
+import '../../billing/presentation/admin_payouts.dart';
+import '../../../core/i18n/i18n.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -32,8 +35,8 @@ class ModerationPage extends ConsumerWidget {
       mainAxisAlignment: MainAxisAlignment.end,
       spacing: 8,
       children: [
-        OutlinedButton(onPressed: () => run(() => ref.read(videoRepositoryProvider).decide(kind, id, false, 'Contenu non conforme.')), child: const Text('Refuser')),
-        FilledButton(onPressed: () => run(() => ref.read(videoRepositoryProvider).decide(kind, id, true)), child: const Text('Valider')),
+        OutlinedButton(onPressed: () => run(() => ref.read(videoRepositoryProvider).decide(kind, id, false, tr('Contenu non conforme.'))), child: Text(tr('Refuser'))),
+        FilledButton(onPressed: () => run(() => ref.read(videoRepositoryProvider).decide(kind, id, true)), child: Text(tr('Valider'))),
       ],
     );
 
@@ -49,7 +52,7 @@ class ModerationPage extends ConsumerWidget {
                 context: context,
                 builder: (context) => Dialog(
                   child: file['mime'] == 'application/pdf'
-                      ? const Padding(padding: EdgeInsets.all(24), child: Text('Document PDF : l’aperçu n’est pas encore disponible.'))
+                      ? Padding(padding: EdgeInsets.all(24), child: Text(tr('Document PDF : l’aperçu n’est pas encore disponible.')))
                       : InteractiveViewer(child: Image.memory(bytes)),
                 ),
               );
@@ -58,8 +61,8 @@ class ModerationPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        leading: IconButton(tooltip: 'Retour', icon: const Icon(Icons.arrow_back), onPressed: () => context.canPop() ? context.pop() : context.go('/')),
-        title: Text(admin ? 'Administration' : 'Modération'),
+        leading: IconButton(tooltip: tr('Retour'), icon: const Icon(Icons.arrow_back), onPressed: () => context.canPop() ? context.pop() : context.go('/')),
+        title: Text(admin ? tr('Administration') : tr('Modération')),
       ),
       body: ref
           .watch(queueProvider)
@@ -74,8 +77,9 @@ class ModerationPage extends ConsumerWidget {
                 padding: const EdgeInsets.all(16),
                 children: [
                   if (admin) const AdminOffers(),
+                  if (admin) const AdminPayouts(),
                   if (admin) const ModerationWords(),
-                  Text('Signalements (${reports.length})', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                  Text('${tr('Signalements')} (${reports.length})', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
                   for (final r in reports)
                     Card(
                       color: TidousColors.surface,
@@ -85,7 +89,7 @@ class ModerationPage extends ConsumerWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              r['reason'] == 'keyword' ? 'Signalement automatique' : reportReasons[r['reason']] ?? '',
+                              r['reason'] == 'keyword' ? tr('Signalement automatique') : tr(reportReasons[r['reason']] ?? ''),
                               style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFFFFC300)),
                             ),
                             if ((r['details'] as String).isNotEmpty) Text(r['details'] as String, style: const TextStyle(color: TidousColors.muted)),
@@ -96,16 +100,16 @@ class ModerationPage extends ConsumerWidget {
                               children: [
                                 OutlinedButton(
                                   onPressed: () => run(() => ref.read(videoRepositoryProvider).decide('reports', r['id'] as String, false)),
-                                  child: Text(r['reason'] == 'keyword' ? 'Autoriser' : 'Ignorer'),
+                                  child: Text(r['reason'] == 'keyword' ? tr('Autoriser') : tr('Ignorer')),
                                 ),
-                                FilledButton(onPressed: () => run(() => ref.read(videoRepositoryProvider).decide('reports', r['id'] as String, true)), child: const Text('Retirer la vidéo')),
+                                FilledButton(onPressed: () => run(() => ref.read(videoRepositoryProvider).decide('reports', r['id'] as String, true)), child: Text(tr('Retirer la vidéo'))),
                               ],
                             ),
                           ],
                         ),
                       ),
                     ),
-                  if (commentReports.isNotEmpty) Text('Commentaires signalés (${commentReports.length})', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                  if (commentReports.isNotEmpty) Text('${tr('Commentaires signalés')} (${commentReports.length})', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
                   for (final r in commentReports)
                     Card(
                       color: TidousColors.surface,
@@ -115,7 +119,7 @@ class ModerationPage extends ConsumerWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              commentReasons[r['reason']] ?? '',
+                              tr(commentReasons[r['reason']] ?? ''),
                               style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFFFFC300)),
                             ),
                             Text('@${r['author']} : ${r['body']}'),
@@ -123,8 +127,8 @@ class ModerationPage extends ConsumerWidget {
                               mainAxisAlignment: MainAxisAlignment.end,
                               spacing: 8,
                               children: [
-                                OutlinedButton(onPressed: () => run(() => ref.read(videoRepositoryProvider).decide('comment-reports', r['id'] as String, false)), child: const Text('Ignorer')),
-                                FilledButton(onPressed: () => run(() => ref.read(videoRepositoryProvider).decide('comment-reports', r['id'] as String, true)), child: const Text('Retirer')),
+                                OutlinedButton(onPressed: () => run(() => ref.read(videoRepositoryProvider).decide('comment-reports', r['id'] as String, false)), child: Text(tr('Ignorer'))),
+                                FilledButton(onPressed: () => run(() => ref.read(videoRepositoryProvider).decide('comment-reports', r['id'] as String, true)), child: Text(tr('Retirer'))),
                               ],
                             ),
                           ],
@@ -133,7 +137,7 @@ class ModerationPage extends ConsumerWidget {
                     ),
                   const SizedBox(height: 20),
                   if (admin) ...[
-                    Text('Personnes à vérifier (${people.length})', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                    Text('${tr('Personnes à vérifier')} (${people.length})', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
                     for (final p in people)
                       Card(
                         color: TidousColors.surface,
@@ -143,8 +147,8 @@ class ModerationPage extends ConsumerWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text('${p['legalName']}${p['isSelf'] == true ? ' (créateur)' : ''}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                              Text('Né(e) le ${(p['dateOfBirth'] as String).split('-').reversed.join('/')}', style: const TextStyle(color: TidousColors.muted)),
-                              document('Pièce d’identité', p['identity'] as Map<String, dynamic>?),
+                              Text(tr('Né(e) le {0}', [(p['dateOfBirth'] as String).split('-').reversed.join('/')]), style: const TextStyle(color: TidousColors.muted)),
+                              document(tr('Pièce d’identité'), p['identity'] as Map<String, dynamic>?),
                               decision('performers', p['id'] as String),
                             ],
                           ),

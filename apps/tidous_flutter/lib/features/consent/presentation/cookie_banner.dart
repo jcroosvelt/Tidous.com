@@ -1,3 +1,5 @@
+import '../../../core/i18n/i18n.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -38,10 +40,10 @@ class CookieBanner extends ConsumerWidget {
             alignment: WrapAlignment.center,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              const Text('Tidous utilise des cookies nécessaires à la connexion. Les autres sont facultatifs.'),
+              Text(tr('Tidous utilise des cookies nécessaires à la connexion. Les autres sont facultatifs.')),
               // Refuser et accepter ont la même importance visuelle.
-              OutlinedButton(onPressed: () => choose(false), child: const Text('Refuser les facultatifs')),
-              OutlinedButton(onPressed: () => choose(true), child: const Text('Tout accepter')),
+              OutlinedButton(onPressed: () => choose(false), child: Text(tr('Refuser les facultatifs'))),
+              OutlinedButton(onPressed: () => choose(true), child: Text(tr('Tout accepter'))),
             ],
           ),
         ),

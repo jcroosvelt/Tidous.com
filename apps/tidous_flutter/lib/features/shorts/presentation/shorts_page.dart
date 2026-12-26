@@ -1,3 +1,5 @@
+import '../../../core/i18n/i18n.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -32,10 +34,10 @@ class _ShortsPageState extends ConsumerState<ShortsPage> {
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (e, _) => Center(child: Text(errorMessage(e))),
           data: (shorts) => shorts.isEmpty
-              ? const Center(
+              ? Center(
                   child: Padding(
                     padding: EdgeInsets.all(32),
-                    child: Text('Aucun Short pour le moment.\nPubliez une vidéo verticale de 90 secondes au plus.', textAlign: TextAlign.center),
+                    child: Text(tr('Aucun Short pour le moment.\nPubliez une vidéo verticale de 90 secondes au plus.'), textAlign: TextAlign.center),
                   ),
                 )
               : PageView.builder(
@@ -140,13 +142,13 @@ class _ShortState extends ConsumerState<_Short> {
                     children: [
                       const Brand(height: 26),
                       const SizedBox(width: 8),
-                      const Text(
-                        'Shorts',
+                      Text(
+                        tr('Shorts'),
                         style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Colors.white),
                       ),
                       const Spacer(),
                       IconButton(
-                        tooltip: 'Rechercher',
+                        tooltip: tr('Rechercher'),
                         icon: const Icon(Icons.search, color: Colors.white),
                         onPressed: () => context.go('/explorer'),
                       ),
@@ -154,9 +156,9 @@ class _ShortState extends ConsumerState<_Short> {
                   ),
                   const Spacer(),
                   if (video.locked)
-                    const Chip(
+                    Chip(
                       avatar: Icon(Icons.lock_outline, size: 16, color: TidousColors.pink),
-                      label: Text('Aperçu'),
+                      label: Text(tr('Aperçu')),
                     ),
                   Row(
                     children: [
@@ -180,7 +182,7 @@ class _ShortState extends ConsumerState<_Short> {
                     style: TextButton.styleFrom(foregroundColor: Colors.white, padding: EdgeInsets.zero),
                     onPressed: () => context.push('/video/${video.id}'),
                     icon: const Icon(Icons.chat_bubble_outline, size: 18),
-                    label: Text('${video.likes} j’aime • ${video.comments} commentaire${video.comments > 1 ? 's' : ''}'),
+                    label: Text('${tr('{0} j’aime', [video.likes])} • ${tr(video.comments > 1 ? '{0} commentaires' : '{0} commentaire', [video.comments])}'),
                   ),
                 ],
               ),

@@ -1,3 +1,5 @@
+import '../../../core/i18n/i18n.dart';
+
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -60,7 +62,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
         await send(thread, me.id);
         sent = true;
       } on RecipientNotReady {
-        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${thread.displayName} doit d’abord rouvrir Tidous pour recevoir des messages chiffrés.')));
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('{0} doit d’abord rouvrir Tidous pour recevoir des messages chiffrés.', [thread.displayName]))));
       }
     });
     return sent;
@@ -75,7 +77,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
       child: content?.type == 'audio'
           ? AudioBubble(widget.id, content!, key: ValueKey(content.audioId))
           : Text(
-              content == null ? '🔒 Illisible sur cet appareil' : maskLinks(content.text),
+              content == null ? tr('🔒 Illisible sur cet appareil') : maskLinks(content.text),
               style: TextStyle(color: Colors.white, fontStyle: content == null ? FontStyle.italic : null),
             ),
     );
@@ -87,11 +89,14 @@ class _ChatPageState extends ConsumerState<ChatPage> {
     await showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Code de sécurité'),
+        title: Text(tr('Code de sécurité')),
         content: Text(
-          '$code\n\nComparez ce code avec ${thread.displayName}, de vive voix. S’il est identique, personne ne s’est glissé entre vous. Il change quand l’un de vous utilise un nouvel appareil.',
+          tr('{0}\n\nComparez ce code avec {1}, de vive voix. S’il est identique, personne ne s’est glissé entre vous. Il change quand l’un de vous utilise un nouvel appareil.', [
+            code,
+            thread.displayName,
+          ]),
         ),
-        actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Fermer'))],
+        actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Fermer')))],
       ),
     );
   }
@@ -102,7 +107,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
     final thread = loaded.value;
     return Scaffold(
       appBar: AppBar(
-        leading: IconButton(tooltip: 'Retour', icon: const Icon(Icons.arrow_back), onPressed: () => context.canPop() ? context.pop() : context.go('/messages')),
+        leading: IconButton(tooltip: tr('Retour'), icon: const Icon(Icons.arrow_back), onPressed: () => context.canPop() ? context.pop() : context.go('/messages')),
         titleSpacing: 0,
         title: thread == null
             ? null
@@ -119,15 +124,15 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                 ),
               ),
         actions: [
-          IconButton(tooltip: 'Appel audio', icon: const Icon(Icons.call), onPressed: () => notAvailable(context)),
-          IconButton(tooltip: 'Appel vidéo', icon: const Icon(Icons.videocam), onPressed: () => notAvailable(context)),
+          IconButton(tooltip: tr('Appel audio'), icon: const Icon(Icons.call), onPressed: () => notAvailable(context)),
+          IconButton(tooltip: tr('Appel vidéo'), icon: const Icon(Icons.videocam), onPressed: () => notAvailable(context)),
           if (thread != null)
             PopupMenuButton<String>(
-              tooltip: 'Options',
+              tooltip: tr('Options'),
               onSelected: (option) => option == 'code' ? _showCode(thread) : _run(() => ref.read(messagingRepositoryProvider).block(thread.userId, option == 'block')),
               itemBuilder: (_) => [
-                const PopupMenuItem(value: 'code', child: Text('Code de sécurité')),
-                PopupMenuItem(value: thread.iBlocked ? 'unblock' : 'block', child: Text(thread.iBlocked ? 'Débloquer' : 'Bloquer')),
+                PopupMenuItem(value: 'code', child: Text(tr('Code de sécurité'))),
+                PopupMenuItem(value: thread.iBlocked ? 'unblock' : 'block', child: Text(thread.iBlocked ? tr('Débloquer') : tr('Bloquer'))),
               ],
             ),
         ],
@@ -137,10 +142,10 @@ class _ChatPageState extends ConsumerState<ChatPage> {
             ? Center(child: loaded.hasError ? Text(errorMessage(loaded.error!)) : const CircularProgressIndicator())
             : Column(
                 children: [
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                     child: Text(
-                      '🔒 Messages chiffrés de bout en bout : Tidous ne peut pas les lire.',
+                      tr('🔒 Messages chiffrés de bout en bout : Tidous ne peut pas les lire.'),
                       textAlign: TextAlign.center,
                       style: TextStyle(fontSize: 11, color: TidousColors.muted),
                     ),
@@ -169,9 +174,9 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                     ),
                   ),
                   if (thread.blocked)
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.all(16),
-                      child: Text('Vous ne pouvez plus vous écrire.', style: TextStyle(color: TidousColors.muted)),
+                      child: Text(tr('Vous ne pouvez plus vous écrire.'), style: TextStyle(color: TidousColors.muted)),
                     )
                   else if (!thread.canWrite)
                     Padding(
@@ -179,11 +184,11 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                       child: Column(
                         children: [
                           Text(
-                            'Seuls les abonnés de ${thread.displayName} peuvent lui écrire.',
+                            tr('Seuls les abonnés de {0} peuvent lui écrire.', [thread.displayName]),
                             textAlign: TextAlign.center,
                             style: const TextStyle(color: TidousColors.muted),
                           ),
-                          TextButton(onPressed: () => context.push('/c/${thread.username}'), child: const Text('Voir sa chaîne')),
+                          TextButton(onPressed: () => context.push('/c/${thread.username}'), child: Text(tr('Voir sa chaîne'))),
                         ],
                       ),
                     )

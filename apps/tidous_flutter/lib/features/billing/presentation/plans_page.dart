@@ -1,3 +1,5 @@
+import '../../../core/i18n/i18n.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -16,8 +18,8 @@ class PlansPage extends ConsumerWidget {
     final currency = ref.watch(currencyProvider).value ?? 'USD';
     return Scaffold(
       appBar: AppBar(
-        leading: IconButton(tooltip: 'Retour', icon: const Icon(Icons.arrow_back), onPressed: () => context.canPop() ? context.pop() : context.go('/')),
-        title: const Text('Abonnement Tidous'),
+        leading: IconButton(tooltip: tr('Retour'), icon: const Icon(Icons.arrow_back), onPressed: () => context.canPop() ? context.pop() : context.go('/')),
+        title: Text(tr('Abonnement Tidous')),
       ),
       body: ref
           .watch(plansProvider)
@@ -32,25 +34,25 @@ class PlansPage extends ConsumerWidget {
                     color: TidousColors.surface,
                     child: ListTile(
                       leading: const Icon(Icons.verified, color: Color(0xFF4ADE80)),
-                      title: const Text('Abonnement actif'),
-                      subtitle: Text('Jusqu’au ${until.day.toString().padLeft(2, '0')}/${until.month.toString().padLeft(2, '0')}/${until.year}'),
+                      title: Text(tr('Abonnement actif')),
+                      subtitle: Text(tr('Jusqu’au {0}', ['${until.day.toString().padLeft(2, '0')}/${until.month.toString().padLeft(2, '0')}/${until.year}'])),
                     ),
                   ),
-                const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: Text('Les contenus gratuits restent gratuits. L’abonnement ajoute :')),
-                const ListTile(
+                Padding(padding: EdgeInsets.symmetric(vertical: 12), child: Text(tr('Les contenus gratuits restent gratuits. L’abonnement ajoute :'))),
+                ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: Icon(Icons.download, color: TidousColors.pink),
-                  title: Text('Le téléchargement des vidéos et des photos'),
+                  title: Text(tr('Le téléchargement des vidéos et des photos')),
                 ),
-                const ListTile(
+                ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: Icon(Icons.screenshot_outlined, color: TidousColors.pink),
-                  title: Text('Les captures d’écran'),
+                  title: Text(tr('Les captures d’écran')),
                 ),
-                const ListTile(
+                ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: Icon(Icons.apps, color: TidousColors.pink),
-                  title: Text('Le choix de l’icône de l’application'),
+                  title: Text(tr('Le choix de l’icône de l’application')),
                 ),
                 for (final plan in plans.items)
                   Container(
@@ -68,20 +70,20 @@ class PlansPage extends ConsumerWidget {
                               children: [
                                 Text(plan.label, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                                 Text(
-                                  plan.usd == null ? 'Prix à venir' : '${money(plan.htg, plan.usd, currency)} / ${plan.code == 'annual' ? 'an' : 'mois'}',
+                                  plan.usd == null ? tr('Prix à venir') : '${money(plan.htg, plan.usd, currency)} / ${plan.code == 'annual' ? tr('an') : tr('mois')}',
                                   style: const TextStyle(color: TidousColors.muted),
                                 ),
                               ],
                             ),
                           ),
-                          const FilledButton(onPressed: null, child: Text('Bientôt')),
+                          FilledButton(onPressed: null, child: Text(tr('Bientôt'))),
                         ],
                       ),
                     ),
                   ),
-                const Padding(
+                Padding(
                   padding: EdgeInsets.only(top: 18),
-                  child: Text('Le paiement par MonCash, NatCash et carte bancaire n’est pas encore activé.', style: TextStyle(color: TidousColors.muted)),
+                  child: Text(tr('Le paiement par MonCash, NatCash et carte bancaire n’est pas encore activé.'), style: TextStyle(color: TidousColors.muted)),
                 ),
               ],
             ),
