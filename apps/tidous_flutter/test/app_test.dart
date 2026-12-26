@@ -1,0 +1,106 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:tidous_flutter/app/app.dart';
+import 'package:tidous_flutter/app/router/app_router.dart';
+import 'package:tidous_flutter/core/auth/token_store.dart';
+import 'package:tidous_flutter/core/network/api_client.dart';
+import 'package:tidous_flutter/features/auth/domain/profile.dart';
+import 'package:tidous_flutter/features/auth/presentation/register_page.dart';
+
+class MemoryStore implements TokenStore {
+  MemoryStore([this.value]);
+  String? value;
+  @override
+  Future<String?> read() async => value;
+  @override
+  Future<void> write(String? token) async => value = token;
+}
+
+/// Faux transport, réservé aux tests.
+class FakeApi implements HttpClientAdapter {
+  FakeApi(this.handle);
+  final (int, Object) Function(RequestOptions) handle;
+  final calls = <String>[];
+
+  @override
+  Future<ResponseBody> fetch(RequestOptions options, Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
+    calls.add(options.path);
+    final (status, body) = handle(options);
+    return ResponseBody.fromString(
+      jsonEncode(body),
+      status,
+      headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+      },
+    );
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+ApiClient client(FakeApi api, TokenStore store) => ApiClient(Dio()..httpClientAdapter = api, store, web: false);
+
+const me = {'username': 'alice', 'displayName': 'Alice', 'email': 'alice@example.test'};
+
+void main() {
+  test('majorité et date de naissance', () {
+    final today = DateTime.utc(2026, 12, 26);
+    expect(isAdult(DateTime.utc(2008, 12, 26), today), isTrue);
+    expect(isAdult(DateTime.utc(2008, 12, 27), today), isFalse);
+    expect(parseBirthDate('31/02/2000'), isNull);
+    expect(parseBirthDate('05/03/1990'), DateTime.utc(1990, 3, 5));
+  });
+
+  test('gardes de navigation', () {
+    expect(guard(loading: false, signedIn: false, path: '/'), '/connexion');
+    expect(guard(loading: false, signedIn: false, path: '/inscription'), isNull);
+    expect(guard(loading: false, signedIn: true, path: '/connexion'), '/');
+    expect(guard(loading: true, signedIn: false, path: '/'), '/chargement');
+  });
+
+  test('renouvelle le jeton expiré puis rejoue la requête', () async {
+    var meCalls = 0;
+    final api = FakeApi((o) {
+      if (o.path == '/v1/auth/refresh') return (200, {'accessToken': 'neuf', 'refreshToken': 'r2'});
+      return ++meCalls == 1 ? (401, {'code': 'unauthenticated'}) : (200, me);
+    });
+    final store = MemoryStore('r1');
+    final c = client(api, store);
+    await c.accept({'accessToken': 'vieux'});
+    final res = await c.dio.get<Map<String, dynamic>>('/v1/profiles/me');
+    expect(res.data, me);
+    expect(api.calls, ['/v1/profiles/me', '/v1/auth/refresh', '/v1/profiles/me']);
+    expect(store.value, 'r2');
+  });
+
+  testWidgets('connexion : affiche l’erreur du serveur puis ouvre l’accueil', (tester) async {
+    final api = FakeApi(
+      (o) => switch (o.path) {
+        '/v1/auth/login' when (o.data as Map)['password'] == 'bon' => (200, {'accessToken': 'a', 'refreshToken': 'r'}),
+        '/v1/auth/login' => (401, {'code': 'invalid_credentials', 'detail': 'E-mail ou mot de passe incorrect.'}),
+        '/v1/context' => (200, {'country': 'HT', 'currency': 'HTG'}),
+        _ => (200, me),
+      },
+    );
+    await tester.pumpWidget(ProviderScope(overrides: [apiClientProvider.overrideWithValue(client(api, MemoryStore()))], child: const TidousApp(showCookieBanner: false)));
+    await tester.pumpAndSettle();
+    Future<void> login(String password) async {
+      await tester.enterText(find.widgetWithText(TextFormField, 'Adresse e-mail'), 'alice@example.test');
+      await tester.enterText(find.widgetWithText(TextFormField, 'Mot de passe'), password);
+      await tester.tap(find.text('Se connecter'));
+      await tester.pumpAndSettle();
+    }
+
+    await login('faux');
+    expect(find.text('E-mail ou mot de passe incorrect.'), findsOneWidget);
+    await login('bon');
+    expect(find.text('Bonjour Alice'), findsOneWidget);
+    expect(find.text('Devise : gourdes (HTG)'), findsOneWidget);
+  });
+}

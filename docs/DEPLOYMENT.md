@@ -2,6 +2,28 @@
 
 Rien n'est déployé.
 
+## Démarrage local
+
+```sh
+cd services/api && cp .env.example .env    # renseigner DATABASE_URL et JWT_SECRET
+npm ci && npm run build
+node --env-file=.env dist/database/migrate.js up
+node --env-file=.env dist/main.js          # documentation : http://localhost:3000/docs
+
+cd apps/tidous_flutter
+flutter run -d chrome --web-port 8080
+```
+
+Tests de l'API : `TEST_DATABASE_URL=postgres://… npm test` (la base indiquée est **vidée**).
+
+## APK et signature
+
+1. Compiler : `flutter build apk --release --split-per-abi --dart-define=API_URL=https://…`
+2. Déposer l'APK dans `releases/` et pousser : le workflow « Signer les APK » le re-signe.
+3. Secrets GitHub à créer une fois : `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`.
+
+Création de la clé, sur votre ordinateur : `keytool -genkeypair -v -keystore tidous.keystore -alias tidous -keyalg RSA -keysize 4096 -validity 10000`, puis `base64 -w0 tidous.keystore`. Conservez-la en lieu sûr : sans elle, aucune mise à jour de l'application n'est possible. Ne la mettez jamais dans Git.
+
 | Environnement | Base | Services externes |
 |---|---|---|
 | local | PostgreSQL 16 et Redis locaux | bacs à sable, ffmpeg |

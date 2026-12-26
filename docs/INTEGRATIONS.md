@@ -2,18 +2,21 @@
 
 Aucune n'est configurée. Tarifs et conditions relevés le 2026-12-26 par recherche web, à reconfirmer sur les sites officiels avant tout engagement.
 
-## Effet de D1 (contenus adultes)
+## Choix et état
 
-| Service | Sans contenu adulte | Avec contenu adulte |
-|---|---|---|
-| Paiement | Selon le pays | **Stripe l'interdit** ([FAQ](https://support.stripe.com/questions/prohibited-and-restricted-businesses-list-faqs)) ; processeur spécialisé (CCBill, Segpay, Verotel…), conditions non vérifiées |
-| Vidéo | Bunny, Cloudflare Stream ou Mux | Bunny l'accepte si légal ([FAQ](https://bunny.net/faq/), page ancienne) ; Cloudflare et Mux : sources contradictoires ou absentes. Obtenir une confirmation écrite |
-| Stores | Règles de facturation des achats numériques à vérifier | En plus : Google Play et App Store refusent le contenu sexuellement explicite ; distribution Web ou APK direct |
-| Légal | CGU, modération, droits d'auteur | En plus : vérification d'âge, identité et consentement des personnes filmées, détection de contenus pédocriminels, retrait des contenus non consentis, avis d'un juriste |
+| Service | Choix | État | Réserve |
+|---|---|---|---|
+| Vidéo à la demande, stockage | Bunny Stream et Storage | BLOCKED : compte et clés | [FAQ](https://bunny.net/faq/) : contenu adulte légal accepté (page ancienne, à confirmer) |
+| Directs | Mux | BLOCKED : accord et clés | Les [conditions](https://www.mux.com/terms) interdisent les contenus « obscènes » : risque de suspension |
+| Directs, repli | Cloudflare Stream | non étudié à fond | Politique adulte non confirmée. Repli sûr : serveur auto-hébergé (OvenMediaEngine, MediaMTX) chez un hébergeur acceptant ce contenu |
+| Paiement 1 | MonCash (Digicel) | BLOCKED : compte marchand | Accord sur les contenus adultes et paiements récurrents à vérifier |
+| Paiement 2 | NatCash (Natcom) | BLOCKED : compte marchand | API non étudiée ; mêmes vérifications |
+| Paiement 3 | Carte bancaire | BLOCKED : processeur | [Stripe exclut le contenu adulte](https://support.stripe.com/questions/prohibited-and-restricted-businesses-list-faqs) ; processeur spécialisé (CCBill, Segpay, Verotel…), non vérifié |
+| E-mail | à choisir | BLOCKED : domaine | |
+| Pays par IP | base locale [ip-location-db](https://github.com/sapics/ip-location-db) | actif | Un VPN change le pays détecté ; la base se met à jour avec le paquet |
+| Distribution | Web et APK direct | | Google Play et App Store refusent le contenu sexuellement explicite |
 
-## Paiement et pays (D2)
-
-Si la société est en Haïti : Stripe ne figure pas parmi les pays pris en charge ([liste officielle](https://stripe.com/global), à confirmer) ; MonCash (Digicel Business) est une piste, avec une documentation publique mince et des abonnements récurrents à vérifier.
+Avant tout lancement : avis d'un juriste, détection des contenus pédocriminels, procédure de retrait des contenus non consentis.
 
 ## Coûts indicatifs
 

@@ -1,0 +1,23 @@
+import fastifyCookie from '@fastify/cookie';
+import { ValidationPipe, VersioningType } from '@nestjs/common';
+import { NestFactory } from '@nestjs/core';
+import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
+import { AppModule } from './app.module.js';
+import { ProblemFilter } from './common/problem.js';
+import type { Config } from './config/env.js';
+import type { EmailSender } from './integrations/email/email.sender.js';
+
+export async function createApp(config: Config, options: { email?: EmailSender; logger?: false } = {}) {
+  const adapter = new FastifyAdapter({
+    trustProxy: config.trustedProxyHops ? (_address: string, hop: number) => hop < config.trustedProxyHops : false,
+    bodyLimit: 100_000,
+  });
+  const app = await NestFactory.create<NestFastifyApplication>(AppModule.register(config, options.email), adapter, options.logger === false ? { logger: false } : {});
+  await app.register(fastifyCookie);
+  app.enableVersioning({ type: VersioningType.URI });
+  app.enableCors({ origin: config.webOrigins, credentials: true, methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE'], allowedHeaders: ['authorization', 'content-type', 'x-tidous-client'] });
+  app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
+  app.useGlobalFilters(new ProblemFilter());
+  app.enableShutdownHooks();
+  return app;
+}

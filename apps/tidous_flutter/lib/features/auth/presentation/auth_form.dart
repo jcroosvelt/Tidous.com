@@ -1,0 +1,71 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/network/api_error.dart';
+
+/// Cadre commun aux formulaires : logo, validation, envoi unique et message d'erreur.
+class AuthForm extends StatefulWidget {
+  const AuthForm({super.key, required this.title, required this.action, required this.onSubmit, required this.children, required this.footer});
+
+  final String title;
+  final String action;
+  final Future<void> Function() onSubmit;
+  final List<Widget> children;
+  final Widget footer;
+
+  @override
+  State<AuthForm> createState() => _AuthFormState();
+}
+
+class _AuthFormState extends State<AuthForm> {
+  final _form = GlobalKey<FormState>();
+  bool _busy = false;
+  String? _error;
+
+  Future<void> _submit() async {
+    if (_busy || !_form.currentState!.validate()) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await widget.onSubmit();
+    } catch (e) {
+      if (mounted) setState(() => _error = errorMessage(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: SafeArea(
+      child: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: Form(
+              key: _form,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 14,
+                children: [
+                  Image.asset('assets/images/tidous-horizontal.png', height: 64, semanticLabel: 'Tidous'),
+                  Text(widget.title, style: Theme.of(context).textTheme.headlineSmall, textAlign: TextAlign.center),
+                  ...widget.children,
+                  if (_error != null)
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                    ),
+                  FilledButton(onPressed: _busy ? null : _submit, child: Text(_busy ? 'Patientez…' : widget.action)),
+                  widget.footer,
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}

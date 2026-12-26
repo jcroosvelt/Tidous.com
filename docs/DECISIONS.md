@@ -1,16 +1,25 @@
 # Décisions
 
-## Bloquantes — à trancher par le propriétaire du projet
+## Prises par le propriétaire (2026-12-26)
 
-| Id | Question | Ce qu'elle détermine |
-|---|---|---|
-| D1 | La plateforme accepte-t-elle des contenus adultes (18+) ? | Paiement, hébergement vidéo, stockage, e-mail, stores, obligations légales |
-| D2 | Pays de la société, pays du public, devises ? | Fournisseur de paiement, reversements, taxes, région d'hébergement |
-| D3 | Budget mensuel de départ ? | Offres gratuites ou payantes, taille du serveur |
-| D4 | Domaine e-mail et fournisseur d'envoi ? | Vérification d'adresse, réinitialisation de mot de passe |
-| D5 | Validation des choix techniques ci-dessous | Démarrage de la Phase 1 |
+| Id | Décision |
+|---|---|
+| D1 | Contenus adultes acceptés, avec vérification de l'âge et du consentement des personnes filmées |
+| D2 | Gourdes (HTG) pour les connexions depuis Haïti (selon l'adresse IP), dollars américains (USD) ailleurs |
+| D3 | Budget : non abordé pour le moment |
+| D4 | Domaine pas encore acheté (tidous.com disponible selon le propriétaire) |
+| D5 | Bunny pour la vidéo et le stockage ; Mux pour les directs, remplacé (par ex. Cloudflare Stream) s'il n'accepte pas |
+| D6 | Paiement : MonCash et NatCash d'abord, puis carte bancaire |
+| D7 | Cookies à prévoir |
+| D8 | APK compilés dans la session de développement, signés ensuite sur GitHub |
 
-## Proposées (non validées)
+## Ouvertes
+
+- Société : pays d'immatriculation (conditionne la carte bancaire et les obligations légales).
+- Mux : ses [conditions](https://www.mux.com/terms) visent les contenus « obscènes » ; demander un accord écrit avant tout direct adulte.
+- Vérification d'identité : fournisseur à choisir ou contrôle manuel.
+
+## Choix techniques (appliqués en Phase 1 pour le socle)
 
 | Sujet | Proposition | Pourquoi | Alternative | Limite / risque |
 |---|---|---|---|---|
@@ -21,6 +30,6 @@
 | Files et cache | Redis + BullMQ | Reprises et états des jobs | File dans PostgreSQL | Un service de plus à exploiter |
 | Flutter | Riverpod, go_router, dio | Peu de code répétitif, testable | Bloc | — |
 | Plateformes | Android et Web ; iOS plus tard | Demandé par le cahier des charges | — | Compatibilité Web des plugins (upload, RTC, lecteur) à vérifier un par un |
-| Vidéo | Interface `VideoProvider` : ffmpeg local en développement (vrai transcodage HLS), Bunny Stream en production | Coût bas | Cloudflare Stream, Mux | Voir INTEGRATIONS.md |
+| Vidéo | Interface `VideoProvider` : ffmpeg local en développement (vrai transcodage HLS), Bunny Stream et Bunny Storage en production ; directs : Mux | Choix du propriétaire | Cloudflare Stream, Mux | Voir INTEGRATIONS.md |
 | Appels | LiveKit | Open source, auto-hébergeable, SDK Flutter | Agora, WebRTC direct + coturn | Coût au participant-minute |
-| Paiement | Interface `PaymentProvider` avec bac à sable ; fournisseur réel après D1 et D2 | Aucun fournisseur supposé disponible | — | Peut retarder la Phase 3 |
+| Paiement | Interface `PaymentProvider` avec bac à sable ; MonCash, NatCash, puis carte | Aucun fournisseur supposé disponible | — | Peut retarder la Phase 3 |

@@ -2,7 +2,7 @@
 
 Plateforme vidéo et sociale (vidéos longues, contenus courts, stories, lives, chat, appels, abonnements).
 
-**État : Phase 0 (audit et plan). Aucune fonctionnalité n'est encore développée.**
+**État : Phase 1 en cours (comptes, profils, cookies, devise). Rien n'est déployé ; pas encore de vidéos.**
 
 | Document | Contenu |
 |---|---|

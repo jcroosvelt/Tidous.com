@@ -1,4 +1,4 @@
-# Architecture (proposée, à valider : voir DECISIONS.md)
+# Architecture (voir DECISIONS.md)
 
 ```mermaid
 flowchart LR

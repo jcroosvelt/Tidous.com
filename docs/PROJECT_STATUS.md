@@ -24,26 +24,22 @@ Limite : aucun appareil ou émulateur Android n'a été testé. Les tests sur ap
 
 Statuts : NOT_STARTED, IN_PROGRESS, BLOCKED, TESTING, DONE.
 
-| Phase | Module | Statut | Dépend de |
+| Phase | Module | Statut | Reste à faire |
 |---|---|---|---|
-| 0 | Audit, plan, documents | IN_PROGRESS | validation des décisions |
-| 1 | Socle API, migrations, auth, profils, permissions | NOT_STARTED | D1 à D5 |
-| 1 | App Flutter : shell, thème, routage, auth | NOT_STARTED | D5 |
-| 2 | Upload, pipeline, catalogue, lecteur, studio, admin contenu | NOT_STARTED | D1 |
-| 3 | Paiements, abonnements, ledger, remboursements | NOT_STARTED | D1, D2 |
-| 4 | Shorts, stories, follow, notifications, chat | NOT_STARTED | Phase 2 |
-| 5 | Live et appels | NOT_STARTED | D1, fournisseur live |
+| 0 | Audit, plan, décisions | DONE | — |
+| 1 | API : comptes, sessions, profils, rôles, blocage, audit, cookies, devise | TESTING | déploiement et base Neon |
+| 1 | Flutter : thème, routage, inscription, connexion, accueil, cookies | TESTING | profil modifiable, sessions, essai sur appareil |
+| 1 | Vérification e-mail, mot de passe oublié | BLOCKED | domaine et fournisseur e-mail ; écrans Flutter |
+| 1 | Âge et consentement des personnes filmées | IN_PROGRESS | tables et contraintes faites ; envoi des pièces (Bunny), contrôle et blocage de publication en Phase 2 |
+| 2 | Upload, pipeline, catalogue, lecteur, studio | NOT_STARTED | compte Bunny |
+| 3 | MonCash, NatCash, carte, abonnements, ledger | NOT_STARTED | comptes marchands |
+| 4 | Social | NOT_STARTED | Phase 2 |
+| 5 | Live et appels | NOT_STARTED | accord Mux ou autre fournisseur |
 | 6 | Production | NOT_STARTED | toutes |
 
-Le code des décisions (D1…) renvoie à [DECISIONS.md](DECISIONS.md).
+## Limites connues
 
-## Tâches priorisées (Phase 1)
-
-1. Espace de travail (`apps/`, `services/api/`, `packages/`), lint, CI vide qui passe.
-2. API : configuration validée, `/health`, logs structurés, format d'erreur, OpenAPI.
-3. Migrations identité et sécurité, testées sur base vide (montée et retour arrière).
-4. Auth : register, login, refresh avec rotation, logout, sessions, rate limit.
-5. Vérification e-mail et réinitialisation (transport e-mail réel : dépend de D4).
-6. Profils, rôles, blocage, audit logs, tests d'accès croisés.
-7. Flutter : thème Tidous, routage avec gardes, client API.
-8. Flutter : inscription, connexion, profil, reliés à l'API, avec tests.
+- La date de naissance est déclarée par l'utilisateur : ce n'est pas une vérification d'identité.
+- Limite de débit en mémoire : une seule instance d'API (Redis à brancher ensuite).
+- Les conditions d'utilisation et la politique de cookies ne sont pas rédigées (version `2026-12-draft`).
+- L'APK pointe sur `http://localhost:3000` tant qu'aucune API n'est déployée.

@@ -1,0 +1,34 @@
+import { ArgumentsHost, Catch, ExceptionFilter, HttpException, Logger } from '@nestjs/common';
+import type { FastifyReply } from 'fastify';
+
+/** Erreur métier : `code` est stable, `detail` est lisible par l'utilisateur. */
+export class Problem extends HttpException {
+  constructor(status: number, readonly code: string, detail: string) {
+    super({ code, detail }, status);
+  }
+}
+
+@Catch()
+export class ProblemFilter implements ExceptionFilter {
+  private readonly logger = new Logger('HTTP');
+
+  catch(error: unknown, host: ArgumentsHost) {
+    const reply = host.switchToHttp().getResponse<FastifyReply>();
+    let status = 500;
+    let code = 'internal_error';
+    let detail = 'Une erreur est survenue.';
+    if (error instanceof HttpException) {
+      status = error.getStatus();
+      const body = error.getResponse();
+      if (error instanceof Problem) ({ code, detail } = error.getResponse() as { code: string; detail: string });
+      else {
+        code = status === 429 ? 'rate_limited' : status === 400 ? 'invalid_request' : `http_${status}`;
+        const message = typeof body === 'string' ? body : (body as { message?: string | string[] }).message;
+        detail = Array.isArray(message) ? message.join(' ; ') : (message ?? detail);
+      }
+    } else {
+      this.logger.error(error instanceof Error ? (error.stack ?? error.message) : String(error));
+    }
+    void reply.status(status).header('content-type', 'application/problem+json').send({ status, code, detail });
+  }
+}
