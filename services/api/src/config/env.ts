@@ -25,7 +25,10 @@ export const CONFIG = Symbol('CONFIG');
 export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
   const env = (source.APP_ENV ?? 'production') as Config['env'];
   if (!['local', 'test', 'staging', 'production'].includes(env)) throw new Error('APP_ENV invalide');
-  if (!source.DATABASE_URL) throw new Error('DATABASE_URL manquant');
+  // Variable réservée à Tidous : prioritaire sur celles qu'une intégration aurait remplies avec une autre base.
+  const own = source.TIDOUS_DATABASE_URL?.trim() || undefined;
+  const databaseUrl = own ?? source.DATABASE_URL;
+  if (!databaseUrl) throw new Error('DATABASE_URL manquant');
   if (!source.JWT_SECRET || source.JWT_SECRET.length < 32) throw new Error('JWT_SECRET : 32 caractères minimum');
   const hops = Number(source.TRUSTED_PROXY_HOPS ?? 0);
   if (!Number.isInteger(hops) || hops < 0) throw new Error('TRUSTED_PROXY_HOPS invalide');
@@ -42,9 +45,10 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
     livekit,
     modules: { video: Boolean(livekit) && wanted.has('video'), live: Boolean(livekit) && wanted.has('live') },
     port: Number(source.PORT ?? 3000),
-    databaseUrl: source.DATABASE_URL,
+    databaseUrl,
     // DATABASE_URL_UNPOOLED est la connexion directe fournie par l'intégration Neon de Vercel.
-    realtimeDatabaseUrl: source.REALTIME_DATABASE_URL || source.DATABASE_URL_UNPOOLED || source.DATABASE_URL,
+    // Le temps réel a besoin d'une connexion directe : un hôte Neon « -pooler » ne peut pas écouter.
+    realtimeDatabaseUrl: own ? own.replace(/-pooler(?=\.)/, '') : source.REALTIME_DATABASE_URL || source.DATABASE_URL_UNPOOLED || databaseUrl,
     cronSecret: source.CRON_SECRET || undefined,
     jwtSecret: source.JWT_SECRET,
     // Une origine n'a ni chemin ni barre finale : on tolère l'adresse copiée depuis le navigateur.

@@ -12,6 +12,8 @@ import type { Duplex } from 'node:stream';
 async function boot(): Promise<Server> {
   const { loadConfig } = await import('./config/env.js');
   const config = loadConfig();
+  const { assertTidousDatabase } = await import('./database/check.js');
+  await assertTidousDatabase(config.databaseUrl);
   const { createApp } = await import('./create-app.js');
   const app = await createApp(config);
   if (config.env !== 'production') {
