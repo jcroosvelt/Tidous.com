@@ -1,4 +1,5 @@
-import { Controller, Get, Inject, VERSION_NEUTRAL } from '@nestjs/common';
+import { Controller, Get, Inject, Res, VERSION_NEUTRAL } from '@nestjs/common';
+import type { FastifyReply } from 'fastify';
 import { sql } from 'kysely';
 import { Public } from '../../common/auth.guard.js';
 import { DB, type Db } from '../../database/db.js';
@@ -7,9 +8,17 @@ import { DB, type Db } from '../../database/db.js';
 export class HealthController {
   constructor(@Inject(DB) private readonly db: Db) {}
 
+  /** « ok » seulement si la base répond ET contient les tables de Tidous. */
   @Public() @Get()
-  async health() {
-    await sql`SELECT 1`.execute(this.db);
-    return { status: 'ok' };
+  async health(@Res({ passthrough: true }) response: FastifyReply) {
+    try {
+      await sql`SELECT 1 FROM schema_migrations LIMIT 1`.execute(this.db);
+      return { status: 'ok' };
+    } catch (error) {
+      console.error(error);
+      // Le code seul (ex. 42P01 : table absente) : le message pourrait nommer le serveur.
+      void response.status(503);
+      return { status: 'database', detail: (error as Error & { code?: string }).code ?? 'erreur' };
+    }
   }
 }

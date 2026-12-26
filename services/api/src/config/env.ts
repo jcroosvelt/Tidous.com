@@ -47,7 +47,8 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
     realtimeDatabaseUrl: source.REALTIME_DATABASE_URL || source.DATABASE_URL_UNPOOLED || source.DATABASE_URL,
     cronSecret: source.CRON_SECRET || undefined,
     jwtSecret: source.JWT_SECRET,
-    webOrigins: (source.WEB_ORIGINS ?? '').split(',').map((o) => o.trim()).filter(Boolean),
+    // Une origine n'a ni chemin ni barre finale : on tolère l'adresse copiée depuis le navigateur.
+    webOrigins: (source.WEB_ORIGINS ?? '').split(',').map((o) => o.trim().replace(/\/+$/, '')).filter(Boolean),
     trustedProxyHops: hops,
     storageDir: env === 'local' || env === 'test' ? source.STORAGE_DIR || undefined : undefined,
     geoOverride: env === 'local' || env === 'test' ? source.GEO_OVERRIDE || undefined : undefined,
