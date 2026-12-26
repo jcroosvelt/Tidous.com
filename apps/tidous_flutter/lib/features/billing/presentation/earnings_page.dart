@@ -7,6 +7,7 @@ import '../../../core/i18n/i18n.dart';
 import '../../../core/network/api_error.dart';
 import '../data/billing.dart';
 import 'admin_payouts.dart';
+import 'payout_account_form.dart';
 
 /// Ce que le créateur a gagné, ce qui lui reste à recevoir et ce qui lui a été versé.
 class EarningsPage extends ConsumerWidget {
@@ -45,7 +46,9 @@ class EarningsPage extends ConsumerWidget {
               const SizedBox(height: 8),
               Text(tr('Les créateurs sont payés entre le 25 et le 5.'), style: const TextStyle(color: TidousColors.muted)),
               if (commission != null) Text(tr('Tidous retient {0} de vos revenus.', [percentLabel(commission)]), style: const TextStyle(color: TidousColors.muted)),
-              const SizedBox(height: 8),
+              const SizedBox(height: 16),
+              const PayoutAccountForm(),
+              const SizedBox(height: 16),
               if (lines.isEmpty)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 24),

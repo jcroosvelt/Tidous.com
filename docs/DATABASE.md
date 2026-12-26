@@ -41,3 +41,7 @@ Sessions expirées : 30 jours. Événements bruts de paiement : durée légale c
 ## 0012 : paiement des créateurs
 
 `entitlements.amount_usd` (centimes) et `commission_bps` marquent une vente. `creator_payouts` garde un paiement par créateur et par période (montants, moyen, numéro de transaction, administrateur).
+
+## 0013 : compte de paiement du créateur
+
+`creator_payout_accounts` (moyen, titulaire, numéro, précision) ; lisible par son propriétaire et l'administrateur seulement. `creator_payouts.destination` garde le compte crédité.

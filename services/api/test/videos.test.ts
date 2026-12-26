@@ -581,6 +581,20 @@ describe('paiement des créateurs', () => {
     expect(await earnings(author)).toMatchObject([{ netUsd: 600, status: 'open' }]);
     expect(await earnings(fan)).toEqual([]);
 
+    const setAccount = (body: object, who = author) => call('PUT', '/v1/creator/payout-account', who, body);
+    expect((await setAccount({ method: 'moncash', holderName: 'Jean Test', number: '12' })).statusCode).toBe(400);
+    expect((await setAccount({ method: 'natcash', holderName: 'Jean Test', number: '1234567' })).json().code).toBe('account_number_invalid');
+    expect((await setAccount({ method: 'bank', holderName: 'Jean Test', number: '4111 1111 1111 1111', detail: 'Banque' })).json().code).toBe('card_refused');
+    expect((await setAccount({ method: 'moncash', holderName: 'Jean Test', number: '+509 3712-3456' }, fan)).statusCode).toBe(403);
+    expect((await setAccount({ method: 'moncash', holderName: 'Jean Test', number: '+509 3712-3456' })).statusCode).toBe(204);
+    expect((await setAccount({ method: 'western_union', holderName: 'Jean Test', number: '+50937123456' })).statusCode).toBe(400); // ville et pays manquants
+    expect((await setAccount({ method: 'western_union', holderName: 'Jean Test', number: '+50937123456', detail: 'Jacmel, Haïti' })).statusCode).toBe(204);
+    expect((await setAccount({ method: 'other', holderName: 'Jean Test', number: 'jean@example.test', detail: 'Zelle' })).statusCode).toBe(204);
+    expect((await setAccount({ method: 'moncash', holderName: 'Jean Test', number: '+509 3712-3456' })).statusCode).toBe(204);
+    expect((await call('GET', '/v1/creator/payout-account', author)).json().account).toMatchObject({ method: 'moncash', number: '+50937123456' });
+    expect((await call('GET', '/v1/creator/payout-account', fan)).json().account).toBeNull();
+    expect((await items())[0]).toMatchObject({ destination: 'MonCash · Jean Test · +50937123456' });
+
     const pay = (period: string) => call('POST', '/v1/admin/payouts', admin, { username: 'auteur', period, method: 'moncash', reference: 'TX-1234' });
     expect((await pay((await items())[0].period)).json().code).toBe('period_open');
 

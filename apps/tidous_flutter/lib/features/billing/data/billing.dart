@@ -36,12 +36,14 @@ class Payout {
       netHtg = j['netHtg'] as int?,
       status = j['status'] as String,
       method = j['method'] as String?,
-      reference = j['reference'] as String?;
+      reference = j['reference'] as String?,
+      destination = j['destination'] as String?,
+      accountMethod = j['accountMethod'] as String?;
 
   final String username, displayName, period, status;
   final int sales, grossUsd, commissionUsd, netUsd;
   final int? netHtg;
-  final String? method, reference;
+  final String? method, reference, destination, accountMethod;
 
   /// La période « 2026-07 » se paie du 25/07 au 05/08.
   (String, String) get window {
@@ -51,6 +53,9 @@ class Payout {
     return ('25/${two(month)}/$year', '05/${two(next.month)}/${next.year}');
   }
 }
+
+/// Le compte sur lequel un créateur veut être payé.
+typedef PayoutAccount = ({String method, String holderName, String number, String? detail});
 
 class Plan {
   Plan.fromJson(Map<String, dynamic> j) : code = j['code'] as String, htg = j['priceHtg'] as int?, usd = j['priceUsd'] as int?;
@@ -86,6 +91,13 @@ class BillingRepository {
       api.dio.post<void>('/v1/admin/subscriptions', data: {'username': username, 'plan': plan, if (creator.isNotEmpty) 'creator': creator, if (paid) 'paid': true});
 
   Future<List<Payout>> payouts() => _payouts('/v1/admin/payouts');
+  Future<PayoutAccount?> payoutAccount() async {
+    final a = (await api.dio.get<Map<String, dynamic>>('/v1/creator/payout-account')).data!['account'] as Map<String, dynamic>?;
+    return a == null ? null : (method: a['method'] as String, holderName: a['holderName'] as String, number: a['number'] as String, detail: a['detail'] as String?);
+  }
+
+  Future<void> setPayoutAccount(PayoutAccount a) =>
+      api.dio.put<void>('/v1/creator/payout-account', data: {'method': a.method, 'holderName': a.holderName, 'number': a.number, if (a.method == 'bank') 'detail': a.detail});
   Future<List<Payout>> earnings() => _payouts('/v1/creator/earnings');
   Future<List<Payout>> _payouts(String path) async => [for (final p in (await api.dio.get<Map<String, dynamic>>(path)).data!['items'] as List) Payout.fromJson(p as Map<String, dynamic>)];
   Future<void> recordPayout(Payout p, String method, String reference) =>
@@ -111,6 +123,10 @@ String percentLabel(double value) => '${value == value.roundToDouble() ? value.r
 final payoutsProvider = FutureProvider.autoDispose((ref) {
   ref.watch(sessionProvider);
   return ref.watch(billingRepositoryProvider).payouts();
+});
+final payoutAccountProvider = FutureProvider.autoDispose((ref) {
+  ref.watch(sessionProvider);
+  return ref.watch(billingRepositoryProvider).payoutAccount();
 });
 final earningsProvider = FutureProvider.autoDispose((ref) {
   ref.watch(sessionProvider);

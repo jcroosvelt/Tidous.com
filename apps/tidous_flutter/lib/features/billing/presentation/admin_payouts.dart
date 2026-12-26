@@ -6,7 +6,7 @@ import '../../../core/i18n/i18n.dart';
 import '../../../core/network/api_error.dart';
 import '../data/billing.dart';
 
-const payoutMethods = {'moncash': 'MonCash', 'natcash': 'NatCash', 'bank': 'Virement bancaire'};
+const payoutMethods = {'moncash': 'MonCash', 'natcash': 'NatCash', 'bank': 'Virement bancaire', 'western_union': 'Western Union', 'other': 'Autre moyen'};
 
 /// Administration : ce qui est dû aux créateurs, payé entre le 25 et le 5, puis noté ici avec son numéro de transaction.
 class AdminPayouts extends ConsumerWidget {
@@ -34,7 +34,7 @@ class AdminPayouts extends ConsumerWidget {
       tilePadding: EdgeInsets.zero,
       title: Text('${tr('Paiements des créateurs')} ($toPay)', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
       children: [
-        Text(tr('Les créateurs sont payés entre le 25 et le 5. Envoyez l’argent par MonCash, NatCash ou virement, puis notez-le ici.'), style: const TextStyle(color: TidousColors.muted)),
+        Text(tr('Les créateurs sont payés entre le 25 et le 5. Envoyez l’argent par le moyen choisi par le créateur, puis notez-le ici.'), style: const TextStyle(color: TidousColors.muted)),
         if (payouts.isEmpty) Padding(padding: const EdgeInsets.all(12), child: Text(tr('Aucune vente à payer.'))),
         for (final p in payouts) _card(context, ref, p),
       ],
@@ -60,6 +60,8 @@ class AdminPayouts extends ConsumerWidget {
             Text(tr('Période {0} — ventes : {1}', [p.period.split('-').reversed.join('/'), p.sales])),
             Text(tr('Encaissé : {0} — part Tidous : {1}', [money(null, p.grossUsd, 'USD'), money(null, p.commissionUsd, 'USD')])),
             Text(tr('À verser : {0}', [money(p.netHtg, p.netUsd, p.netHtg == null ? 'USD' : 'HTG')]), style: const TextStyle(fontWeight: FontWeight.w800)),
+            if (p.status != 'paid') SelectableText(p.destination == null ? tr('Le créateur n’a pas encore indiqué son compte.') : tr('Compte : {0}', [p.destination])),
+            if (p.status == 'paid' && p.destination != null) Text(tr('Compte : {0}', [p.destination])),
             Text(status, style: TextStyle(color: p.status == 'late' ? TidousColors.pink : TidousColors.muted)),
             if (p.status == 'due' || p.status == 'late')
               Align(
@@ -83,7 +85,7 @@ class _RecordDialog extends StatefulWidget {
 
 class _RecordDialogState extends State<_RecordDialog> {
   final _reference = TextEditingController();
-  var _method = 'moncash';
+  late var _method = widget.payout.accountMethod ?? 'moncash';
 
   @override
   void dispose() {
