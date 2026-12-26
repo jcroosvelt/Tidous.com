@@ -1,6 +1,7 @@
 node_modules/
 dist/
-storage/
+# Fichiers envoyés en local, pas le code source du même nom.
+/services/api/storage/
 .env
 .env.*
 !.env.example
