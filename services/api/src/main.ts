@@ -38,7 +38,7 @@ function application(): Promise<Server> {
 function reason(error: unknown): string {
   const { message, code, name } = error as Error & { code?: string };
   // Nos messages de réglage commencent par le nom de la variable ; ceux d'un fichier absent donnent son chemin.
-  if (code === 'ERR_MODULE_NOT_FOUND' || /^[A-Z][A-Z_]{4,}\b/.test(message ?? '')) return message;
+  if (code === 'ERR_MODULE_NOT_FOUND' || code === 'ERR_REQUIRE_ESM' || /^[A-Z][A-Z_]{4,}\b/.test(message ?? '')) return message;
   return code ?? name;
 }
 
