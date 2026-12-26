@@ -1,7 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import fastifyCookie from '@fastify/cookie';
-import fastifyStatic from '@fastify/static';
 import { ValidationPipe, VersioningType } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
@@ -22,7 +21,11 @@ export async function createApp(config: Config, options: { email?: EmailSender; 
   });
   const app = await NestFactory.create<NestFastifyApplication>(AppModule.register(config, options.email), adapter, { rawBody: true, abortOnError: false, ...(options.logger === false && { logger: false as const }) });
   await app.register(fastifyCookie);
-  await app.register(fastifyStatic, { root: resolve(config.storageDir ?? '.'), serve: false });
+  // Sert les fichiers du stockage local. Chargé seulement là : sa dépendance ne démarre pas chez l'hébergeur.
+  if (config.storageDir) {
+    const { default: fastifyStatic } = await import('@fastify/static');
+    await app.register(fastifyStatic, { root: resolve(config.storageDir), serve: false });
+  }
   // Les fichiers envoyés sont lus en flux ; leur taille est contrôlée à l'écriture.
   adapter.getInstance().addContentTypeParser('application/octet-stream', (_request, payload, done) => done(null, payload));
   app.enableVersioning({ type: VersioningType.URI });

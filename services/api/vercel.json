@@ -9,5 +9,8 @@
       "path": "/v1/cron/daily",
       "schedule": "17 7 * * *"
     }
-  ]
+  ],
+  "env": {
+    "NODE_OPTIONS": "--experimental-require-module"
+  }
 }
