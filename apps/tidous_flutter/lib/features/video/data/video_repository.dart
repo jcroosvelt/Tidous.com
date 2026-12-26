@@ -48,12 +48,13 @@ class Video {
       duration = Duration(milliseconds: j['durationMs'] as int? ?? 0),
       thumbnailUrl = _absolute(j['thumbnailUrl']),
       playbackUrl = _absolute(j['playbackUrl']),
+      previewUrl = _absolute(j['previewUrl']),
       performers = [for (final p in j['performers'] as List? ?? []) Performer.fromJson(p as Map<String, dynamic>)];
 
   static String? _absolute(Object? path) => path == null ? null : '$apiUrl$path';
 
   final String id, title, description, status, author, category;
-  final String? rejectionReason, thumbnailUrl, playbackUrl;
+  final String? rejectionReason, thumbnailUrl, playbackUrl, previewUrl;
   final Duration duration;
   final List<Performer> performers;
 
@@ -70,8 +71,9 @@ class Video {
 }
 
 class Performer {
-  Performer.fromJson(Map<String, dynamic> j) : id = j['id'] as String? ?? '', name = j['legalName'] as String, status = j['status'] as String;
+  Performer.fromJson(Map<String, dynamic> j) : id = j['id'] as String? ?? '', name = j['legalName'] as String, status = j['status'] as String, isSelf = j['isSelf'] as bool? ?? false;
   final String id, name, status;
+  final bool isSelf;
 }
 
 class Category {
@@ -104,14 +106,13 @@ class VideoRepository {
     return created['id'] as String;
   }
 
-  Future<void> createPerformer({required String legalName, required DateTime birth, required PickedFile identity, required PickedFile consent}) async {
+  /// La pièce d'identité suffit ; [self] désigne celle du créateur, envoyée une seule fois.
+  Future<void> createPerformer({required String legalName, required DateTime birth, required PickedFile identity, bool self = false}) async {
     final identityUploadId = await upload('identity', identity);
-    final consentUploadId = await upload('consent', consent);
-    await api.dio.post<void>(
-      '/v1/performers',
-      data: {'legalName': legalName, 'dateOfBirth': birth.toIso8601String().substring(0, 10), 'identityUploadId': identityUploadId, 'consentUploadId': consentUploadId, 'consentSigned': true},
-    );
+    await api.dio.post<void>('/v1/performers', data: {'legalName': legalName, 'dateOfBirth': birth.toIso8601String().substring(0, 10), 'identityUploadId': identityUploadId, 'self': self});
   }
+
+  Future<void> report(String videoId, String reason, String details) => api.dio.post<void>('/v1/videos/$videoId/reports', data: {'reason': reason, 'details': details});
 
   Future<void> publish({required String uploadId, required String title, required String description, required String categoryId, required bool private, required List<String> performerIds}) =>
       api.dio.post<void>(
@@ -151,7 +152,10 @@ final myVideosProvider = FutureProvider.autoDispose((ref) async {
   }
   return videos;
 });
-final videoProvider = FutureProvider.autoDispose.family<Video, String>((ref, id) => ref.watch(videoRepositoryProvider).video(id));
+final videoProvider = FutureProvider.autoDispose.family<Video, String>((ref, id) {
+  ref.watch(sessionProvider);
+  return ref.watch(videoRepositoryProvider).video(id);
+});
 final categoriesProvider = FutureProvider.autoDispose((ref) => ref.watch(videoRepositoryProvider).categories());
 final performersProvider = FutureProvider.autoDispose((ref) => ref.watch(videoRepositoryProvider).performers());
 final queueProvider = FutureProvider.autoDispose((ref) => ref.watch(videoRepositoryProvider).queue());

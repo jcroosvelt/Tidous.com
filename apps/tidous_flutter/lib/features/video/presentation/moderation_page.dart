@@ -6,6 +6,7 @@ import '../../../app/theme/color_tokens.dart';
 import '../../../core/network/api_error.dart';
 import '../../auth/presentation/session_provider.dart';
 import '../data/video_repository.dart';
+import 'report_sheet.dart';
 import 'video_tile.dart';
 
 /// Réservé aux modérateurs : le serveur vérifie le rôle à chaque appel.
@@ -65,9 +66,38 @@ class ModerationPage extends ConsumerWidget {
             data: (queue) {
               final people = (queue['performers'] as List).cast<Map<String, dynamic>>();
               final videos = [for (final v in queue['videos'] as List) Video.fromJson(v as Map<String, dynamic>)];
+              final reports = (queue['reports'] as List? ?? []).cast<Map<String, dynamic>>();
               return ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
+                  Text('Signalements (${reports.length})', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                  for (final r in reports)
+                    Card(
+                      color: TidousColors.surface,
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              reportReasons[r['reason']] ?? '',
+                              style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFFFFC300)),
+                            ),
+                            if ((r['details'] as String).isNotEmpty) Text(r['details'] as String, style: const TextStyle(color: TidousColors.muted)),
+                            VideoTile(Video.fromJson(r['video'] as Map<String, dynamic>)),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.end,
+                              spacing: 8,
+                              children: [
+                                OutlinedButton(onPressed: () => run(() => ref.read(videoRepositoryProvider).decide('reports', r['id'] as String, false)), child: const Text('Ignorer')),
+                                FilledButton(onPressed: () => run(() => ref.read(videoRepositoryProvider).decide('reports', r['id'] as String, true)), child: const Text('Retirer la vidéo')),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  const SizedBox(height: 20),
                   if (admin) ...[
                     Text('Personnes à vérifier (${people.length})', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
                     for (final p in people)
@@ -78,9 +108,9 @@ class ModerationPage extends ConsumerWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(p['legalName'] as String, style: const TextStyle(fontWeight: FontWeight.w700)),
+                              Text('${p['legalName']}${p['isSelf'] == true ? ' (créateur)' : ''}', style: const TextStyle(fontWeight: FontWeight.w700)),
                               Text('Né(e) le ${(p['dateOfBirth'] as String).split('-').reversed.join('/')}', style: const TextStyle(color: TidousColors.muted)),
-                              Wrap(children: [document('Pièce d’identité', p['identity'] as Map<String, dynamic>?), document('Consentement', p['consent'] as Map<String, dynamic>?)]),
+                              document('Pièce d’identité', p['identity'] as Map<String, dynamic>?),
                               decision('performers', p['id'] as String),
                             ],
                           ),

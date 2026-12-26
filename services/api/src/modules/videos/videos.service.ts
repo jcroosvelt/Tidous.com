@@ -14,7 +14,7 @@ export class VideoQueries {
       .innerJoin('user_profiles', 'user_profiles.user_id', 'creator_accounts.user_id')
       .innerJoin('video_categories', 'video_categories.id', 'videos.category_id')
       .select(['videos.id', 'videos.title', 'videos.description', 'videos.status', 'videos.visibility', 'videos.created_at', 'videos.published_at', 'videos.rejection_reason', 'videos.no_people',
-        'creator_accounts.user_id as ownerId', 'user_profiles.username as author', 'video_categories.name as category', 'media_assets.duration_ms', 'media_assets.thumbnail_key', 'media_assets.playback_key'])
+        'creator_accounts.user_id as ownerId', 'user_profiles.username as author', 'video_categories.name as category', 'media_assets.duration_ms', 'media_assets.thumbnail_key', 'media_assets.playback_key', 'media_assets.preview_key'])
       .where('videos.deleted_at', 'is', null);
   }
 
@@ -25,6 +25,8 @@ export class VideoQueries {
       durationMs: row.duration_ms === null ? null : Number(row.duration_ms),
       createdAt: row.created_at, publishedAt: row.published_at,
       thumbnailUrl: row.thumbnail_key ? this.storage.signedUrl(row.thumbnail_key) : null,
+      previewUrl: row.preview_key ? this.storage.signedUrl(row.preview_key) : null,
+      // La vidéo entière n'est jamais liée sans connexion.
       ...(withPlayback && { playbackUrl: row.playback_key ? this.storage.signedUrl(row.playback_key) : null }),
     };
   }

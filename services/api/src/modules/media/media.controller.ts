@@ -14,7 +14,6 @@ const documents = ['image/jpeg', 'image/png', 'application/pdf'];
 export const RULES = {
   video: { mimes: ['video/mp4', 'video/quicktime', 'video/webm'], max: 500 * MB },
   identity: { mimes: documents, max: 10 * MB },
-  consent: { mimes: documents, max: 10 * MB },
 };
 
 export class CreateUploadDto {

@@ -107,6 +107,7 @@ class _ActionRailState extends State<ActionRail> {
       _item(Icons.thumb_down, widget.dislikes, 'Je n’aime pas', () => setState(() => _vote = _vote == -1 ? 0 : -1), active: _vote == -1),
       _item(Icons.chat, widget.comments, 'Commentaires', () => notAvailable(context)),
       _item(Icons.reply, 'Partager', 'Partager', () => notAvailable(context)),
+      _item(Icons.flag_outlined, 'Signaler', 'Signaler', () => notAvailable(context)),
       if (widget.gift) _item(Icons.card_giftcard, 'Cadeau', 'Cadeau', () => notAvailable(context)),
     ],
   );

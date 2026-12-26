@@ -6,6 +6,7 @@ import '../../../app/theme/color_tokens.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/widgets/brand.dart';
 import '../../../core/widgets/ui.dart';
+import '../../auth/presentation/session_provider.dart';
 import '../../demo/presentation/demo_data.dart';
 import '../../shell/presentation/app_drawer.dart';
 import '../../shell/presentation/nav_bar.dart';
@@ -30,19 +31,24 @@ class _HomePageState extends ConsumerState<HomePage> {
 
   @override
   Widget build(BuildContext context) {
+    final signedIn = ref.watch(sessionProvider).value != null;
     final published = ref.watch(feedProvider).value ?? [];
     final videos = demoVideos.where((v) => _category == 'Tous' || v.category == _category).toList();
     return Scaffold(
-      drawer: const AppDrawer(),
+      drawer: signedIn ? const AppDrawer() : null,
       appBar: AppBar(
         title: const Brand(),
-        titleSpacing: 0,
-        leading: Builder(
-          builder: (context) => IconButton(tooltip: 'Menu', icon: const Icon(Icons.menu), onPressed: () => Scaffold.of(context).openDrawer()),
-        ),
+        titleSpacing: signedIn ? 0 : 16,
+        automaticallyImplyLeading: false,
+        leading: !signedIn
+            ? null
+            : Builder(
+                builder: (context) => IconButton(tooltip: 'Menu', icon: const Icon(Icons.menu), onPressed: () => Scaffold.of(context).openDrawer()),
+              ),
         actions: [
+          if (!signedIn) TextButton(onPressed: () => context.go('/connexion'), child: const Text('Se connecter')),
           IconButton(tooltip: 'Rechercher', icon: const Icon(Icons.search), onPressed: () => context.go('/explorer')),
-          IconButton(tooltip: 'Notifications', icon: const Icon(Icons.notifications_none), onPressed: () => notAvailable(context)),
+          if (signedIn) IconButton(tooltip: 'Notifications', icon: const Icon(Icons.notifications_none), onPressed: () => notAvailable(context)),
         ],
       ),
       bottomNavigationBar: const TidousNavBar(current: '/'),

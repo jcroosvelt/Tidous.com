@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../features/auth/presentation/age_gate.dart';
 import '../../features/auth/presentation/forgot_password_page.dart';
 import '../../features/auth/presentation/login_page.dart';
 import '../../features/auth/presentation/register_page.dart';
@@ -26,7 +27,12 @@ import '../../features/video_player/presentation/video_page.dart';
 String? guard({required bool loading, required bool signedIn, required String path}) {
   if (loading) return path == '/chargement' ? null : '/chargement';
   final authPage = path == '/connexion' || path == '/inscription' || path == '/mot-de-passe';
-  if (!signedIn) return authPage ? null : '/connexion';
+  // Sans compte : accueil, exploration et aperçus seulement.
+  final open = path == '/' || path == '/explorer' || path.startsWith('/video/');
+  if (!signedIn) {
+    if (path == '/chargement') return '/';
+    return authPage || open ? null : '/connexion';
+  }
   return authPage || path == '/chargement' ? '/' : null;
 }
 
@@ -40,19 +46,27 @@ final routerProvider = Provider<GoRouter>((ref) {
       return guard(loading: session.isLoading, signedIn: session.value != null, path: state.matchedLocation);
     },
     routes: [
-      GoRoute(path: '/', builder: (_, _) => const HomePage()),
+      GoRoute(
+        path: '/',
+        builder: (_, _) => const AgeGate(child: HomePage()),
+      ),
       GoRoute(path: '/connexion', builder: (_, _) => const LoginPage()),
       GoRoute(path: '/inscription', builder: (_, _) => const RegisterPage()),
       GoRoute(path: '/mot-de-passe', builder: (_, _) => const ForgotPasswordPage()),
       GoRoute(path: '/chargement', builder: (_, _) => const SplashPage()),
-      GoRoute(path: '/explorer', builder: (_, _) => const ExplorePage()),
+      GoRoute(
+        path: '/explorer',
+        builder: (_, _) => const AgeGate(child: ExplorePage()),
+      ),
       GoRoute(
         path: '/video/:id',
         builder: (_, state) {
           // Les identifiants numériques désignent le contenu de démonstration.
           final id = state.pathParameters['id']!;
           final demo = demoVideos.where((v) => '${v.id}' == id).firstOrNull;
-          return demo == null ? WatchPage(id: id) : VideoPage(video: demo);
+          return AgeGate(
+            child: demo == null ? WatchPage(id: id) : VideoPage(video: demo),
+          );
         },
       ),
       GoRoute(path: '/publier', builder: (_, _) => const UploadPage()),

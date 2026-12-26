@@ -9,7 +9,10 @@ import '../data/video_repository.dart';
 
 /// Déclaration d'une personne filmée : identité, majorité et consentement signé.
 class PerformerSheet extends ConsumerStatefulWidget {
-  const PerformerSheet({super.key});
+  const PerformerSheet({super.key, this.self = false});
+
+  /// Vrai pour la pièce du créateur lui-même.
+  final bool self;
 
   @override
   ConsumerState<PerformerSheet> createState() => _PerformerSheetState();
@@ -18,8 +21,8 @@ class PerformerSheet extends ConsumerStatefulWidget {
 class _PerformerSheetState extends ConsumerState<PerformerSheet> {
   final _name = TextEditingController();
   final _birth = TextEditingController();
-  PickedFile? _identity, _consent;
-  bool _signed = false, _busy = false;
+  PickedFile? _identity;
+  bool _busy = false;
   String? _error;
 
   @override
@@ -37,10 +40,8 @@ class _PerformerSheetState extends ConsumerState<PerformerSheet> {
         ? 'Date de naissance invalide (JJ/MM/AAAA).'
         : !isAdult(birth, DateTime.now())
         ? 'Interdit : cette personne a moins de 18 ans.'
-        : _identity == null || _consent == null
-        ? 'Joignez la pièce d’identité et le consentement signé.'
-        : !_signed
-        ? 'Confirmez que la personne a signé.'
+        : _identity == null
+        ? 'Joignez la pièce d’identité.'
         : null;
     if (error != null) return setState(() => _error = error);
     setState(() {
@@ -48,7 +49,7 @@ class _PerformerSheetState extends ConsumerState<PerformerSheet> {
       _error = null;
     });
     try {
-      await ref.read(videoRepositoryProvider).createPerformer(legalName: _name.text.trim(), birth: birth!, identity: _identity!, consent: _consent!);
+      await ref.read(videoRepositoryProvider).createPerformer(legalName: _name.text.trim(), birth: birth!, identity: _identity!, self: widget.self);
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
       if (mounted) {
@@ -79,8 +80,11 @@ class _PerformerSheetState extends ConsumerState<PerformerSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 12,
         children: [
-          const Text('Personne filmée', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-          const Text('Ces documents restent privés. Seul un administrateur les consulte pour vérifier l’âge et le consentement.', style: TextStyle(color: TidousColors.muted)),
+          Text(widget.self ? 'Ma pièce d’identité' : 'Personne filmée', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+          Text(
+            widget.self ? 'Demandée une seule fois. Seul un administrateur la consulte pour vérifier votre âge.' : 'Seul un administrateur consulte la pièce pour vérifier l’âge.',
+            style: const TextStyle(color: TidousColors.muted),
+          ),
           TextField(
             controller: _name,
             decoration: const InputDecoration(labelText: 'Nom complet (comme sur la pièce)'),
@@ -91,16 +95,17 @@ class _PerformerSheetState extends ConsumerState<PerformerSheet> {
             decoration: const InputDecoration(labelText: 'Date de naissance (JJ/MM/AAAA)'),
           ),
           _file('Pièce d’identité', _identity, (f) => _identity = f),
-          _file('Consentement signé', _consent, (f) => _consent = f),
-          CheckboxListTile(
-            contentPadding: EdgeInsets.zero,
-            controlAffinity: ListTileControlAffinity.leading,
-            value: _signed,
-            onChanged: (v) => setState(() => _signed = v ?? false),
-            title: const Text('Cette personne a signé le consentement à être filmée et publiée.'),
-          ),
           if (_error != null) Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
-          FilledButton(onPressed: _busy ? null : _save, child: Text(_busy ? 'Envoi…' : 'Ajouter cette personne')),
+          FilledButton(
+            onPressed: _busy ? null : _save,
+            child: Text(
+              _busy
+                  ? 'Envoi…'
+                  : widget.self
+                  ? 'Envoyer ma pièce'
+                  : 'Ajouter cette personne',
+            ),
+          ),
         ],
       ),
     ),

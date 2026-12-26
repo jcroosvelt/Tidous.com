@@ -59,7 +59,9 @@ void main() {
   });
 
   test('gardes de navigation', () {
-    expect(guard(loading: false, signedIn: false, path: '/'), '/connexion');
+    expect(guard(loading: false, signedIn: false, path: '/'), isNull);
+    expect(guard(loading: false, signedIn: false, path: '/video/abc'), isNull);
+    expect(guard(loading: false, signedIn: false, path: '/publier'), '/connexion');
     expect(guard(loading: false, signedIn: false, path: '/inscription'), isNull);
     expect(guard(loading: false, signedIn: true, path: '/connexion'), '/');
     expect(guard(loading: true, signedIn: false, path: '/'), '/chargement');
@@ -91,6 +93,12 @@ void main() {
     );
     await tester.pumpWidget(ProviderScope(overrides: [apiClientProvider.overrideWithValue(client(api, MemoryStore()))], child: const TidousApp(showCookieBanner: false)));
     await tester.pumpAndSettle();
+    // Visiteur : l'âge est demandé avant tout aperçu.
+    expect(find.text('J’ai 18 ans ou plus'), findsOneWidget);
+    expect(find.text('Vidéos recommandées'), findsNothing);
+    await tester.tap(find.text('Se connecter'));
+    await tester.pumpAndSettle();
+
     Future<void> login(String password) async {
       await tester.enterText(find.widgetWithText(TextFormField, 'Adresse e-mail'), 'alice@example.test');
       await tester.enterText(find.widgetWithText(TextFormField, 'Mot de passe'), password);
@@ -159,6 +167,16 @@ void main() {
         );
       }
       if (o.path == '/v1/uploads') return (201, {'id': 'u1', 'uploadUrl': '/v1/uploads/u1/content'});
+      if (o.path == '/v1/performers') {
+        return (
+          200,
+          {
+            'items': [
+              {'id': 'me', 'legalName': 'Alice Test', 'status': 'verified', 'isSelf': true},
+            ],
+          },
+        );
+      }
       if (o.path == '/v1/videos' && o.method == 'POST') {
         published = o.data;
         return (201, {'id': 'v1', 'status': 'processing'});

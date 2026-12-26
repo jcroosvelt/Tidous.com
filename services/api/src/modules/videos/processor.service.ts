@@ -52,8 +52,11 @@ export class Processor implements OnModuleInit {
         '-vf', "scale='if(gt(iw,ih),min(1280,iw),-2)':'if(gt(iw,ih),-2,min(1280,ih))',scale=trunc(iw/2)*2:trunc(ih/2)*2",
         '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '24', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '128k', '-map_metadata', '-1', '-movflags', '+faststart', this.storage.path(playback)],
         { timeout: 3_600_000 });
+      // Aperçu pour les visiteurs : 10 s au plus, et jamais plus du tiers de la vidéo.
+      const preview = `media/${videoId}/apercu.mp4`;
+      await run('ffmpeg', ['-v', 'error', '-y', ...SAFE, '-i', this.storage.path(playback), '-t', String(Math.min(10, seconds / 3)), '-vf', 'scale=trunc(iw/4)*2:trunc(ih/4)*2', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '28', '-c:a', 'aac', '-movflags', '+faststart', this.storage.path(preview)]);
       await run('ffmpeg', ['-v', 'error', '-y', ...SAFE, '-ss', String(Math.min(1, seconds / 2)), '-i', this.storage.path(playback), '-frames:v', '1', '-vf', 'scale=640:-2', this.storage.path(thumbnail)]);
-      await this.db.updateTable('media_assets').set({ playback_key: playback, thumbnail_key: thumbnail, duration_ms: Math.round(seconds * 1000), width: stream.width ?? null, height: stream.height ?? null, processing_status: 'ready' }).where('id', '=', video.asset).execute();
+      await this.db.updateTable('media_assets').set({ playback_key: playback, preview_key: preview, thumbnail_key: thumbnail, duration_ms: Math.round(seconds * 1000), width: stream.width ?? null, height: stream.height ?? null, processing_status: 'ready' }).where('id', '=', video.asset).execute();
       await this.db.updateTable('videos').set({ status: 'in_review' }).where('id', '=', videoId).where('status', '=', 'processing').execute();
     } catch (error) {
       await this.db.updateTable('media_assets').set({ processing_status: 'failed' }).where('id', '=', video.asset).execute();

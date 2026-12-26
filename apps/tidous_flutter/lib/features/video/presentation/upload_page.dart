@@ -22,7 +22,7 @@ class _UploadPageState extends ConsumerState<UploadPage> {
   final _people = <String>{};
   PickedFile? _file;
   String? _category, _uploadId, _error;
-  bool _private = false, _nobody = false, _attest = false, _busy = false;
+  bool _private = false, _nobody = false, _attest = false, _busy = false, _appears = false;
   double _progress = 0;
 
   @override
@@ -50,13 +50,16 @@ class _UploadPageState extends ConsumerState<UploadPage> {
   }
 
   Future<void> _publish() async {
-    final error = _file == null
+    final me = ref.read(performersProvider).value?.where((p) => p.isSelf && p.status != 'rejected').firstOrNull;
+    final error = me == null
+        ? 'Envoyez d’abord votre pièce d’identité (une seule fois).'
+        : _file == null
         ? 'Choisissez une vidéo.'
         : _title.text.trim().length < 3
         ? 'Le titre doit faire au moins 3 caractères.'
         : _category == null
         ? 'Choisissez une catégorie.'
-        : !_nobody && _people.isEmpty
+        : !_nobody && _people.isEmpty && !_appears
         ? 'Indiquez les personnes filmées, ou cochez « Personne n’apparaît ».'
         : !_attest
         ? 'Cochez l’engagement sur les droits et le consentement.'
@@ -82,7 +85,7 @@ class _UploadPageState extends ConsumerState<UploadPage> {
         description: _description.text.trim(),
         categoryId: _category!,
         private: _private,
-        performerIds: _nobody ? [] : _people.toList(),
+        performerIds: _nobody ? [] : [if (_appears) me!.id, ..._people],
       );
       ref.invalidate(myVideosProvider);
       if (!mounted) return;
@@ -106,7 +109,20 @@ class _UploadPageState extends ConsumerState<UploadPage> {
   @override
   Widget build(BuildContext context) {
     final categories = ref.watch(categoriesProvider).value ?? [];
-    final performers = ref.watch(performersProvider).value ?? [];
+    final all = ref.watch(performersProvider).value ?? [];
+    final me = all.where((p) => p.isSelf && p.status != 'rejected').firstOrNull;
+    final performers = all.where((p) => !p.isSelf).toList();
+    Future<void> addPerson({bool self = false}) async {
+      final added = await showModalBottomSheet<bool>(
+        context: context,
+        isScrollControlled: true,
+        showDragHandle: true,
+        backgroundColor: TidousColors.background,
+        builder: (_) => PerformerSheet(self: self),
+      );
+      if (added == true) ref.invalidate(performersProvider);
+    }
+
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(tooltip: 'Fermer', icon: const Icon(Icons.close), onPressed: _busy ? null : () => context.canPop() ? context.pop() : context.go('/')),
@@ -115,6 +131,22 @@ class _UploadPageState extends ConsumerState<UploadPage> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
         children: [
+          Card(
+            color: TidousColors.surface,
+            child: ListTile(
+              leading: Icon(me?.status == 'verified' ? Icons.verified : Icons.badge_outlined, color: me?.status == 'verified' ? const Color(0xFF4ADE80) : TidousColors.pink),
+              title: Text(
+                me == null
+                    ? 'Vérifiez votre identité'
+                    : me.status == 'verified'
+                    ? 'Identité vérifiée'
+                    : 'Pièce en cours de vérification',
+              ),
+              subtitle: Text(me == null ? 'Une seule fois, avec votre pièce d’identité.' : 'Vous n’aurez plus à l’envoyer.'),
+              trailing: me == null ? FilledButton(onPressed: () => addPerson(self: true), child: const Text('Envoyer')) : null,
+            ),
+          ),
+          const SizedBox(height: 12),
           InkWell(
             onTap: _busy ? null : _choose,
             borderRadius: BorderRadius.circular(20),
@@ -181,6 +213,13 @@ class _UploadPageState extends ConsumerState<UploadPage> {
             onChanged: (v) => setState(() => _nobody = v ?? false),
           ),
           if (!_nobody) ...[
+            CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              title: const Text('J’apparais dans la vidéo'),
+              value: _appears,
+              onChanged: (v) => setState(() => _appears = v ?? false),
+            ),
             for (final p in performers)
               CheckboxListTile(
                 contentPadding: EdgeInsets.zero,
@@ -194,20 +233,7 @@ class _UploadPageState extends ConsumerState<UploadPage> {
                 value: _people.contains(p.id),
                 onChanged: p.status == 'rejected' ? null : (v) => setState(() => v == true ? _people.add(p.id) : _people.remove(p.id)),
               ),
-            OutlinedButton.icon(
-              icon: const Icon(Icons.person_add_alt),
-              label: const Text('Ajouter une personne'),
-              onPressed: () async {
-                final added = await showModalBottomSheet<bool>(
-                  context: context,
-                  isScrollControlled: true,
-                  showDragHandle: true,
-                  backgroundColor: TidousColors.background,
-                  builder: (_) => const PerformerSheet(),
-                );
-                if (added == true) ref.invalidate(performersProvider);
-              },
-            ),
+            OutlinedButton.icon(icon: const Icon(Icons.person_add_alt), label: const Text('Ajouter une autre personne'), onPressed: addPerson),
           ],
           const SizedBox(height: 12),
           CheckboxListTile(

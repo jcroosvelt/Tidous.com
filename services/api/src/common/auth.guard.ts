@@ -27,7 +27,8 @@ export class AuthGuard implements CanActivate {
     const request = context.switchToHttp().getRequest<AuthRequest>();
     request.user = await this.authenticate(request.headers.authorization);
     if (!request.user) {
-      if (mode === 'optional') return true;
+      // Un jeton périmé répond 401 même sur une route ouverte, pour que l'application le renouvelle.
+      if (mode === 'optional' && !request.headers.authorization) return true;
       throw new Problem(401, 'unauthenticated', 'Connexion requise.');
     }
     const roles = this.reflector.getAllAndOverride<Role[]>('roles', targets);

@@ -40,8 +40,8 @@ const png = Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), Buffer.alloc(
 let video: Buffer;
 let author: string, viewer: string, moderator: string, admin: string, category: string;
 
-const performer = async (token: string, dateOfBirth = '1995-05-05') =>
-  call('POST', '/v1/performers', token, { legalName: 'Personne Fictive', dateOfBirth, identityUploadId: (await upload(token, 'identity', 'image/png', png)).id, consentUploadId: (await upload(token, 'consent', 'image/png', png)).id, consentSigned: true });
+const performer = async (token: string, dateOfBirth = '1995-05-05', self = false) =>
+  call('POST', '/v1/performers', token, { legalName: 'Personne Fictive', dateOfBirth, identityUploadId: (await upload(token, 'identity', 'image/png', png)).id, self });
 const submit = async (token: string, performerIds: string[], noPeople = false) =>
   call('POST', '/v1/videos', token, { uploadId: (await upload(token, 'video', 'video/mp4', video)).id, title: 'Vidéo de test', description: '', categoryId: category, visibility: 'public', performerIds, noPeople, attestRights: true });
 const processed = () => app.get(Processor).idle();
@@ -91,7 +91,13 @@ describe('publication et consentement', () => {
   it('exige des personnes filmées ou la déclaration « aucune personne »', async () => {
     expect((await submit(author, [])).json().code).toBe('performers_required');
   });
-  it('ne publie qu’après vérification par un tiers, puis retire si le consentement est retiré', async () => {
+  it('exige la pièce du créateur, demandée une seule fois', async () => {
+    expect((await submit(author, [], true)).json().code).toBe('identity_required');
+    expect((await performer(author, '1990-01-01', true)).statusCode).toBe(201);
+    expect((await performer(author, '1990-01-01', true)).json().code).toBe('identity_already_sent');
+    expect((await performer(moderator, '1990-01-01', true)).statusCode).toBe(201);
+  });
+  it('ne publie qu’après vérification par un tiers, montre un aperçu sans compte et se retire sur signalement', async () => {
     const person = (await performer(author)).json().id;
     const { id } = (await submit(author, [person])).json();
     await processed();
@@ -101,12 +107,14 @@ describe('publication et consentement', () => {
     expect((await call('GET', `/v1/videos/${id}`, viewer)).statusCode).toBe(404);
     expect((await decide('videos', id, author)).statusCode).toBe(403);
     expect((await decide('videos', id, moderator)).json().code).toBe('performers_not_verified');
+    const own = (await call('GET', '/v1/performers', author)).json().items.find((p: { isSelf: boolean }) => p.isSelf).id;
+    expect((await decide('performers', own, admin)).statusCode).toBe(204);
     expect((await decide('performers', person, moderator)).statusCode).toBe(403);
     const seen = (await call('GET', '/v1/moderation/queue', moderator)).json();
     expect(seen.performers).toEqual([]);
     expect(JSON.stringify(seen)).not.toContain('Personne Fictive');
     const queue = (await call('GET', '/v1/moderation/queue', admin)).json();
-    const document = queue.performers[0].identity.id;
+    const document = queue.performers[0].identity.id as string;
     expect((await call('GET', `/v1/moderation/documents/${document}`, moderator)).statusCode).toBe(403);
     expect((await call('GET', `/v1/moderation/documents/${document}`, admin)).statusCode).toBe(200);
     expect((await decide('performers', person, admin)).statusCode).toBe(204);
@@ -121,8 +129,26 @@ describe('publication et consentement', () => {
     expect((await call('GET', watch.playbackUrl.replace(/sig=.*/, 'sig=faux'))).statusCode).toBe(403);
     expect((await call('GET', '/v1/media?key=private/x&exp=9999999999&sig=x')).statusCode).toBe(403);
 
-    expect((await call('POST', `/v1/performers/${person}/revoke-consent`, viewer)).statusCode).toBe(404);
-    expect((await call('POST', `/v1/performers/${person}/revoke-consent`, author)).statusCode).toBe(204);
+
+    // Sans compte : la liste et un aperçu court, jamais la vidéo entière.
+    const visitor = (await call('GET', `/v1/videos/${id}`)).json();
+    expect(visitor.playbackUrl).toBeUndefined();
+    expect((await call('GET', '/v1/videos')).json().items).toHaveLength(1);
+    const full = (await app.inject({ method: 'GET', url: watch.playbackUrl })).rawPayload.length;
+    const preview = await app.inject({ method: 'GET', url: visitor.previewUrl });
+    expect(preview.statusCode).toBe(200);
+    expect(preview.rawPayload.length).toBeLessThan(full);
+    expect((await call('GET', `/v1/videos/${id}`, 'jeton-perime')).statusCode).toBe(401);
+    await sql.query("UPDATE videos SET category_id=(SELECT id FROM video_categories WHERE slug='adulte') WHERE id=$1", [id]);
+    expect((await call('GET', '/v1/videos')).json().items).toEqual([]);
+    expect((await call('GET', `/v1/videos/${id}`)).statusCode).toBe(401);
+
+    expect((await call('POST', `/v1/videos/${id}/reports`, undefined, { reason: 'no_consent', details: 'Essai' })).statusCode).toBe(204);
+    expect((await call('GET', '/v1/moderation/queue', viewer)).statusCode).toBe(403);
+    const report = (await call('GET', '/v1/moderation/queue', moderator)).json().reports[0];
+    expect(report).toMatchObject({ reason: 'no_consent' });
+    expect((await decide('reports' as 'videos', report.id, author)).statusCode).toBe(403);
+    expect((await decide('reports' as 'videos', report.id, moderator)).statusCode).toBe(204);
     expect((await call('GET', `/v1/videos/${id}`, viewer)).statusCode).toBe(404);
   });
   it('empêche même en base de publier sans contrôle', async () => {
