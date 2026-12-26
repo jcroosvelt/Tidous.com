@@ -1,8 +1,8 @@
 # Reprise de session
 
 - Fait : socle de l'API et de l'application Flutter (Phase 1), 16 tests API et 4 tests Flutter réussis, parcours Web vérifié dans Chromium.
-- En cours : première compilation de l'APK.
+- APK arm64 et armv7 compilés le 2026-12-26 (non déposés dans releases/ : pas d'API déployée ni de clé de signature). Jamais essayés sur un appareil.
 - Commandes : voir DEPLOYMENT.md. Flutter 3.50.4 (/opt/flutter) et SDK Android (/opt/android) sont à réinstaller dans une nouvelle session.
-- Session cloud : si Gradle échoue sur Maven Central, ajouter le miroir https://maven-central.storage-download.googleapis.com/maven2/ dans /root/.gradle/init.d/.
+- Session cloud : si Gradle échoue sur Maven Central, placer le miroir https://maven-central.storage-download.googleapis.com/maven2/ avant le portail Gradle (script dans /root/.gradle/init.d/).
 - Prochaine action : déployer l'API (projet Neon dédié), puis Phase 2 (upload vers Bunny).
 - Le cahier des charges (PDF « Master Prompt V2 ») n'est pas versionné, le dépôt étant public : le rejoindre à une nouvelle session.
