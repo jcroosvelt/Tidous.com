@@ -19,16 +19,16 @@
 | D13 | L'âge est vérifié par un administrateur uniquement ; les modérateurs ne voient ni noms ni pièces |
 | D14 | Pas de consentement signé : la pièce d'identité suffit. Le créateur fait vérifier la sienne une seule fois ; chaque autre personne filmée, une fois |
 | D15 | Toute publication peut être signalée, même sans compte |
-| D16 | Sans compte : aperçu seulement (10 s au plus) ; la vidéo entière demande une connexion. La majorité est demandée au visiteur et la catégorie Adulte ne lui est pas montrée |
+| D16 | Sans compte : aperçu seulement (10 s au plus) ; la vidéo entière demande une connexion. La majorité est demandée au visiteur (voir D41) |
 | D17 | Contenus gratuits, réservés aux abonnés du créateur, ou à l'unité ; le créateur fixe ses prix en HTG et en USD |
 | D18 | Abonnement Tidous mensuel et annuel : permet de télécharger vidéos et photos |
 | D19 | Logo Tidous (réduit d'un quart) en haut à droite de chaque vidéo et photo ; pseudo du créateur en Poppins, 8 pt vu sur téléphone, à droite : en bas sur une photo, au milieu sur une vidéo |
 | D20 | Suivre un créateur est gratuit s'il n'a pas fixé d'abonnement ; sinon il faut être abonné |
 | D21 | Un Short est une vidéo verticale de 90 s au plus |
 | D22 | Une vue est comptée une fois par compte, hors auteur ; un commentaire peut être retiré par son auteur, l'auteur de la publication ou l'équipe |
-| D23 | Catégories Musique, Sport et Cinéma retirées |
+| D23 | Remplacée par D41 |
 | D24 | Seul un créateur (pièce validée par un administrateur) publie et met des stories. Les autres comptes aiment, commentent, regardent et suivent (selon D20) |
-| D25 | Story : 24 h après validation, vidéo de 2 min au plus, même contrôle qu'une publication |
+| D25 | Story : 24 h après sa mise en ligne, vidéo de 2 min au plus, mêmes règles qu'une publication (D42, D43) |
 | D26 | Messagerie chiffrée de bout en bout ; seuls les abonnés d'un créateur et les autres créateurs vérifiés peuvent lui écrire |
 | D27 | Téléchargement réservé à l'abonnement Tidous. Fichier complet servi au lecteur seulement, liens courts liés au compte, nom du spectateur en filigrane dans le lecteur |
 | D28 | Captures d'écran réservées aux abonnés Tidous : bloquées sur Android ; sur le Web, seulement dissuadées (aucun navigateur ne permet de les interdire) |
@@ -44,6 +44,10 @@
 | D38 | Sous une vidéo : le dernier commentaire et « Voir plus », puis 10 autres vidéos et « Voir plus » |
 | D39 | Captures d'écran et icônes : abonnement Tidous, pas l'abonnement à un créateur |
 | D40 | Publier comme sur Facebook : galerie intégrée (Android ; sélecteur du navigateur sur le Web), jusqu'à 10 photos et vidéos, « Continuer », puis les détails. Elles forment une seule publication, validée média par média |
+| D41 | Aucune catégorie (remplace les décisions sur les catégories) ; l'âge est demandé à l'entrée et à l'inscription |
+| D42 | Pas de validation par publication : mise en ligne dès que les identités sont vérifiées ; l'administration ne traite que les identités et les signalements |
+| D43 | Signalement automatique : un mot surveillé (liste modifiable en admin) dans le titre ou la légende retient la publication jusqu'à la décision |
+| D44 | Vidéos proposées en grille : 2 par ligne sur téléphone, 4 sur tablette, 6 sur ordinateur |
 
 ## Ouvertes
 

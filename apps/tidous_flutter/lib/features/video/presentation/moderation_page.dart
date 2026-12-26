@@ -10,6 +10,7 @@ import '../../social/presentation/comments_section.dart';
 import '../data/video_repository.dart';
 import 'report_sheet.dart';
 import 'video_tile.dart';
+import 'moderation_words.dart';
 
 /// Réservé aux modérateurs : le serveur vérifie le rôle à chaque appel.
 class ModerationPage extends ConsumerWidget {
@@ -67,13 +68,13 @@ class ModerationPage extends ConsumerWidget {
             error: (e, _) => Center(child: Text(errorMessage(e))),
             data: (queue) {
               final people = (queue['performers'] as List).cast<Map<String, dynamic>>();
-              final videos = [for (final v in queue['videos'] as List) Video.fromJson(v as Map<String, dynamic>)];
               final reports = (queue['reports'] as List? ?? []).cast<Map<String, dynamic>>();
               final commentReports = (queue['commentReports'] as List? ?? []).cast<Map<String, dynamic>>();
               return ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
                   if (admin) const AdminOffers(),
+                  if (admin) const ModerationWords(),
                   Text('Signalements (${reports.length})', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
                   for (final r in reports)
                     Card(
@@ -84,7 +85,7 @@ class ModerationPage extends ConsumerWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              reportReasons[r['reason']] ?? '',
+                              r['reason'] == 'keyword' ? 'Signalement automatique' : reportReasons[r['reason']] ?? '',
                               style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFFFFC300)),
                             ),
                             if ((r['details'] as String).isNotEmpty) Text(r['details'] as String, style: const TextStyle(color: TidousColors.muted)),
@@ -93,7 +94,10 @@ class ModerationPage extends ConsumerWidget {
                               mainAxisAlignment: MainAxisAlignment.end,
                               spacing: 8,
                               children: [
-                                OutlinedButton(onPressed: () => run(() => ref.read(videoRepositoryProvider).decide('reports', r['id'] as String, false)), child: const Text('Ignorer')),
+                                OutlinedButton(
+                                  onPressed: () => run(() => ref.read(videoRepositoryProvider).decide('reports', r['id'] as String, false)),
+                                  child: Text(r['reason'] == 'keyword' ? 'Autoriser' : 'Ignorer'),
+                                ),
                                 FilledButton(onPressed: () => run(() => ref.read(videoRepositoryProvider).decide('reports', r['id'] as String, true)), child: const Text('Retirer la vidéo')),
                               ],
                             ),
@@ -148,28 +152,6 @@ class ModerationPage extends ConsumerWidget {
                       ),
                     const SizedBox(height: 20),
                   ],
-                  Text('Vidéos à valider (${videos.length})', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-                  for (final v in videos)
-                    Card(
-                      color: TidousColors.surface,
-                      child: Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            VideoTile(v),
-                            Text(
-                              v.performers.isEmpty
-                                  ? 'Déclaré : personne n’apparaît.'
-                                  : 'Personnes : ${v.performers.map((p) => '${p.name} (${p.status == 'verified' ? 'vérifiée' : 'à vérifier'})').join(', ')}',
-                              style: const TextStyle(color: TidousColors.muted),
-                            ),
-                            const SizedBox(height: 8),
-                            decision('videos', v.id),
-                          ],
-                        ),
-                      ),
-                    ),
                 ],
               );
             },

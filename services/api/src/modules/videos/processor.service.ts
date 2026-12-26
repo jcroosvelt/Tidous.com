@@ -7,6 +7,7 @@ import { Inject, Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { CONFIG, type Config } from '../../config/env.js';
 import { DB, type Db } from '../../database/db.js';
 import { Storage } from '../../integrations/storage/storage.js';
+import { publishReady } from './videos.service.js';
 
 const run = promisify(execFile);
 const LOGO = fileURLToPath(new URL('../../../assets/watermark.png', import.meta.url));
@@ -97,6 +98,7 @@ export class Processor implements OnModuleInit {
       }
       await this.db.updateTable('media_assets').set({ ...media, thumbnail_key: file('vignette.jpg'), width, height, processing_status: 'ready' }).where('id', '=', video.asset).execute();
       await this.db.updateTable('videos').set({ status: 'in_review' }).where('id', '=', videoId).where('status', '=', 'processing').execute();
+      await publishReady(this.db);
     } catch (error) {
       await this.db.updateTable('media_assets').set({ processing_status: 'failed' }).where('id', '=', video.asset).execute();
       await this.db.updateTable('videos').set({ status: 'failed' }).where('id', '=', videoId).execute();

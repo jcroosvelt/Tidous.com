@@ -1,16 +1,21 @@
 import { createReadStream } from 'node:fs';
-import { Body, Controller, Get, HttpCode, Inject, Param, ParseUUIDPipe, Post, StreamableFile } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Inject, Param, ParseUUIDPipe, Post, StreamableFile } from '@nestjs/common';
 import { sql } from 'kysely';
-import { IsBoolean, IsOptional, IsString, MaxLength } from 'class-validator';
+import { IsBoolean, IsOptional, IsString, Length, MaxLength } from 'class-validator';
 import { CurrentUser, Roles, type AuthUser } from '../../common/auth.guard.js';
 import { Problem } from '../../common/problem.js';
 import { DB, type Db } from '../../database/db.js';
 import { Storage } from '../../integrations/storage/storage.js';
-import { VideoQueries } from '../videos/videos.service.js';
+import { normalizeWords } from './words.js';
+import { publishReady, VideoQueries } from '../videos/videos.service.js';
 
 export class DecisionDto {
   @IsBoolean() approve: boolean;
   @IsOptional() @IsString() @MaxLength(500) reason?: string;
+}
+
+export class WordDto {
+  @IsString() @Length(2, 40) word: string;
 }
 
 const gone = () => new Problem(404, 'not_found', 'Élément introuvable ou déjà traité.');
@@ -34,18 +39,9 @@ export class ModerationController {
       const dateOfBirth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
       items.push({ id: p.id, legalName: p.legal_name, dateOfBirth, isSelf: p.is_self, identity: await upload(p.id_document_key) });
     }
-    const rows = await this.videos.base().where('videos.status', '=', 'in_review').orderBy('videos.created_at').limit(50).execute();
-    const videos = [];
-    const open = await this.videos.unlocked(user, rows);
-    for (const row of rows) {
-      const people = await this.db.selectFrom('video_performers').innerJoin('performers', 'performers.id', 'video_performers.performer_id')
-        .select(['legal_name as legalName', 'status']).where('video_id', '=', row.id).execute();
-      if (!admin) for (const person of people) person.legalName = 'Personne déclarée';
-      videos.push({ ...this.videos.view(row, open), performers: people });
-    }
     const pending = await this.db.selectFrom('video_reports').select(['id', 'video_id', 'reason', 'details']).where('status', '=', 'open')
       // Les signalements les plus graves passent en premier.
-      .orderBy(sql`reason IN ('minor','no_consent') DESC`).orderBy('created_at').limit(100).execute();
+      .orderBy(sql`reason IN ('minor','no_consent','keyword') DESC`).orderBy('created_at').limit(100).execute();
     const reports = [];
     for (const r of pending) {
       const row = await this.videos.base().where('videos.id', '=', r.video_id).executeTakeFirst();
@@ -55,7 +51,7 @@ export class ModerationController {
       .select(['comment_reports.id', 'comment_reports.reason', 'video_comments.body', 'video_comments.video_id as videoId', 'user_profiles.username as author'])
       .where('comment_reports.status', '=', 'open').where('video_comments.deleted_at', 'is', null)
       .orderBy(sql`reason = 'minor'`, 'desc').orderBy('comment_reports.created_at').limit(100).execute();
-    return { performers: items, videos, reports, commentReports };
+    return { performers: items, reports, commentReports };
   }
 
   @Roles('admin') @Get('documents/:id')
@@ -81,6 +77,7 @@ export class ModerationController {
       }
       await trx.insertInto('audit_logs').values({ actor_user_id: user.id, action: dto.approve ? 'performer.verify' : 'performer.reject', target_type: 'performer', target_id: id, metadata_json: JSON.stringify({ reason: dto.reason }) }).execute();
     });
+    if (dto.approve) await publishReady(this.db);
   }
 
   /** approve = le signalement est fondé : la vidéo est retirée. */
@@ -88,18 +85,24 @@ export class ModerationController {
   async report(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: DecisionDto) {
     await this.db.transaction().execute(async (trx) => {
       const report = await trx.selectFrom('video_reports').innerJoin('videos', 'videos.id', 'video_reports.video_id').innerJoin('creator_accounts', 'creator_accounts.id', 'videos.creator_id')
-        .select(['video_reports.video_id', 'creator_accounts.user_id']).where('video_reports.id', '=', id).where('video_reports.status', '=', 'open').forUpdate().executeTakeFirst();
+        .select(['video_reports.video_id', 'video_reports.reason', 'videos.group_id', 'creator_accounts.user_id']).where('video_reports.id', '=', id).where('video_reports.status', '=', 'open').forUpdate().executeTakeFirst();
       if (!report) throw gone();
       if (report.user_id === user.id) throw ownContent();
       const done = { status: dto.approve ? ('upheld' as const) : ('dismissed' as const), handled_by: user.id, handled_at: new Date() };
+      // Un signalement automatique porte sur le texte, commun à tous les médias d'une publication.
+      const ids = report.reason === 'keyword' && report.group_id
+        ? (await trx.selectFrom('videos').select('id').where('group_id', '=', report.group_id).execute()).map((v) => v.id)
+        : [report.video_id];
       if (dto.approve) {
-        await trx.updateTable('videos').set({ status: 'removed' }).where('id', '=', report.video_id).execute();
-        await trx.updateTable('video_reports').set(done).where('video_id', '=', report.video_id).where('status', '=', 'open').execute();
+        await trx.updateTable('videos').set({ status: 'removed' }).where('id', 'in', ids).execute();
+        await trx.updateTable('video_reports').set(done).where('video_id', 'in', ids).where('status', '=', 'open').execute();
       } else {
-        await trx.updateTable('video_reports').set(done).where('id', '=', id).execute();
+        await trx.updateTable('video_reports').set(done).where('status', '=', 'open')
+          .where((eb) => (report.reason === 'keyword' ? eb.and([eb('reason', '=', 'keyword'), eb('video_id', 'in', ids)]) : eb('id', '=', id))).execute();
       }
       await trx.insertInto('audit_logs').values({ actor_user_id: user.id, action: dto.approve ? 'report.uphold' : 'report.dismiss', target_type: 'video', target_id: report.video_id }).execute();
     });
+    if (!dto.approve) await publishReady(this.db);
   }
 
   /** approve = le signalement est fondé : le commentaire et ses réponses sont retirés. */
@@ -121,21 +124,21 @@ export class ModerationController {
     });
   }
 
-  @Post('videos/:id') @HttpCode(204)
-  async video(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: DecisionDto) {
-    try {
-      await this.db.transaction().execute(async (trx) => {
-        const row = await trx.selectFrom('videos').innerJoin('creator_accounts', 'creator_accounts.id', 'videos.creator_id').select('creator_accounts.user_id')
-          .where('videos.id', '=', id).where('videos.status', '=', 'in_review').forUpdate().executeTakeFirst();
-        if (!row) throw gone();
-        if (row.user_id === user.id) throw ownContent();
-        const now = new Date();
-        await trx.updateTable('videos').set({ status: dto.approve ? 'published' : 'rejected', reviewed_by: user.id, reviewed_at: now, published_at: dto.approve ? now : null, rejection_reason: dto.approve ? null : (dto.reason ?? null) }).where('id', '=', id).execute();
-        await trx.insertInto('audit_logs').values({ actor_user_id: user.id, action: dto.approve ? 'video.publish' : 'video.reject', target_type: 'video', target_id: id }).execute();
-      });
-    } catch (error) {
-      if ((error as Error).message.includes('publication_needs_verified_identity')) throw new Problem(409, 'performers_not_verified', "Vérifiez d'abord la pièce du créateur et de chaque personne filmée.");
-      throw error;
-    }
+  /** Mots qui déclenchent un signalement automatique. */
+  @Roles('admin') @Get('words')
+  async words() {
+    return { items: (await this.db.selectFrom('moderation_words').select('word').orderBy('word').execute()).map((w) => w.word) };
+  }
+
+  @Roles('admin') @Post('words') @HttpCode(204)
+  async addWord(@Body() dto: WordDto) {
+    const word = dto.word.trim().toLowerCase();
+    if (!normalizeWords(word)) throw new Problem(400, 'invalid_word', 'Ce mot ne contient ni lettre ni chiffre.');
+    await this.db.insertInto('moderation_words').values({ word }).onConflict((c) => c.doNothing()).execute();
+  }
+
+  @Roles('admin') @Delete('words/:word') @HttpCode(204)
+  async removeWord(@Param('word') word: string) {
+    await this.db.deleteFrom('moderation_words').where('word', '=', word).execute();
   }
 }

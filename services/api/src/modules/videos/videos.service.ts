@@ -11,6 +11,18 @@ export type VideoRow = Awaited<ReturnType<ReturnType<VideoQueries['base']>['exec
 export const STORY_MS = 24 * 3600 * 1000;
 
 /** Lecture commune des vidéos : jointures et liens signés. */
+/**
+ * Met en ligne les publications traitées dont le créateur et toutes les personnes filmées ont une pièce vérifiée.
+ * Personne ne les relit : l'administration intervient sur signalement. Un signalement automatique les retient.
+ */
+export async function publishReady(db: Db) {
+  await sql`UPDATE videos v SET status = 'published', published_at = now()
+    WHERE v.status = 'in_review' AND v.deleted_at IS NULL
+      AND NOT EXISTS (SELECT 1 FROM video_performers vp JOIN performers p ON p.id = vp.performer_id WHERE vp.video_id = v.id AND p.status <> 'verified')
+      AND NOT EXISTS (SELECT 1 FROM video_reports r WHERE r.video_id = v.id AND r.reason = 'keyword' AND r.status <> 'dismissed')
+      AND EXISTS (SELECT 1 FROM performers p JOIN creator_accounts c ON c.user_id = p.declared_by WHERE c.id = v.creator_id AND p.is_self AND p.status = 'verified')`.execute(db);
+}
+
 @Injectable()
 export class VideoQueries {
   constructor(@Inject(DB) private readonly db: Db, private readonly storage: Storage) {}
@@ -20,9 +32,8 @@ export class VideoQueries {
       .innerJoin('media_assets', 'media_assets.id', 'videos.media_asset_id')
       .innerJoin('creator_accounts', 'creator_accounts.id', 'videos.creator_id')
       .innerJoin('user_profiles', 'user_profiles.user_id', 'creator_accounts.user_id')
-      .innerJoin('video_categories', 'video_categories.id', 'videos.category_id')
       .select(['videos.id', 'videos.title', 'videos.description', 'videos.status', 'videos.visibility', 'videos.created_at', 'videos.published_at', 'videos.rejection_reason', 'videos.no_people',
-        'creator_accounts.user_id as ownerId', 'user_profiles.username as author', 'video_categories.name as category', 'media_assets.duration_ms', 'media_assets.thumbnail_key', 'media_assets.playback_key', 'media_assets.preview_key', 'videos.is_story', 'videos.group_id', 'videos.comments_enabled', 'videos.kind', 'videos.access', 'videos.price_usd', 'videos.creator_id', 'creator_accounts.sub_price_usd'])
+        'creator_accounts.user_id as ownerId', 'user_profiles.username as author', 'media_assets.duration_ms', 'media_assets.thumbnail_key', 'media_assets.playback_key', 'media_assets.preview_key', 'videos.is_story', 'videos.group_id', 'videos.comments_enabled', 'videos.kind', 'videos.access', 'videos.price_usd', 'videos.creator_id', 'creator_accounts.sub_price_usd'])
       .select([gourdes('videos.price_htg', 'videos.price_usd').as('price_htg'), gourdes('creator_accounts.sub_price_htg', 'creator_accounts.sub_price_usd').as('sub_price_htg')])
       .select([
         sql<string>`(SELECT count(*) FROM videos g WHERE g.group_id = videos.group_id AND g.status = 'published' AND g.deleted_at IS NULL)`.as('group_count'),
@@ -44,7 +55,7 @@ export class VideoQueries {
 
   /** La publication si [user] a le droit d'en voir la fiche, sinon une erreur. */
   async visible(user: AuthUser | undefined, id: string) {
-    const row = await this.base().select('video_categories.slug').where('videos.id', '=', id).executeTakeFirst();
+    const row = await this.base().where('videos.id', '=', id).executeTakeFirst();
     const notFound = new Problem(404, 'video_not_found', 'Vidéo introuvable.');
     if (!row) throw notFound;
     const own = row.ownerId === user?.id;
@@ -52,7 +63,6 @@ export class VideoQueries {
     if (own || staff) return row;
     if (row.status !== 'published' || row.visibility !== 'public') throw notFound;
     if (row.is_story && row.published_at!.getTime() < Date.now() - STORY_MS) throw notFound;
-    if (!user && row.slug === 'adulte') throw new Problem(401, 'unauthenticated', 'Connectez-vous pour voir cette vidéo.');
     if (user && (await this.blocked(row.ownerId, user.id))) throw notFound;
     return row;
   }
@@ -107,7 +117,7 @@ export class VideoQueries {
     const thumbnail = row.kind === 'photo' && (open === null || locked) ? row.preview_key : row.thumbnail_key;
     return {
       id: row.id, groupCount: Math.max(1, Number(row.group_count)), isStory: row.is_story, commentsEnabled: row.comments_enabled, kind: row.kind, title: row.title, description: row.description, status: row.status, visibility: row.visibility,
-      author: row.author, category: row.category, noPeople: row.no_people, rejectionReason: row.rejection_reason,
+      author: row.author, noPeople: row.no_people, rejectionReason: row.rejection_reason,
       likes: Number(row.likes), dislikes: Number(row.dislikes), views: Number(row.views), comments: Number(row.comments),
       access: row.access, locked, priceHtg: money(row.price_htg), priceUsd: money(row.price_usd),
       subscriptionHtg: money(row.sub_price_htg), subscriptionUsd: money(row.sub_price_usd),

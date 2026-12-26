@@ -12,12 +12,12 @@ import { like } from '../social/social.controller.js';
 import { claimUpload } from '../performers/performers.controller.js';
 import { Processor } from './processor.service.js';
 import { STORY_MS, VideoQueries, type VideoRow } from './videos.service.js';
+import { flaggedWords } from '../moderation/words.js';
 
 export class CreateVideoDto {
   @IsUUID() uploadId: string;
   @IsString() @Length(3, 120) title: string;
   @IsString() @MaxLength(2000) description: string = '';
-  @IsUUID() categoryId: string;
   @IsIn(['public', 'private']) visibility: 'public' | 'private';
   @IsArray() @ArrayUnique() @ArrayMaxSize(20) @IsUUID(undefined, { each: true }) performerIds: string[];
   /** Aucune personne n'apparaît dans la vidéo. */
@@ -58,11 +58,6 @@ const notFound = () => new Problem(404, 'video_not_found', 'Vidéo introuvable.'
 export class VideosController {
   constructor(@Inject(DB) private readonly db: Db, private readonly videos: VideoQueries, private readonly processor: Processor) {}
 
-  @Get('categories')
-  async categories() {
-    return { items: await this.db.selectFrom('video_categories').select(['id', 'name']).where('active', '=', true).orderBy('position').execute() };
-  }
-
   @Post('videos')
   async create(@CurrentUser() user: AuthUser, @Body() dto: CreateVideoDto) {
     if (dto.noPeople === dto.performerIds.length > 0) throw new Problem(400, 'performers_required', 'Indiquez les personnes filmées, ou cochez « Aucune personne ».');
@@ -71,8 +66,6 @@ export class VideosController {
         const owned = await trx.selectFrom('performers').select('id').where('id', 'in', dto.performerIds).where('declared_by', '=', user.id).where('status', '<>', 'rejected').execute();
         if (owned.length !== dto.performerIds.length) throw new Problem(400, 'unknown_performer', 'Personne filmée inconnue ou refusée.');
       }
-      const category = await trx.selectFrom('video_categories').select('id').where('id', '=', dto.categoryId).where('active', '=', true).executeTakeFirst();
-      if (!category) throw new Problem(400, 'unknown_category', 'Catégorie inconnue.');
       await requireCreator(trx, user.id);
       await claimUpload(trx, user.id, dto.uploadId, dto.kind);
       await trx.insertInto('creator_accounts').values({ user_id: user.id }).onConflict((c) => c.doNothing()).execute();
@@ -89,8 +82,12 @@ export class VideosController {
         const { htg_per_usd } = await trx.selectFrom('platform_settings').select('htg_per_usd').executeTakeFirstOrThrow();
         if (htg_per_usd === null) throw new Problem(400, 'htg_price_required', 'Indiquez le prix en gourdes : le taux de change n’est pas encore fixé.');
       }
-      const video = await trx.insertInto('videos').values({ creator_id: creator.id, media_asset_id: asset.id, title: dto.title.trim(), description: dto.description.trim(), category_id: dto.categoryId, visibility: dto.visibility, no_people: dto.noPeople, is_story: dto.story, group_id: dto.groupId ?? null, kind: dto.kind, access: dto.access, price_htg: dto.access === 'paid' ? dto.priceHtg : null, price_usd: dto.access === 'paid' ? dto.priceUsd : null }).returning('id').executeTakeFirstOrThrow();
+      const video = await trx.insertInto('videos').values({ creator_id: creator.id, media_asset_id: asset.id, title: dto.title.trim(), description: dto.description.trim(), visibility: dto.visibility, no_people: dto.noPeople, is_story: dto.story, group_id: dto.groupId ?? null, kind: dto.kind, access: dto.access, price_htg: dto.access === 'paid' ? dto.priceHtg : null, price_usd: dto.access === 'paid' ? dto.priceUsd : null }).returning('id').executeTakeFirstOrThrow();
       if (dto.performerIds.length) await trx.insertInto('video_performers').values(dto.performerIds.map((performer_id) => ({ video_id: video.id, performer_id }))).execute();
+      // Mot surveillé dans le titre ou la légende : la publication attend la décision de l'administration.
+      const words = (await trx.selectFrom('moderation_words').select('word').execute()).map((w) => w.word);
+      const found = flaggedWords(`${dto.title} ${dto.description}`, words);
+      if (found.length) await trx.insertInto('video_reports').values({ video_id: video.id, reason: 'keyword', details: `Mots détectés : ${found.join(', ')}` }).execute();
       return video.id;
     });
     this.processor.enqueue(id);
@@ -103,8 +100,6 @@ export class VideosController {
     let query = this.videos.base().where('videos.status', '=', 'published').where('videos.visibility', '=', 'public').where('videos.is_story', '=', false)
       .orderBy('videos.published_at', 'desc').limit(page.limit);
     if (user) query = query.where(sql<boolean>`NOT EXISTS (SELECT 1 FROM user_blocks b WHERE (b.blocker_user_id = creator_accounts.user_id AND b.blocked_user_id = ${user.id}) OR (b.blocker_user_id = ${user.id} AND b.blocked_user_id = creator_accounts.user_id))`);
-    // Sans compte, l'âge n'est pas connu : la catégorie adulte n'est pas montrée.
-    else query = query.where('video_categories.slug', '<>', 'adulte');
     if (page.q?.trim()) query = query.where((eb) => eb.or([eb('videos.title', 'ilike', like(page.q!.trim())), eb('user_profiles.username', 'ilike', like(page.q!.trim()))]));
     if (page.author) query = query.where(sql<string>`lower(user_profiles.username)`, '=', page.author.toLowerCase());
     // Short : vidéo verticale de 90 secondes au plus.

@@ -91,7 +91,6 @@ class Video {
       priceUsd = j['priceUsd'] as int?,
       subscriptionHtg = j['subscriptionHtg'] as int?,
       subscriptionUsd = j['subscriptionUsd'] as int?,
-      category = j['category'] as String,
       rejectionReason = j['rejectionReason'] as String?,
       duration = Duration(milliseconds: j['durationMs'] as int? ?? 0),
       thumbnailUrl = _absolute(j['thumbnailUrl']),
@@ -101,7 +100,7 @@ class Video {
 
   static String? _absolute(Object? path) => path == null ? null : '$apiUrl$path';
 
-  final String id, title, description, status, author, category;
+  final String id, title, description, status, author;
   final String? rejectionReason, thumbnailUrl, playbackUrl, previewUrl;
   final Duration duration;
   final List<Performer> performers;
@@ -121,7 +120,7 @@ class Video {
 
   String get statusLabel => switch (status) {
     'processing' => 'Traitement en cours',
-    'in_review' => 'En attente de validation',
+    'in_review' => 'En attente de vérification',
     'published' => 'Publiée',
     'rejected' => 'Refusée',
     'failed' => 'Fichier illisible',
@@ -135,11 +134,6 @@ class Performer {
   final bool isSelf;
 }
 
-class Category {
-  Category.fromJson(Map<String, dynamic> j) : id = j['id'] as String, name = j['name'] as String;
-  final String id, name;
-}
-
 class VideoRepository {
   VideoRepository(this.api);
   final ApiClient api;
@@ -147,7 +141,6 @@ class VideoRepository {
   Future<Map<String, dynamic>> _get(String path) async => (await api.dio.get<Map<String, dynamic>>(path)).data!;
   Future<List<T>> _list<T>(String path, T Function(Map<String, dynamic>) from) async => [for (final item in (await _get(path))['items'] as List) from(item as Map<String, dynamic>)];
 
-  Future<List<Category>> categories() => _list('/v1/categories', Category.fromJson);
   Future<List<Performer>> performers() => _list('/v1/performers', Performer.fromJson);
   Future<List<Video>> feed() => _list('/v1/videos', Video.fromJson);
 
@@ -189,7 +182,6 @@ class VideoRepository {
     required String uploadId,
     required String title,
     required String description,
-    required String categoryId,
     required bool private,
     required List<String> performerIds,
     String kind = 'video',
@@ -204,7 +196,6 @@ class VideoRepository {
       'uploadId': uploadId,
       'title': title,
       'description': description,
-      'categoryId': categoryId,
       'visibility': private ? 'private' : 'public',
       'performerIds': performerIds,
       'noPeople': performerIds.isEmpty,
@@ -220,6 +211,9 @@ class VideoRepository {
   Future<String> downloadUrl(String id) async => '$apiUrl${(await _get('/v1/videos/$id/download'))['url']}';
 
   Future<Map<String, dynamic>> queue() => _get('/v1/moderation/queue');
+  Future<List<String>> moderationWords() async => ((await _get('/v1/moderation/words'))['items'] as List).cast<String>();
+  Future<void> addModerationWord(String word) => api.dio.post<void>('/v1/moderation/words', data: {'word': word});
+  Future<void> removeModerationWord(String word) => api.dio.delete<void>('/v1/moderation/words/${Uri.encodeComponent(word)}');
   Future<Uint8List> document(String id) async => Uint8List.fromList((await api.dio.get<List<int>>('/v1/moderation/documents/$id', options: Options(responseType: ResponseType.bytes))).data!);
   Future<void> decide(String kind, String id, bool approve, [String? reason]) => api.dio.post<void>('/v1/moderation/$kind/$id', data: {'approve': approve, 'reason': ?reason});
 }
@@ -250,7 +244,6 @@ final videoProvider = FutureProvider.autoDispose.family<Video, String>((ref, id)
   ref.watch(sessionProvider);
   return ref.watch(videoRepositoryProvider).video(id);
 });
-final categoriesProvider = FutureProvider.autoDispose((ref) => ref.watch(videoRepositoryProvider).categories());
 final performersProvider = FutureProvider.autoDispose((ref) => ref.watch(videoRepositoryProvider).performers());
 final queueProvider = FutureProvider.autoDispose((ref) => ref.watch(videoRepositoryProvider).queue());
 

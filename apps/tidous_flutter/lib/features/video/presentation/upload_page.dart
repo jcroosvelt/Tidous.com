@@ -37,7 +37,7 @@ class _UploadPageState extends ConsumerState<UploadPage> {
   final _published = <PickedFile>{};
   final _group = newGroupId();
   int _current = 0;
-  String? _category, _error;
+  String? _error;
   bool _private = false, _nobody = false, _attest = false, _busy = false, _appears = false;
   double _progress = 0;
 
@@ -58,8 +58,6 @@ class _UploadPageState extends ConsumerState<UploadPage> {
         ? 'Choisissez au moins une photo ou une vidéo.'
         : !widget.story && _title.text.trim().length < 3
         ? 'Le titre doit faire au moins 3 caractères.'
-        : !widget.story && _category == null
-        ? 'Choisissez une catégorie.'
         : !_nobody && _people.isEmpty && !_appears
         ? 'Indiquez les personnes filmées, ou cochez « Personne n’apparaît ».'
         : _access == 'paid' && (parsePrice(_usd.text) == null || (parsePrice(_htg.text) == null && _htg.text.trim().isNotEmpty))
@@ -94,7 +92,6 @@ class _UploadPageState extends ConsumerState<UploadPage> {
           uploadId: _uploads[file]!,
           title: widget.story && _title.text.trim().length < 3 ? 'Story' : _title.text.trim(),
           description: _description.text.trim(),
-          categoryId: _category ?? ref.read(categoriesProvider).value!.first.id,
           story: widget.story,
           groupId: widget.story || _files.length == 1 ? null : _group,
           private: _private,
@@ -127,7 +124,6 @@ class _UploadPageState extends ConsumerState<UploadPage> {
 
   @override
   Widget build(BuildContext context) {
-    final categories = ref.watch(categoriesProvider).value ?? [];
     final all = ref.watch(performersProvider).value ?? [];
     final me = all.where((p) => p.isSelf && p.status != 'rejected').firstOrNull;
     final performers = all.where((p) => !p.isSelf).toList();
@@ -232,12 +228,6 @@ class _UploadPageState extends ConsumerState<UploadPage> {
               maxLength: 2000,
               maxLines: 3,
               decoration: const InputDecoration(labelText: 'Légende'),
-            ),
-            _section('Catégorie'),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [for (final c in categories) ChoiceChip(label: Text(c.name), selected: _category == c.id, onSelected: (_) => setState(() => _category = c.id))],
             ),
           ],
           if (!widget.story)

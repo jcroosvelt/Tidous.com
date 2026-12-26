@@ -5,7 +5,14 @@ import '../../../core/network/api_error.dart';
 import '../data/video_repository.dart';
 import 'video_tile.dart';
 
-/// Autres vidéos sous le lecteur : dix, puis dix de plus à la demande.
+/// Vidéos par ligne : 2 sur téléphone, 4 sur tablette, 6 sur ordinateur.
+int suggestionColumns(double width) => width < 600
+    ? 2
+    : width < 1024
+    ? 4
+    : 6;
+
+/// Autres vidéos sous le lecteur : douze (des lignes complètes sur chaque écran), puis douze de plus à la demande.
 class Suggestions extends ConsumerStatefulWidget {
   const Suggestions(this.current, {super.key});
   final String current;
@@ -15,7 +22,7 @@ class Suggestions extends ConsumerStatefulWidget {
 }
 
 class _SuggestionsState extends ConsumerState<Suggestions> {
-  static const _step = 10;
+  static const _step = 12;
   final _videos = <Video>[];
   String? _next;
   bool _busy = false;
@@ -40,16 +47,27 @@ class _SuggestionsState extends ConsumerState<Suggestions> {
   }
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      if (_videos.isNotEmpty)
-        const Padding(
-          padding: EdgeInsets.only(top: 24, bottom: 8),
-          child: Text('Autres vidéos', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-        ),
-      for (final video in _videos) VideoTile(video),
-      if (_busy) const Center(child: CircularProgressIndicator()) else if (_next != null) OutlinedButton(onPressed: _load, child: const Text('Voir plus')),
-    ],
-  );
+  Widget build(BuildContext context) {
+    final columns = suggestionColumns(MediaQuery.sizeOf(context).width);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (_videos.isNotEmpty)
+          const Padding(
+            padding: EdgeInsets.only(top: 24, bottom: 8),
+            child: Text('Autres vidéos', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+          ),
+        for (var i = 0; i < _videos.length; i += columns)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 10,
+              children: [for (var j = i; j < i + columns; j++) Expanded(child: j < _videos.length ? VideoCard(_videos[j]) : const SizedBox())],
+            ),
+          ),
+        if (_busy) const Center(child: CircularProgressIndicator()) else if (_next != null) OutlinedButton(onPressed: _load, child: const Text('Voir plus')),
+      ],
+    );
+  }
 }

@@ -185,7 +185,7 @@ class WatchPage extends ConsumerWidget {
                 const SizedBox(height: 14),
                 Text(video.title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 10),
-                Text('${video.views} vue${video.views > 1 ? 's' : ''} • ${video.category}', style: const TextStyle(color: TidousColors.muted)),
+                Text('${video.views} vue${video.views > 1 ? 's' : ''}', style: const TextStyle(color: TidousColors.muted)),
                 const SizedBox(height: 10),
                 Row(
                   children: [

@@ -13,6 +13,7 @@ import 'package:tidous_flutter/features/auth/domain/profile.dart';
 import 'package:tidous_flutter/features/auth/presentation/register_page.dart';
 import 'package:tidous_flutter/features/billing/data/billing.dart';
 import 'package:tidous_flutter/features/video/data/video_repository.dart';
+import 'package:tidous_flutter/features/video/presentation/suggestions.dart';
 
 class MemoryStore implements TokenStore {
   MemoryStore([this.value]);
@@ -166,16 +167,6 @@ void main() {
     final api = FakeApi((o) {
       if (o.path == '/v1/auth/refresh') return (200, {'accessToken': 'a', 'refreshToken': 'r2'});
       if (o.path == '/v1/profiles/me') return (200, me);
-      if (o.path == '/v1/categories') {
-        return (
-          200,
-          {
-            'items': [
-              {'id': 'c1', 'name': 'Humour'},
-            ],
-          },
-        );
-      }
       if (o.path == '/v1/uploads') return (201, {'id': 'u1', 'uploadUrl': '/v1/uploads/u1/content'});
       if (o.path == '/v1/performers') {
         return (
@@ -211,7 +202,6 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Continuer (1)'));
     await tester.pumpAndSettle();
     await tester.enterText(find.widgetWithText(TextField, 'Titre'), 'Mon clip');
-    await tester.tap(find.text('Humour'));
     await tester.tap(find.widgetWithText(FilledButton, 'Publier'));
     await tester.pump();
     expect(find.textContaining('Indiquez les personnes filmées'), findsOneWidget);
@@ -224,5 +214,9 @@ void main() {
     expect(published, containsPair('noPeople', true));
     expect(published, containsPair('uploadId', 'u1'));
     expect(api.calls, contains('/v1/uploads/u1/content'));
+  });
+
+  test('vidéos proposées : 2 par ligne sur téléphone, 4 sur tablette, 6 sur ordinateur', () {
+    expect([390.0, 820.0, 1440.0].map(suggestionColumns), [2, 4, 6]);
   });
 }

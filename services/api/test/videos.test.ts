@@ -38,14 +38,14 @@ async function upload(token: string, kind: string, mime: string, data: Buffer) {
 
 const png = Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), Buffer.alloc(64)]);
 let video: Buffer;
-let author: string, viewer: string, moderator: string, admin: string, category: string;
+let author: string, viewer: string, moderator: string, admin: string;
 
 const performer = async (token: string, dateOfBirth = '1995-05-05', self = false) =>
   call('POST', '/v1/performers', token, { legalName: 'Personne Fictive', dateOfBirth, identityUploadId: (await upload(token, 'identity', 'image/png', png)).id, self });
 const submit = async (token: string, performerIds: string[], noPeople = false) =>
-  call('POST', '/v1/videos', token, { uploadId: (await upload(token, 'video', 'video/mp4', video)).id, title: 'Vidéo de test', description: '', categoryId: category, visibility: 'public', performerIds, noPeople, attestRights: true });
+  call('POST', '/v1/videos', token, { uploadId: (await upload(token, 'video', 'video/mp4', video)).id, title: 'Vidéo de test', description: '', visibility: 'public', performerIds, noPeople, attestRights: true });
 const processed = () => app.get(Processor).idle();
-const decide = (kind: 'videos' | 'performers', id: string, token: string, approve = true) => call('POST', `/v1/moderation/${kind}/${id}`, token, { approve });
+const decide = (kind: 'performers' | 'reports', id: string, token: string, approve = true) => call('POST', `/v1/moderation/${kind}/${id}`, token, { approve });
 
 beforeAll(async () => {
   execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'testsrc=size=640x360:rate=24', '-f', 'lavfi', '-i', 'sine', '-t', '2', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', join(dir, 'source.mp4')]);
@@ -63,7 +63,6 @@ beforeAll(async () => {
   viewer = await account('spectateur');
   moderator = await account('controle', 'moderator');
   admin = await account('patron', 'admin');
-  category = (await call('GET', '/v1/categories', author)).json().items[0].id;
   // L'auteur et le contrôleur sont créateurs : pièce envoyée puis validée par l'administration.
   for (const token of [author, moderator]) {
     const own = (await performer(token, '1990-01-01', true)).json().id;
@@ -98,7 +97,7 @@ describe('publication et consentement', () => {
   });
   it('réserve la publication aux créateurs dont la pièce, demandée une fois, a été validée', async () => {
     const fresh = await account('nouveau');
-    const publish = () => call('POST', '/v1/videos', fresh, { uploadId: '00000000-0000-4000-8000-000000000009', title: 'Essai', description: '', categoryId: category, visibility: 'public', performerIds: [], noPeople: true, attestRights: true });
+    const publish = () => call('POST', '/v1/videos', fresh, { uploadId: '00000000-0000-4000-8000-000000000009', title: 'Essai', description: '', visibility: 'public', performerIds: [], noPeople: true, attestRights: true });
     const send = () => call('POST', '/v1/uploads', fresh, { kind: 'video', mime: 'video/mp4', size: video.length });
     expect((await publish()).json().code).toBe('creator_required');
     expect((await send()).json().code).toBe('creator_required');
@@ -117,8 +116,6 @@ describe('publication et consentement', () => {
     expect(mine).toMatchObject({ status: 'in_review' });
     expect(mine.durationMs).toBeGreaterThan(1500);
     expect((await call('GET', `/v1/videos/${id}`, viewer)).statusCode).toBe(404);
-    expect((await decide('videos', id, author)).statusCode).toBe(403);
-    expect((await decide('videos', id, moderator)).json().code).toBe('performers_not_verified');
     expect((await decide('performers', person, moderator)).statusCode).toBe(403);
     const seen = (await call('GET', '/v1/moderation/queue', moderator)).json();
     expect(seen.performers).toEqual([]);
@@ -128,8 +125,7 @@ describe('publication et consentement', () => {
     expect((await call('GET', `/v1/moderation/documents/${document}`, moderator)).statusCode).toBe(403);
     expect((await call('GET', `/v1/moderation/documents/${document}`, admin)).statusCode).toBe(200);
     expect((await decide('performers', person, admin)).statusCode).toBe(204);
-    expect((await decide('videos', id, moderator)).statusCode).toBe(204);
-
+    // Dès que la pièce est validée, la publication sort sans autre contrôle.
     const feed = (await call('GET', '/v1/videos', viewer)).json().items;
     expect(feed.map((v: { id: string }) => v.id)).toEqual([id]);
     const watch = (await call('GET', `/v1/videos/${id}`, viewer)).json();
@@ -149,33 +145,33 @@ describe('publication et consentement', () => {
     expect(preview.statusCode).toBe(200);
     expect(preview.rawPayload.length).toBeLessThan(full);
     expect((await call('GET', `/v1/videos/${id}`, 'jeton-perime')).statusCode).toBe(401);
-    await sql.query("UPDATE videos SET category_id=(SELECT id FROM video_categories WHERE slug='adulte') WHERE id=$1", [id]);
-    expect((await call('GET', '/v1/videos')).json().items).toEqual([]);
-    expect((await call('GET', `/v1/videos/${id}`)).statusCode).toBe(401);
 
     expect((await call('POST', `/v1/videos/${id}/reports`, undefined, { reason: 'no_consent', details: 'Essai' })).statusCode).toBe(204);
     expect((await call('GET', '/v1/moderation/queue', viewer)).statusCode).toBe(403);
     const report = (await call('GET', '/v1/moderation/queue', moderator)).json().reports[0];
     expect(report).toMatchObject({ reason: 'no_consent' });
-    expect((await decide('reports' as 'videos', report.id, author)).statusCode).toBe(403);
-    expect((await decide('reports' as 'videos', report.id, moderator)).statusCode).toBe(204);
+    expect((await decide('reports', report.id, author)).statusCode).toBe(403);
+    expect((await decide('reports', report.id, moderator)).statusCode).toBe(204);
     expect((await call('GET', `/v1/videos/${id}`, viewer)).statusCode).toBe(404);
   });
-  it('empêche même en base de publier sans contrôle', async () => {
-    const { id } = (await submit(author, [], true)).json();
+  it('publie seule quand les identités sont vérifiées, et jamais sans elles, même en base', async () => {
+    const direct = (await submit(author, [], true)).json().id;
     await processed();
-    await expect(sql.query("UPDATE videos SET status='published' WHERE id=$1", [id])).rejects.toThrow(/third_party_review/);
+    expect((await call('GET', `/v1/videos/${direct}`, viewer)).json().status).toBe('published');
+    const person = (await performer(author)).json().id;
+    const { id } = (await submit(author, [person])).json();
+    await processed();
+    await expect(sql.query("UPDATE videos SET status='published' WHERE id=$1", [id])).rejects.toThrow(/verified_identity/);
+    expect((await decide('performers', person, admin, false)).statusCode).toBe(204);
+    expect((await call('GET', `/v1/videos/${id}`, author)).json().status).toBe('removed');
   });
-  it("un modérateur ne valide pas son propre envoi et un membre n'accède pas à la modération", async () => {
-    const { id } = (await submit(moderator, [], true)).json();
-    await processed();
-    expect((await decide('videos', id, moderator)).statusCode).toBe(403);
+  it("un membre n'accède pas à la modération", async () => {
     expect((await call('GET', '/v1/moderation/queue', viewer)).statusCode).toBe(403);
   });
   it('marque en échec un fichier illisible', async () => {
     const broken = Buffer.concat([Buffer.from('0000001866747970', 'hex'), Buffer.alloc(200)]);
     const up = await upload(author, 'video', 'video/mp4', broken);
-    const { id } = (await call('POST', '/v1/videos', author, { uploadId: up.id, title: 'Cassée', description: '', categoryId: category, visibility: 'public', performerIds: [], noPeople: true, attestRights: true })).json();
+    const { id } = (await call('POST', '/v1/videos', author, { uploadId: up.id, title: 'Cassée', description: '', visibility: 'public', performerIds: [], noPeople: true, attestRights: true })).json();
     await processed();
     expect((await call('GET', `/v1/videos/${id}`, author)).json().status).toBe('failed');
   });
@@ -186,9 +182,8 @@ describe('accès, abonnements et logo', () => {
   const publish = async (extra: object) => {
     execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=black:size=800x600', '-frames:v', '1', join(dir, 'noir.png')]);
     const up = await upload(author, 'photo', 'image/png', readFileSync(join(dir, 'noir.png')));
-    const res = await call('POST', '/v1/videos', author, { uploadId: up.id, kind: 'photo', title: 'Photo', description: '', categoryId: category, visibility: 'public', performerIds: [], noPeople: true, attestRights: true, ...extra });
+    const res = await call('POST', '/v1/videos', author, { uploadId: up.id, kind: 'photo', title: 'Photo', description: '', visibility: 'public', performerIds: [], noPeople: true, attestRights: true, ...extra });
     await processed();
-    if (res.statusCode === 201) await decide('videos', res.json().id, moderator);
     return res;
   };
   const fetched = async (url: string) => {
@@ -238,9 +233,8 @@ describe('réactions, commentaires, chaînes, recherche et Shorts', () => {
   beforeAll(async () => {
     execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc=size=360x640:rate=24', '-t', '3', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', join(dir, 'vertical.mp4')]);
     const up = await upload(author, 'video', 'video/mp4', readFileSync(join(dir, 'vertical.mp4')));
-    id = (await call('POST', '/v1/videos', author, { uploadId: up.id, title: 'Danse 100% verticale', description: '', categoryId: category, visibility: 'public', performerIds: [], noPeople: true, attestRights: true })).json().id;
+    id = (await call('POST', '/v1/videos', author, { uploadId: up.id, title: 'Danse 100% verticale', description: '', visibility: 'public', performerIds: [], noPeople: true, attestRights: true })).json().id;
     await processed();
-    await decide('videos', id, moderator);
   });
   const seen = async (token?: string) => (await call('GET', `/v1/videos/${id}`, token)).json();
 
@@ -288,17 +282,11 @@ describe('réactions, commentaires, chaînes, recherche et Shorts', () => {
 describe('stories, messages et notifications', () => {
   const story = async (title: string) => {
     const up = await upload(author, 'video', 'video/mp4', video);
-    const { id } = (await call('POST', '/v1/videos', author, { uploadId: up.id, story: true, title, description: '', categoryId: category, visibility: 'public', performerIds: [], noPeople: true, attestRights: true })).json();
+    const { id } = (await call('POST', '/v1/videos', author, { uploadId: up.id, story: true, title, description: '', visibility: 'public', performerIds: [], noPeople: true, attestRights: true })).json();
     await processed();
-    await decide('videos', id, moderator);
     return id as string;
   };
   const notifications = async (token: string) => (await call('GET', '/v1/notifications', token)).json();
-
-  it('n’offre plus les catégories retirées', async () => {
-    const names = (await call('GET', '/v1/categories', viewer)).json().items.map((c: { name: string }) => c.name);
-    expect(names).toEqual(['Humour', 'Adulte']);
-  });
 
   it('montre une story 24 h, hors du fil, et prévient les abonnés', async () => {
     await call('PUT', '/v1/creators/auteur/follow', viewer);
@@ -366,9 +354,8 @@ describe('options des commentaires et enregistrements', () => {
   beforeAll(async () => {
     fan = await account('cinquieme');
     const up = await upload(author, 'video', 'video/mp4', video);
-    id = (await call('POST', '/v1/videos', author, { uploadId: up.id, title: 'Pour les options', description: '', categoryId: category, visibility: 'public', performerIds: [], noPeople: true, attestRights: true })).json().id;
+    id = (await call('POST', '/v1/videos', author, { uploadId: up.id, title: 'Pour les options', description: '', visibility: 'public', performerIds: [], noPeople: true, attestRights: true })).json().id;
     await processed();
-    await decide('videos', id, moderator);
   });
   const list = async (token: string, sort = 'recent') => (await call('GET', `/v1/videos/${id}/comments?sort=${sort}`, token)).json();
   const post = (token: string, body: string, parentId?: string) => call('POST', `/v1/videos/${id}/comments`, token, { body, parentId });
@@ -526,10 +513,9 @@ describe('publication à plusieurs médias', () => {
     for (const title of ['Album un', 'Album deux']) {
       execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=navy:size=640x480', '-frames:v', '1', join(dir, 'album.png')]);
       const up = await upload(author, 'photo', 'image/png', readFileSync(join(dir, 'album.png')));
-      const res = await call('POST', '/v1/videos', author, { uploadId: up.id, kind: 'photo', groupId, title, description: '', categoryId: category, visibility: 'public', performerIds: [], noPeople: true, attestRights: true });
+      const res = await call('POST', '/v1/videos', author, { uploadId: up.id, kind: 'photo', groupId, title, description: '', visibility: 'public', performerIds: [], noPeople: true, attestRights: true });
       ids.push(res.json().id);
       await processed();
-      await decide('videos', res.json().id, moderator);
     }
     const feed = (await call('GET', '/v1/videos?limit=50', viewer)).json().items as { id: string; groupCount: number }[];
     expect(feed.filter((v) => ids.includes(v.id))).toEqual([expect.objectContaining({ id: ids[0], groupCount: 2 })]);
@@ -538,7 +524,41 @@ describe('publication à plusieurs médias', () => {
     // Personne d'autre ne peut glisser un média dans ce groupe.
     execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=red:size=640x480', '-frames:v', '1', join(dir, 'intrus.png')]);
     const up = await upload(moderator, 'photo', 'image/png', readFileSync(join(dir, 'intrus.png')));
-    const intrus = await call('POST', '/v1/videos', moderator, { uploadId: up.id, kind: 'photo', groupId, title: 'Intrus', description: '', categoryId: category, visibility: 'public', performerIds: [], noPeople: true, attestRights: true });
+    const intrus = await call('POST', '/v1/videos', moderator, { uploadId: up.id, kind: 'photo', groupId, title: 'Intrus', description: '', visibility: 'public', performerIds: [], noPeople: true, attestRights: true });
     expect(intrus.json().code).toBe('invalid_group');
+  });
+});
+
+describe('signalement automatique', () => {
+  const publish = async (title: string, description: string) => {
+    execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=teal:size=640x480', '-frames:v', '1', join(dir, 'mot.png')]);
+    const up = await upload(author, 'photo', 'image/png', readFileSync(join(dir, 'mot.png')));
+    const id = (await call('POST', '/v1/videos', author, { uploadId: up.id, kind: 'photo', title, description, visibility: 'public', performerIds: [], noPeople: true, attestRights: true })).json().id as string;
+    await processed();
+    return id;
+  };
+  const status = async (id: string) => (await call('GET', `/v1/videos/${id}`, author)).json().status;
+
+  it('retient une publication contenant un mot surveillé jusqu’à la décision de l’administration', async () => {
+    const reader = await account('onzieme');
+    const id = await publish('Sortie', 'Filmé à son INSU, hier.');
+    expect(await status(id)).toBe('in_review');
+    expect((await call('GET', `/v1/videos/${id}`, reader)).statusCode).toBe(404);
+    const report = (await call('GET', '/v1/moderation/queue', admin)).json().reports.find((r: { video: { id: string } }) => r.video.id === id);
+    expect(report).toMatchObject({ reason: 'keyword', details: 'Mots détectés : à son insu' });
+    expect((await decide('reports', report.id, admin, false)).statusCode).toBe(204);
+    expect(await status(id)).toBe('published');
+  });
+  it('laisse passer un mot qui en contient un autre, et suit la liste de l’administration', async () => {
+    expect(await status(await publish('Violon', 'Un concert adorable.'))).toBe('published');
+    expect((await call('POST', '/v1/moderation/words', moderator, { word: 'violon' })).statusCode).toBe(403);
+    expect((await call('POST', '/v1/moderation/words', admin, { word: 'Violon' })).statusCode).toBe(204);
+    const held = await publish('Des violons', '');
+    expect(await status(held)).toBe('in_review');
+    const report = (await call('GET', '/v1/moderation/queue', admin)).json().reports.find((r: { video: { id: string } }) => r.video.id === held);
+    expect((await decide('reports', report.id, admin)).statusCode).toBe(204);
+    expect(await status(held)).toBe('removed');
+    expect((await call('DELETE', '/v1/moderation/words/violon', admin)).statusCode).toBe(204);
+    expect((await call('GET', '/v1/moderation/words', admin)).json().items).not.toContain('violon');
   });
 });
