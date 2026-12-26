@@ -29,6 +29,9 @@ export class ProblemFilter implements ExceptionFilter {
     } else {
       this.logger.error(error instanceof Error ? (error.stack ?? error.message) : String(error));
     }
-    void reply.status(status).header('content-type', 'application/problem+json').send({ status, code, detail });
+    // Un code technique (ex. 42703, ERR_…) aide au diagnostic sans rien révéler ; le message reste dans les journaux.
+    const raw = status >= 500 && !(error instanceof HttpException) ? (error as { code?: unknown } | null)?.code : undefined;
+    const cause = typeof raw === 'string' && /^[A-Za-z0-9_]{2,40}$/.test(raw) ? raw : undefined;
+    void reply.status(status).header('content-type', 'application/problem+json').send({ status, code, detail, ...(cause && { cause }) });
   }
 }
