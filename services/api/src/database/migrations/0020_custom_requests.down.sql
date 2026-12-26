@@ -1,0 +1,11 @@
+DELETE FROM notifications WHERE kind IN ('request','quote','request_paid','request_declined','delivered');
+ALTER TABLE notifications DROP CONSTRAINT notifications_kind_check;
+ALTER TABLE notifications ADD CONSTRAINT notifications_kind_check CHECK (kind IN ('follow','comment','reply','like','published','rejected','removed','new_publication','new_story','live','renewed','renewal_failed'));
+ALTER TABLE orders DROP COLUMN request_id;
+DELETE FROM orders WHERE kind = 'custom';
+ALTER TABLE orders DROP CONSTRAINT orders_kind_check;
+ALTER TABLE orders ADD CONSTRAINT orders_kind_check CHECK (kind IN ('platform','creator','post','call'));
+ALTER TABLE videos DROP CONSTRAINT videos_request_private;
+ALTER TABLE videos DROP COLUMN request_id;
+DROP TABLE custom_requests;
+ALTER TABLE creator_accounts DROP COLUMN accepts_requests;

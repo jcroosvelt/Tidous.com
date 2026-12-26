@@ -13,7 +13,10 @@ import 'media_gallery.dart';
 import 'performer_sheet.dart';
 
 class UploadPage extends ConsumerStatefulWidget {
-  const UploadPage({super.key, this.story = false});
+  const UploadPage({super.key, this.story = false, this.requestId});
+
+  /// Livraison d'une commande privée : toujours en privé.
+  final String? requestId;
 
   /// Story : photo ou vidéo courte, visible 24 h.
   final bool story;
@@ -96,10 +99,11 @@ class _UploadPageState extends ConsumerState<UploadPage> {
           description: _description.text.trim(),
           story: widget.story,
           groupId: widget.story || _files.length == 1 ? null : _group,
-          private: _private,
+          private: _private || widget.requestId != null,
+          requestId: widget.requestId,
           performerIds: _nobody ? [] : [if (_appears) me!.id, ..._people],
           kind: kind,
-          access: _access,
+          access: widget.requestId != null ? 'free' : _access,
           priceHtg: parsePrice(_htg.text),
           priceUsd: parsePrice(_usd.text),
         );
@@ -107,8 +111,16 @@ class _UploadPageState extends ConsumerState<UploadPage> {
       }
       ref.invalidate(myVideosProvider);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Envoyé. La publication sera visible après validation.'))));
-      context.go(widget.story ? '/' : '/chaine');
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(widget.requestId != null ? tr('Envoyé. Quand les médias sont prêts, touchez « Livrer ».') : tr('Envoyé. La publication sera visible après validation.'))));
+      context.go(
+        widget.requestId != null
+            ? '/commandes'
+            : widget.story
+            ? '/'
+            : '/chaine',
+      );
     } catch (e) {
       if (mounted) {
         setState(() {
@@ -232,7 +244,12 @@ class _UploadPageState extends ConsumerState<UploadPage> {
               decoration: InputDecoration(labelText: tr('Légende')),
             ),
           ],
-          if (!widget.story)
+          if (widget.requestId != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Text(tr('Livraison privée : seul le client verra ces médias.'), style: const TextStyle(color: TidousColors.muted)),
+            ),
+          if (!widget.story && widget.requestId == null)
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: Text(tr('Publication privée')),
@@ -240,20 +257,22 @@ class _UploadPageState extends ConsumerState<UploadPage> {
               value: _private,
               onChanged: (v) => setState(() => _private = v),
             ),
-          _section(tr('Qui peut voir ?')),
-          Wrap(
-            spacing: 8,
-            children: [
-              for (final (value, label) in [('free', tr('Gratuit')), ('subscribers', tr('Mes abonnés')), ('paid', tr('Payant à l’unité'))])
-                ChoiceChip(label: Text(label), selected: _access == value, onSelected: (_) => setState(() => _access = value)),
-            ],
-          ),
-          if (_access == 'paid')
-            Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: PriceFields(htg: _htg, usd: _usd),
+          if (widget.requestId == null) ...[
+            _section(tr('Qui peut voir ?')),
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final (value, label) in [('free', tr('Gratuit')), ('subscribers', tr('Mes abonnés')), ('paid', tr('Payant à l’unité'))])
+                  ChoiceChip(label: Text(label), selected: _access == value, onSelected: (_) => setState(() => _access = value)),
+              ],
             ),
-          if (_access == 'subscribers') TextButton.icon(onPressed: () => context.push('/tarifs'), icon: const Icon(Icons.sell_outlined), label: Text(tr('Fixer le prix de mon abonnement'))),
+            if (_access == 'paid')
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: PriceFields(htg: _htg, usd: _usd),
+              ),
+            if (_access == 'subscribers') TextButton.icon(onPressed: () => context.push('/tarifs'), icon: const Icon(Icons.sell_outlined), label: Text(tr('Fixer le prix de mon abonnement'))),
+          ],
           _section(tr('Personnes filmées')),
           CheckboxListTile(
             contentPadding: EdgeInsets.zero,

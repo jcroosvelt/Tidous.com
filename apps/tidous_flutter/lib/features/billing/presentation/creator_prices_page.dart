@@ -11,6 +11,7 @@ import '../../../app/theme/color_tokens.dart';
 import '../../../core/network/api_error.dart';
 import '../data/billing.dart';
 import 'price_fields.dart';
+import '../../requests/presentation/request_widgets.dart';
 
 /// Le créateur fixe le prix de l'abonnement à son profil.
 class CreatorPricesPage extends ConsumerStatefulWidget {
@@ -79,6 +80,8 @@ class _CreatorPricesPageState extends ConsumerState<CreatorPricesPage> {
         if (_message != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(_message!)),
         FilledButton(onPressed: _save, child: Text(tr('Enregistrer'))),
         if (ref.watch(modulesProvider).value?.video ?? false) const CallPriceSection(),
+        const Divider(height: 32),
+        const AcceptRequestsSwitch(),
       ],
     ),
   );

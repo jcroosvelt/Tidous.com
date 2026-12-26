@@ -194,6 +194,7 @@ class VideoRepository {
     int? priceUsd,
     bool story = false,
     String? groupId,
+    String? requestId,
   }) => api.dio.post<void>(
     '/v1/videos',
     data: {
@@ -207,6 +208,7 @@ class VideoRepository {
       'kind': kind,
       'story': story,
       'groupId': ?groupId,
+      'requestId': ?requestId,
       'access': access,
       if (access == 'paid') ...{'priceHtg': priceHtg, 'priceUsd': priceUsd},
     },

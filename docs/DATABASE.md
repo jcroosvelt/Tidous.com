@@ -65,3 +65,7 @@ Sessions expirées : 30 jours. Événements bruts de paiement : durée légale c
 ## 0019 : durée des appels
 
 `creator_accounts.call_minutes`, `orders.minutes`, `entitlements.minutes`.
+
+## 0020 : commandes privées
+
+`custom_requests`, `videos.request_id` (toujours privé), `orders.request_id`, `creator_accounts.accepts_requests`.

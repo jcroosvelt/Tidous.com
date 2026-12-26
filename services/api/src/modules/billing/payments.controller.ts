@@ -16,7 +16,9 @@ import { payoutLines } from './payouts.controller.js';
 import { openOrder, revoke, type Order, type Sale } from './sales.js';
 
 export class OrderDto {
-  @IsIn(['platform', 'creator', 'post', 'call']) kind: 'platform' | 'creator' | 'post' | 'call';
+  @IsIn(['platform', 'creator', 'post', 'call', 'custom']) kind: 'platform' | 'creator' | 'post' | 'call' | 'custom';
+  /** Commande privée dont le créateur a proposé le prix. */
+  @IsOptional() @IsUUID() requestId?: string;
   /** Offre de la plateforme. */
   @IsOptional() @IsIn(['monthly', 'annual']) plan?: 'monthly' | 'annual';
   /** Pseudo du créateur (abonnement ou appel). */
@@ -35,7 +37,7 @@ export class RefundDto {
   @IsString() @Length(3, 80) reference: string;
 }
 
-type Item = Pick<Sale, 'kind' | 'creatorId' | 'videoId' | 'months' | 'minutes' | 'amountUsd' | 'commissionBps'> & { htg: number | null };
+type Item = Pick<Sale, 'kind' | 'creatorId' | 'videoId' | 'months' | 'minutes' | 'requestId' | 'amountUsd' | 'commissionBps'> & { htg: number | null };
 
 const missingPrice = () => new Problem(409, 'price_missing', 'Cette offre n’a pas encore de prix.');
 const orderView = (o: Order) => ({ id: o.id, kind: o.kind, status: o.status, amountMinor: Number(o.amount_minor), currency: o.currency, test: o.provider === 'sandbox', createdAt: o.created_at });
@@ -135,6 +137,14 @@ export class PaymentsController {
       if (commission_bps === null) throw missingPrice();
       return { ...item, commissionBps: commission_bps };
     };
+    if (dto.kind === 'custom') {
+      const request = dto.requestId ? await this.db.selectFrom('custom_requests as r').innerJoin('creator_accounts as c', 'c.id', 'r.creator_id')
+        .select(['r.id', 'r.status', 'r.price_usd', 'r.price_htg', 'r.client_user_id', 'c.id as creatorId', 'c.user_id'])
+        .select(gourdes('r.price_htg', 'r.price_usd').as('htg')).where('r.id', '=', dto.requestId).executeTakeFirst() : undefined;
+      if (!request || request.client_user_id !== user.id || (await this.videos.blocked(user.id, request.user_id))) throw new Problem(404, 'request_not_found', 'Commande introuvable.');
+      if (request.status !== 'quoted') throw new Problem(409, 'request_not_payable', 'Cette commande n’attend pas de paiement.');
+      return sold({ kind: 'custom', creatorId: request.creatorId, requestId: request.id, months: null, amountUsd: request.price_usd!, htg: amount(request.htg) });
+    }
     if (dto.kind === 'post') {
       const video = dto.videoId ? await this.videos.visible(user, dto.videoId) : undefined;
       if (!video || video.status !== 'published' || video.access !== 'paid') throw new Problem(404, 'video_not_found', 'Publication introuvable.');

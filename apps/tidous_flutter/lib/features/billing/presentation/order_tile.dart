@@ -10,6 +10,7 @@ String orderLabel(Order o) => switch (o.kind) {
   'platform' => tr('Abonnement Tidous'),
   'creator' => tr('Abonnement à @{0}', [o.creator ?? '']),
   'call' => tr('Appel vidéo avec @{0}', [o.creator ?? '']),
+  'custom' => tr('Commande privée à @{0}', [o.creator ?? '']),
   _ => tr('Publication « {0} »', [o.title ?? '—']),
 };
 

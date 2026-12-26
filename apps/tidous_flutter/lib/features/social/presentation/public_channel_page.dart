@@ -16,6 +16,7 @@ import '../data/social.dart';
 import '../../communication/ui/call_offer_card.dart';
 import '../../library/data/library.dart';
 import '../../library/presentation/playlists_page.dart';
+import '../../requests/presentation/request_widgets.dart';
 import 'follow_button.dart';
 
 /// Chaîne publique d'un créateur.
@@ -92,6 +93,7 @@ class PublicChannelPage extends ConsumerWidget {
                     ),
                   ),
                 if (!channel.self) CallOfferCard(username, currency: currency),
+                if (!channel.self) RequestCard(username),
                 const SizedBox(height: 10),
                 for (final list in ref.watch(creatorPlaylistsProvider(username)).value ?? const <Playlist>[]) PlaylistCard(list, showVisibility: false),
                 if (videos.isEmpty) SizedBox(height: 120, child: Center(child: Text(tr('Aucune publication pour le moment.')))) else for (final v in videos) VideoTile(v),

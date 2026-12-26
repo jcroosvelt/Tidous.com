@@ -31,6 +31,8 @@ export class CreateVideoDto {
   @IsOptional() @IsUUID() groupId?: string;
   /** Story : visible 24 h après sa validation. */
   @IsOptional() @IsBoolean() story: boolean = false;
+  /** Livraison d'une commande privée. */
+  @IsOptional() @IsUUID() requestId?: string;
   /** L'auteur certifie détenir les droits et le consentement de toute personne visible. */
   @Equals(true) attestRights: boolean;
 }
@@ -86,12 +88,17 @@ export class VideosController {
         const members = await trx.selectFrom('videos').select('creator_id').where('group_id', '=', dto.groupId).execute();
         if (dto.story || members.length >= 10 || members.some((m) => m.creator_id !== creator.id)) throw new Problem(400, 'invalid_group', 'Publication groupée impossible (10 éléments au maximum).');
       }
+      if (dto.requestId) {
+        const request = await trx.selectFrom('custom_requests').select('id').where('id', '=', dto.requestId).where('creator_id', '=', creator.id).where('status', '=', 'paid').executeTakeFirst();
+        if (!request) throw new Problem(404, 'request_not_found', 'Commande introuvable.');
+        if (dto.visibility !== 'private' || dto.access !== 'free' || dto.story) throw new Problem(400, 'request_private', 'Une commande privée se livre en privé.');
+      }
       const asset = await trx.insertInto('media_assets').values({ owner_user_id: user.id, upload_id: dto.uploadId }).returning('id').executeTakeFirstOrThrow();
       if (dto.access === 'paid' && dto.priceHtg == null) {
         const { htg_per_usd } = await trx.selectFrom('platform_settings').select('htg_per_usd').executeTakeFirstOrThrow();
         if (htg_per_usd === null) throw new Problem(400, 'htg_price_required', 'Indiquez le prix en gourdes : le taux de change n’est pas encore fixé.');
       }
-      const video = await trx.insertInto('videos').values({ creator_id: creator.id, media_asset_id: asset.id, title: dto.title.trim(), description: dto.description.trim(), visibility: dto.visibility, no_people: dto.noPeople, is_story: dto.story, group_id: dto.groupId ?? null, kind: dto.kind, access: dto.access, price_htg: dto.access === 'paid' ? dto.priceHtg : null, price_usd: dto.access === 'paid' ? dto.priceUsd : null }).returning('id').executeTakeFirstOrThrow();
+      const video = await trx.insertInto('videos').values({ creator_id: creator.id, media_asset_id: asset.id, title: dto.title.trim(), description: dto.description.trim(), visibility: dto.visibility, no_people: dto.noPeople, is_story: dto.story, group_id: dto.groupId ?? null, request_id: dto.requestId ?? null, kind: dto.kind, access: dto.access, price_htg: dto.access === 'paid' ? dto.priceHtg : null, price_usd: dto.access === 'paid' ? dto.priceUsd : null }).returning('id').executeTakeFirstOrThrow();
       if (dto.performerIds.length) await trx.insertInto('video_performers').values(dto.performerIds.map((performer_id) => ({ video_id: video.id, performer_id }))).execute();
       // Mot surveillé dans le titre ou la légende : la publication attend la décision de l'administration.
       const words = (await trx.selectFrom('moderation_words').select('word').execute()).map((w) => w.word);
@@ -221,8 +228,10 @@ export class VideosController {
   /** Signalement, possible même sans compte (une personne filmée n'en a pas forcément). */
   @OptionalAuth() @Throttle({ default: { limit: 5, ttl: 60_000 } }) @Post('videos/:id/reports') @HttpCode(204)
   async report(@CurrentUser() user: AuthUser | undefined, @Param('id', ParseUUIDPipe) id: string, @Body() dto: ReportDto) {
-    const video = await this.db.selectFrom('videos').select('id').where('id', '=', id).where('status', '=', 'published').where('visibility', '=', 'public').executeTakeFirst();
+    // Une publication publique, ou un média privé par la personne qui l'a commandé.
+    const video = await this.db.selectFrom('videos').select(['id', 'visibility']).where('id', '=', id).where('status', '=', 'published').executeTakeFirst();
     if (!video) throw notFound();
+    if (video.visibility !== 'public') await this.videos.visible(user, id);
     await this.db.insertInto('video_reports').values({ video_id: id, reporter_user_id: user?.id ?? null, reason: dto.reason, details: dto.details.trim() }).onConflict((c) => c.doNothing()).execute();
   }
 
@@ -251,10 +260,11 @@ export class VideosController {
     const description = dto.description.trim();
     await this.db.transaction().execute(async (trx) => {
       const row = await trx.selectFrom('videos').innerJoin('creator_accounts', 'creator_accounts.id', 'videos.creator_id')
-        .select(['videos.title', 'videos.description', 'videos.group_id', 'videos.status', 'creator_accounts.sub_price_usd', 'creator_accounts.status as account'])
+        .select(['videos.title', 'videos.description', 'videos.group_id', 'videos.status', 'videos.request_id', 'creator_accounts.sub_price_usd', 'creator_accounts.status as account'])
         .where('videos.id', '=', id).where('videos.deleted_at', 'is', null).where('creator_accounts.user_id', '=', user.id).forUpdate().executeTakeFirst();
       // Une publication retirée par l'administration ne se modifie plus.
       if (!row || row.status === 'removed') throw notFound();
+      if (row.request_id && (dto.visibility !== 'private' || dto.access !== 'free')) throw new Problem(400, 'request_private', 'Une commande privée se livre en privé.');
       if (row.account !== 'active') throw new Problem(403, 'creator_suspended', 'Votre chaîne est suspendue.');
       if (dto.access === 'subscribers' && row.sub_price_usd === null) throw new Problem(400, 'subscription_price_required', "Fixez d'abord le prix de votre abonnement.");
       if (dto.access === 'paid' && dto.priceHtg == null) {
@@ -278,6 +288,8 @@ export class VideosController {
 
   @Delete('videos/:id') @HttpCode(204)
   async remove(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
+    const sold = await this.db.selectFrom('videos').innerJoin('custom_requests as r', 'r.id', 'videos.request_id').select('r.id').where('videos.id', '=', id).where('r.status', '=', 'delivered').executeTakeFirst();
+    if (sold) throw new Problem(409, 'request_delivered', 'Ce média a été livré à un client : il ne se supprime plus.');
     const result = await this.db.updateTable('videos').set({ deleted_at: new Date(), status: 'removed' }).where('id', '=', id).where('deleted_at', 'is', null)
       .where('creator_id', 'in', (eb) => eb.selectFrom('creator_accounts').select('id').where('user_id', '=', user.id)).executeTakeFirst();
     if (!result.numUpdatedRows) throw notFound();

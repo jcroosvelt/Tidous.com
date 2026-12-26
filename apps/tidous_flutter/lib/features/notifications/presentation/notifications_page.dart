@@ -26,6 +26,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
       'new_story' => '/stories/${n.actor}',
       'live' => '/direct',
       'renewed' || 'renewal_failed' => '/achats',
+      'request' || 'quote' || 'request_paid' || 'request_declined' || 'delivered' => '/commandes',
       _ => '/video/${n.videoId}',
     };
     context.push(path);
@@ -63,6 +64,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
                       'new_story' => Icons.motion_photos_on_outlined,
                       'live' => Icons.sensors,
                       'renewed' || 'renewal_failed' => Icons.autorenew,
+                      'request' || 'quote' || 'request_paid' || 'request_declined' || 'delivered' => Icons.photo_camera_outlined,
                       _ => Icons.movie_outlined,
                     }, color: TidousColors.pink),
                     title: Text(n.text),

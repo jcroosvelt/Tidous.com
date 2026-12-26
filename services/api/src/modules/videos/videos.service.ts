@@ -61,10 +61,18 @@ export class VideoQueries {
     const own = row.ownerId === user?.id;
     const staff = user?.roles.some((r) => r === 'admin' || r === 'moderator') ?? false;
     if (own || staff) return row;
+    // Média d'une commande privée : le client seul, après la livraison.
+    if (user && row.visibility === 'private' && row.status === 'published' && (await this.delivered(user.id, id))) return row;
     if (row.status !== 'published' || row.visibility !== 'public') throw notFound;
     if (row.is_story && row.published_at!.getTime() < Date.now() - STORY_MS) throw notFound;
     if (user && (await this.blocked(row.ownerId, user.id))) throw notFound;
     return row;
+  }
+
+  private async delivered(userId: string, videoId: string) {
+    const row = await this.db.selectFrom('videos').innerJoin('custom_requests as r', 'r.id', 'videos.request_id').select('r.id')
+      .where('videos.id', '=', videoId).where('r.client_user_id', '=', userId).where('r.status', '=', 'delivered').executeTakeFirst();
+    return Boolean(row);
   }
 
   async myReaction(userId: string, videoId: string) {

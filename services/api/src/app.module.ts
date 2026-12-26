@@ -19,6 +19,7 @@ import { CommunicationController } from './modules/communication/communication.c
 import { LiveController } from './modules/communication/live.controller.js';
 import { Storage } from './integrations/storage/storage.js';
 import { BillingController } from './modules/billing/billing.controller.js';
+import { RequestsController } from './modules/billing/requests.controller.js';
 import { PaymentProcessor } from './modules/billing/processor.js';
 import { Renewals } from './modules/billing/renewals.service.js';
 import { PaymentsController } from './modules/billing/payments.controller.js';
@@ -44,7 +45,7 @@ export class AppModule implements OnApplicationShutdown {
       module: AppModule,
       // Compteurs en mémoire : suffisant avec une seule instance, à déplacer dans Redis ensuite.
       imports: [ThrottlerModule.forRoot([{ limit: 120, ttl: 60_000 }])],
-      controllers: [AuthController, ProfilesController, ConsentsController, ContextController, AdminController, HealthController, MediaController, PerformersController, VideosController, ModerationController, BillingController, PayoutsController, PaymentsController, SocialController, LibraryController, CommunicationController, CallsController, LiveController, MessagingController, DevicesController, KeyBackupController, NotificationsController],
+      controllers: [AuthController, ProfilesController, ConsentsController, ContextController, AdminController, HealthController, MediaController, PerformersController, VideosController, ModerationController, BillingController, PayoutsController, PaymentsController, RequestsController, SocialController, LibraryController, CommunicationController, CallsController, LiveController, MessagingController, DevicesController, KeyBackupController, NotificationsController],
       providers: [
         { provide: CONFIG, useValue: config },
         { provide: DB, useFactory: () => createDb(config.databaseUrl) },

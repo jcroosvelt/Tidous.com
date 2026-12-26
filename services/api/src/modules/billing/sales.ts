@@ -18,6 +18,8 @@ export interface Sale {
   idempotencyKey: string;
   /** Renouvellement d'un abonnement existant. */
   subscriptionId?: string;
+  /** Commande privée payée. */
+  requestId?: string;
 }
 
 export type Order = Awaited<ReturnType<typeof openOrder>>;
@@ -26,13 +28,39 @@ export const openOrder = (db: Db | Transaction<Database>, s: Sale) =>
   db.insertInto('orders').values({
     buyer_user_id: s.buyer, kind: s.kind, creator_id: s.creatorId, video_id: s.videoId ?? null, months: s.months, minutes: s.minutes ?? null,
     amount_usd: s.amountUsd, amount_minor: s.amountMinor ?? s.amountUsd, currency: s.currency ?? 'USD',
-    commission_bps: s.commissionBps, provider: s.provider, idempotency_key: s.idempotencyKey, subscription_id: s.subscriptionId ?? null,
+    commission_bps: s.commissionBps, provider: s.provider, idempotency_key: s.idempotencyKey, subscription_id: s.subscriptionId ?? null, request_id: s.requestId ?? null,
   }).returningAll().executeTakeFirstOrThrow();
 
 const share = (amount: number, bps: number) => Math.round((amount * bps) / 10_000);
 
+/** La vente entre dans les revenus du créateur. */
+export async function bookSale(trx: Transaction<Database>, order: Order) {
+  await trx.insertInto('creator_ledger_entries').values([
+    { creator_id: order.creator_id!, order_id: order.id, entry_type: 'sale', amount_usd: order.amount_usd },
+    { creator_id: order.creator_id!, order_id: order.id, entry_type: 'commission', amount_usd: -share(order.amount_usd, order.commission_bps!) },
+  ]).execute();
+}
+
+/** Prévient l'autre partie d'une commande privée. */
+export async function notifyRequest(db: Db | Transaction<Database>, requestId: string, kind: 'request' | 'quote' | 'request_paid' | 'request_declined' | 'delivered') {
+  const toCreator = kind === 'request' || kind === 'request_paid';
+  await sql`INSERT INTO notifications (user_id, kind, actor_id)
+    SELECT ${sql.raw(toCreator ? 'c.user_id, ' : 'r.client_user_id, ')} ${kind}, ${sql.raw(toCreator ? 'r.client_user_id' : 'c.user_id')}
+    FROM custom_requests r JOIN creator_accounts c ON c.id = r.creator_id WHERE r.id = ${requestId}
+    ON CONFLICT (user_id, kind, actor_id, video_id) WHERE kind NOT IN ('comment','reply') DO UPDATE SET created_at = now(), read_at = NULL`.execute(db);
+}
+
 /** La commande est payée : accès ouvert, registre écrit. À appeler dans une transaction, commande verrouillée. */
 export async function fulfil(trx: Transaction<Database>, order: Order, grantedBy: string | null = null, recurring = false) {
+  // Commande privée : rien n'est dû au créateur avant la livraison (voir bookSale).
+  if (order.kind === 'custom') {
+    await trx.updateTable('orders').set({ status: 'succeeded', paid_at: new Date() }).where('id', '=', order.id).execute();
+    const paid = await trx.updateTable('custom_requests').set({ status: 'paid', paid_at: new Date(), updated_at: new Date() })
+      .where('id', '=', order.request_id!).where('status', '=', 'quoted').executeTakeFirst();
+    // Annulée ou déjà payée entre-temps : la commande reste à rembourser, visible dans les finances.
+    if (paid.numUpdatedRows) await notifyRequest(trx, order.request_id!, 'request_paid');
+    return;
+  }
   let ends: Date | null = null;
   if (order.months) {
     // Un abonnement racheté avant sa fin prolonge celui en cours.
@@ -69,10 +97,7 @@ export async function fulfil(trx: Transaction<Database>, order: Order, grantedBy
     await trx.updateTable('orders').set({ subscription_id: id }).where('id', '=', order.id).execute();
   }
   if (!order.creator_id) return;
-  await trx.insertInto('creator_ledger_entries').values([
-    { creator_id: order.creator_id, order_id: order.id, entry_type: 'sale', amount_usd: order.amount_usd },
-    { creator_id: order.creator_id, order_id: order.id, entry_type: 'commission', amount_usd: -share(order.amount_usd, order.commission_bps!) },
-  ]).execute();
+  await bookSale(trx, order);
   // S'abonner à un créateur, c'est aussi le suivre.
   if (order.kind === 'creator') {
     await sql`INSERT INTO follows (follower_user_id, creator_user_id)
@@ -98,7 +123,11 @@ export async function revoke(trx: Transaction<Database>, order: Order, status: '
         WHERE user_id = ${order.buyer_user_id} AND kind = ${order.kind} AND creator_id IS NOT DISTINCT FROM ${order.creator_id} AND ends_at > ${right.ends_at}`.execute(trx);
     }
   }
+  if (order.request_id) await trx.updateTable('custom_requests').set({ status: 'refunded', updated_at: now }).where('id', '=', order.request_id).execute();
   if (!order.creator_id) return;
+  // Commande privée non livrée : rien n'avait été compté au créateur.
+  const booked = await trx.selectFrom('creator_ledger_entries').select('order_id').where('order_id', '=', order.id).where('entry_type', '=', 'sale').executeTakeFirst();
+  if (!booked) return;
   await trx.insertInto('creator_ledger_entries').values([
     { creator_id: order.creator_id, order_id: order.id, entry_type: 'refund', amount_usd: -order.amount_usd },
     { creator_id: order.creator_id, order_id: order.id, entry_type: 'commission_refund', amount_usd: share(order.amount_usd, order.commission_bps!) },

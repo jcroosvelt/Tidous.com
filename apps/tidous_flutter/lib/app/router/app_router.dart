@@ -43,6 +43,7 @@ import '../../features/video/presentation/shared_page.dart';
 import '../../features/video/presentation/upload_page.dart';
 import '../../features/video/presentation/watch_page.dart';
 import '../../features/video_player/presentation/video_page.dart';
+import '../../features/requests/presentation/requests_page.dart';
 
 /// Renvoie la page à afficher à la place de [path], ou null pour la laisser.
 String? guard({required bool loading, required bool signedIn, required String path}) {
@@ -113,12 +114,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/studio', builder: (_, _) => const StudioPage()),
       GoRoute(path: '/abonnement', builder: (_, _) => const PlansPage()),
       GoRoute(path: '/tarifs', builder: (_, _) => const CreatorPricesPage()),
+      GoRoute(path: '/commandes', builder: (_, _) => const RequestsPage()),
       GoRoute(path: '/achats', builder: (_, _) => const PurchasesPage()),
       GoRoute(path: '/finances', builder: (_, _) => const FinancePage()),
       GoRoute(path: '/revenus', builder: (_, _) => const EarningsPage()),
       GoRoute(
         path: '/publier',
-        builder: (_, state) => UploadPage(story: state.uri.queryParameters['story'] == '1'),
+        builder: (_, state) => UploadPage(story: state.uri.queryParameters['story'] == '1', requestId: state.uri.queryParameters['commande']),
       ),
       GoRoute(
         path: '/stories/:author',
