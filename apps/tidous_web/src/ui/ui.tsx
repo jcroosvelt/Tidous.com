@@ -1,0 +1,210 @@
+import type { ButtonHTMLAttributes, ComponentChildren, InputHTMLAttributes } from 'preact';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import logo from '@flutter/assets/images/logo-horizontal-clair.webp';
+import { tr } from '../lib/i18n';
+import { back } from '../lib/router';
+import { signal, useSignal } from '../lib/store';
+import { icons, type IconName } from './icons';
+
+export function Icon({ name, size = 24, label, color }: { name: IconName; size?: number; label?: string; color?: string }) {
+  return <span class="icon" style={{ width: `${size}px`, height: `${size}px`, color }} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true} dangerouslySetInnerHTML={{ __html: icons[name] }} />;
+}
+
+export const Brand = ({ height = 32 }: { height?: number }) => <img class="brand" src={logo} alt="Tidous" style={{ height: `${height}px` }} />;
+
+type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'icon'> & { variant?: 'filled' | 'text' | 'outlined' | 'tonal'; icon?: IconName; small?: boolean; block?: boolean };
+
+export function Button({ variant = 'filled', icon, small, block, class: extra, children, type = 'button', ...rest }: ButtonProps) {
+  return (
+    <button type={type} class={['btn', variant, small && 'small', block && 'block', extra].filter(Boolean).join(' ')} {...rest}>
+      {icon && <Icon name={icon} size={18} />}
+      {children}
+    </button>
+  );
+}
+
+/** Icône seule ; son nom reste lu par les lecteurs d'écran et affiché au survol. */
+export function IconButton({ icon, label, size = 24, active, class: extra, ...rest }: Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'icon'> & { icon: IconName; label: string; size?: number; active?: boolean }) {
+  return (
+    <button type="button" class={['icon-btn', active && 'active', extra].filter(Boolean).join(' ')} title={label} aria-label={label} {...rest}>
+      <Icon name={icon} size={size} />
+    </button>
+  );
+}
+
+export function Field({ label, error, helper, ...rest }: InputHTMLAttributes<HTMLInputElement> & { label: string; error?: string | null; helper?: string }) {
+  return (
+    <label class={error ? 'field invalid' : 'field'}>
+      <span>{label}</span>
+      <input {...rest} />
+      {(error || helper) && <small>{error || helper}</small>}
+    </label>
+  );
+}
+
+export const Spinner = () => <div class="spinner" role="progressbar" aria-label={tr('Chargement…')} />;
+export const Center = ({ children }: { children: ComponentChildren }) => <div class="center">{children}</div>;
+
+/** Couleur et initiale tirées du nom. */
+export function Avatar({ name, radius = 18 }: { name: string; radius?: number }) {
+  let hash = 0;
+  for (const c of name) hash = (hash * 31 + c.codePointAt(0)!) >>> 0;
+  return (
+    <span class="avatar" style={{ width: `${radius * 2}px`, height: `${radius * 2}px`, fontSize: `${radius * 0.9}px`, background: `color-mix(in srgb, var(--pink) ${(hash % 10) * 10}%, var(--purple))` }} aria-hidden>
+      {(name[0] ?? '?').toUpperCase()}
+    </span>
+  );
+}
+
+const palettes = [
+  ['#3A0CA3', '#F72585'],
+  ['#023E8A', '#00B4D8'],
+  ['#5A189A', '#FF9E00'],
+  ['#14213D', '#2A9D8F'],
+  ['#240046', '#7B2CBF'],
+];
+
+/** Visuel abstrait qui remplace images et vidéos tant qu'il n'y en a pas. */
+export function DemoArt({ seed, icon = 'play_circle_outline', radius = 0, class: extra, children }: { seed: number; icon?: IconName; radius?: number; class?: string; children?: ComponentChildren }) {
+  const [a, b] = palettes[seed % palettes.length]!;
+  return (
+    <div class={`art ${extra ?? ''}`} style={{ background: `linear-gradient(135deg, ${a}, ${b})`, borderRadius: radius }}>
+      <span class="art-icon">
+        <Icon name={icon} size={48} />
+      </span>
+      {children}
+    </div>
+  );
+}
+
+export function AppBar({ title, leading, actions }: { title?: ComponentChildren; leading?: ComponentChildren; actions?: ComponentChildren }) {
+  return (
+    <header class="appbar">
+      {leading}
+      <h1>{title}</h1>
+      <div class="actions">{actions}</div>
+    </header>
+  );
+}
+
+export const BackButton = () => <IconButton icon="arrow_back" label={tr('Retour')} onClick={back} />;
+
+/** Message bref en bas de l'écran. */
+const message = signal<{ text: string; id: number } | null>(null);
+let timer: ReturnType<typeof setTimeout> | undefined;
+
+export function toast(text: string): void {
+  clearTimeout(timer);
+  message.set({ text, id: Date.now() });
+  timer = setTimeout(() => message.set(null), 4000);
+}
+
+export function Toasts() {
+  const current = useSignal(message);
+  return (
+    <div class="toasts" role="status" aria-live="polite">
+      {current && <div key={current.id} class="toast">{current.text}</div>}
+    </div>
+  );
+}
+
+/** Feuille qui monte du bas de l'écran, ou boîte centrée (`dialog`). */
+export function Modal({ onClose, dialog, label, children }: { onClose: () => void; dialog?: boolean; label: string; children: ComponentChildren }) {
+  const box = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const element = box.current!;
+    element.showModal();
+    return () => element.close();
+  }, []);
+  return (
+    <dialog
+      ref={box}
+      class={dialog ? 'dialog' : 'sheet'}
+      aria-label={label}
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
+      // Un appui sur le fond ferme ; un appui dans la boîte ne fait rien.
+      onClick={(e) => e.target === box.current && onClose()}
+    >
+      <div class="modal-body">{children}</div>
+    </dialog>
+  );
+}
+
+export type MenuItem = { label: string; onSelect: () => void; checked?: boolean };
+
+/** Menu déroulant d'un bouton. */
+export function Menu({ label, trigger, items, class: extra }: { label: string; trigger: ComponentChildren; items: MenuItem[]; class?: string }) {
+  const [open, setOpen] = useState<{ top: number; right: number } | null>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: Event) => !list.current?.contains(e.target as Node) && setOpen(null);
+    const escape = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(null);
+    document.addEventListener('pointerdown', close, true);
+    document.addEventListener('keydown', escape);
+    window.addEventListener('scroll', close, true);
+    list.current?.querySelector('button')?.focus();
+    return () => {
+      document.removeEventListener('pointerdown', close, true);
+      document.removeEventListener('keydown', escape);
+      window.removeEventListener('scroll', close, true);
+    };
+  }, [open]);
+  const toggle = () => {
+    if (open) return setOpen(null);
+    const rect = button.current!.getBoundingClientRect();
+    // Près du bas, le menu s'ouvre vers le haut.
+    const height = items.length * 44 + 16;
+    setOpen({ top: rect.bottom + height > window.innerHeight ? Math.max(8, rect.top - height) : rect.bottom, right: window.innerWidth - rect.right });
+  };
+  return (
+    <>
+      <button ref={button} type="button" class={extra ?? 'icon-btn'} title={label} aria-label={label} aria-haspopup="menu" aria-expanded={!!open} onClick={toggle}>
+        {trigger}
+      </button>
+      {open && (
+        <div ref={list} class="menu" role="menu" style={open}>
+          {items.map((item) => (
+            <button
+              type="button"
+              role="menuitem"
+              key={item.label}
+              onClick={() => {
+                setOpen(null);
+                item.onSelect();
+              }}
+            >
+              {item.checked !== undefined && <span class="check">{item.checked ? '✓' : ''}</span>}
+              {item.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
+export function Tile({ leading, title, subtitle, trailing, onClick, class: extra }: { leading?: ComponentChildren; title: ComponentChildren; subtitle?: ComponentChildren; trailing?: ComponentChildren; onClick?: () => void; class?: string }) {
+  const content = (
+    <>
+      {leading && <span class="tile-leading">{leading}</span>}
+      <span class="tile-text">
+        <span class="tile-title">{title}</span>
+        {subtitle && <span class="tile-subtitle">{subtitle}</span>}
+      </span>
+      {trailing && <span class="tile-trailing">{trailing}</span>}
+    </>
+  );
+  const name = `tile ${extra ?? ''}`;
+  return onClick ? (
+    <button type="button" class={name} onClick={onClick}>
+      {content}
+    </button>
+  ) : (
+    <div class={name}>{content}</div>
+  );
+}

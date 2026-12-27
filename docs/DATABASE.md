@@ -73,3 +73,7 @@ Sessions expirées : 30 jours. Événements bruts de paiement : durée légale c
 ## 0021 : lot social
 
 `message_reports` ; déclencheurs `messages_announce` et `notifications_announce` (canal `tidous_events`, sans contenu). La suspension utilise `users.status`.
+
+## 0022 : limites contre les robots
+
+`rate_limits` : compteurs à durée limitée (clé sans adresse ni e-mail lisibles), vidés chaque jour par la tâche planifiée.

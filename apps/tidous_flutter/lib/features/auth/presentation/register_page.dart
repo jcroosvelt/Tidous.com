@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/auth_repository.dart';
 import '../domain/profile.dart';
+import '../../legal/legal_pages.dart';
 import 'auth_form.dart';
 import 'session_provider.dart';
 
@@ -55,12 +56,12 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
     children: [
       TextFormField(
         controller: _username,
-        decoration: InputDecoration(labelText: tr('Pseudo'), helperText: tr('Visible par les autres : évitez votre vrai nom.')),
+        decoration: InputDecoration(labelText: tr('Pseudo'), helperText: tr('Visible par les autres : évitez votre vrai nom.'), helperMaxLines: 2),
         validator: (v) => RegExp(r'^[a-zA-Z0-9_]{3,30}$').hasMatch(v?.trim() ?? '') ? null : tr('3 à 30 lettres, chiffres ou _.'),
       ),
       TextFormField(
         controller: _birth,
-        decoration: InputDecoration(labelText: tr('Date de naissance (JJ/MM/AAAA)')),
+        decoration: InputDecoration(labelText: tr('Date de naissance'), helperText: tr('JJ/MM/AAAA')),
         keyboardType: TextInputType.datetime,
         validator: (v) {
           final date = parseBirthDate(v ?? '');
@@ -76,12 +77,13 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
       ),
       TextFormField(
         controller: _password,
-        decoration: InputDecoration(labelText: tr('Mot de passe (10 caractères minimum)')),
+        decoration: InputDecoration(labelText: tr('Mot de passe'), helperText: tr('10 caractères minimum.')),
         obscureText: true,
         validator: (v) => (v?.length ?? 0) >= 10 ? null : tr('10 caractères minimum.'),
       ),
       _accept(tr('J’accepte les conditions d’utilisation'), _terms, (v) => _terms = v),
       _accept(tr('J’ai 18 ans ou plus et j’accepte de voir des contenus adultes'), _adult, (v) => _adult = v),
+      const PrivacyLink(),
     ],
   );
 

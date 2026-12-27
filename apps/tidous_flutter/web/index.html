@@ -18,9 +18,21 @@
 
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <link rel="preload" as="image" href="assets/assets/images/logo-horizontal-clair.png">
+  <link rel="preload" as="image" href="assets/assets/images/logo-horizontal-clair.webp">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="Tidous, plateforme vidéo et sociale.">
+  <meta name="description" content="Tidous, plateforme vidéo et sociale réservée aux adultes (18 ans et plus) : créateurs vérifiés, vidéos et photos, messagerie chiffrée. En français, anglais, espagnol et portugais.">
+  <!-- Contenu pour adultes : les moteurs de recherche et les filtres parentaux doivent le savoir. -->
+  <meta name="rating" content="adult">
+  <meta name="rating" content="RTA-5042-1996-1400-1577-RTA">
+  <link rel="canonical" href="https://tidous-web.vercel.app/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Tidous">
+  <meta property="og:title" content="Tidous — plateforme pour adultes (18+)">
+  <meta property="og:description" content="Vidéos et photos de créateurs vérifiés, réservées aux 18 ans et plus.">
+  <meta property="og:url" content="https://tidous-web.vercel.app/">
+  <meta property="og:image" content="https://tidous-web.vercel.app/icons/Icon-512.png">
+  <meta name="twitter:card" content="summary">
+  <meta name="theme-color" content="#0b0920">
 
   <!--
     Uncomment the tag below to lay the app out underneath the parts of the
@@ -43,12 +55,13 @@
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="favicon.png"/>
 
-  <title>Tidous</title>
+  <title>Tidous — vidéos et photos pour adultes (18+)</title>
   <link rel="manifest" href="manifest.json">
   <!-- La page ne s'imprime pas et ses images ne se font pas glisser hors de l'application. -->
   <style>@media print { body { display: none !important; } } img, video { -webkit-user-drag: none; user-select: none; }</style>
 </head>
 <body>
+  <noscript><p style="color:#f3dfe8;text-align:center;padding:24px;font:16px system-ui">Tidous est réservé aux personnes de 18 ans et plus. Activez JavaScript pour ouvrir le site. <a style="color:#ff1f8a" href="/confidentialite">Politique de confidentialité</a></p></noscript>
   <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader
@@ -59,13 +72,14 @@
   -->
   <!-- Accueil en HTML simple : visible tout de suite, pendant que l'application se télécharge derrière. -->
   <div id="splash">
-    <img src="assets/assets/images/logo-horizontal-clair.png" alt="Tidous.com" width="300">
+    <img src="assets/assets/images/logo-horizontal-clair.webp" alt="Tidous.com" width="300">
     <div id="choices" hidden>
-      <p id="t-warning"></p>
+      <p id="t-warning">Tidous est réservé aux personnes de 18 ans et plus.</p>
       <button id="b-adult" class="main"></button>
       <button id="b-login" class="main" disabled></button>
       <button id="b-skip" class="link" disabled></button>
       <div id="languages"></div>
+      <a id="t-privacy" href="/confidentialite">Politique de confidentialité</a>
     </div>
     <div id="wait" hidden>
       <div class="spin"></div>
@@ -80,6 +94,7 @@
     #splash img { width: min(300px, 75vw); height: auto; }
     #choices, #wait { display: flex; flex-direction: column; align-items: center; gap: 14px; width: min(360px, 100%); }
     #splash p { margin: 0; font-size: 17px; }
+    #splash a { color: #a9a3bd; font-size: 14px; }
     #splash button { font: inherit; border: 0; border-radius: 999px; cursor: pointer; }
     #splash button.main { width: 100%; padding: 13px; background: #d60070; color: #fff; }
     #splash button.link { background: none; color: #ff1f8a; padding: 8px 16px; }
@@ -94,10 +109,10 @@
   <script>
     (function () {
       var texts = {
-        fr: ['Français', 'Tidous est réservé aux personnes de 18 ans et plus.', 'J’ai 18 ans ou plus', 'Se connecter', 'Continuer sans connexion', 'Chargement…', 'La connexion est lente, patientez encore. Sinon, ouvrez le lien dans Chrome.', 'Réessayer'],
-        en: ['English', 'Tidous is for people aged 18 and over.', 'I am 18 or older', 'Sign in', 'Continue without signing in', 'Loading…', 'The connection is slow, please wait. Otherwise, open the link in Chrome.', 'Try again'],
-        es: ['Español', 'Tidous está reservado a mayores de 18 años.', 'Tengo 18 años o más', 'Conectarse', 'Continuar sin conectarse', 'Cargando…', 'La conexión es lenta, espere un poco. Si no, abra el enlace en Chrome.', 'Reintentar'],
-        pt: ['Português', 'O Tidous é reservado a maiores de 18 anos.', 'Tenho 18 anos ou mais', 'Iniciar sessão', 'Continuar sem iniciar sessão', 'A carregar…', 'A ligação está lenta, aguarde. Caso contrário, abra a ligação no Chrome.', 'Tentar de novo']
+        fr: ['Français', 'Tidous est réservé aux personnes de 18 ans et plus.', 'J’ai 18 ans ou plus', 'Se connecter', 'Continuer sans connexion', 'Chargement…', 'La connexion est lente, patientez encore. Sinon, ouvrez le lien dans Chrome.', 'Réessayer', 'Politique de confidentialité'],
+        en: ['English', 'Tidous is for people aged 18 and over.', 'I am 18 or older', 'Sign in', 'Continue without signing in', 'Loading…', 'The connection is slow, please wait. Otherwise, open the link in Chrome.', 'Try again', 'Privacy policy'],
+        es: ['Español', 'Tidous está reservado a mayores de 18 años.', 'Tengo 18 años o más', 'Conectarse', 'Continuar sin conectarse', 'Cargando…', 'La conexión es lenta, espere un poco. Si no, abra el enlace en Chrome.', 'Reintentar', 'Política de privacidad'],
+        pt: ['Português', 'O Tidous é reservado a maiores de 18 anos.', 'Tenho 18 anos ou mais', 'Iniciar sessão', 'Continuar sem iniciar sessão', 'A carregar…', 'A ligação está lenta, aguarde. Caso contrário, abra a ligação no Chrome.', 'Tentar de novo', 'Política de privacidade']
       };
       var store = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } } };
       var by = function (id) { return document.getElementById(id); };
@@ -110,6 +125,8 @@
         ['t-warning', 'b-adult', 'b-login', 'b-skip'].forEach(function (id, i) { by(id).textContent = t[i + 1]; });
         by('t-wait').textContent = t[5];
         by('b-retry').textContent = t[7];
+        by('t-privacy').textContent = t[8];
+        by('t-privacy').href = '/confidentialite#' + language;
         Array.prototype.forEach.call(by('languages').children, function (b) { b.setAttribute('aria-pressed', b.value === language); });
       }
       Object.keys(texts).forEach(function (code) {

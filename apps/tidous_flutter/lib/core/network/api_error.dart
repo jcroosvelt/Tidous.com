@@ -12,3 +12,10 @@ String errorMessage(Object error) {
   }
   return tr('Une erreur est survenue.');
 }
+
+/// Nouvel essai seulement si le serveur est injoignable ou en panne : un refus (401, 404, 429…) ne changera pas
+/// en insistant, et insister ralentit le téléphone.
+Duration? apiRetry(int count, Object error) {
+  if (error is! DioException || (error.response?.statusCode ?? 500) < 500 || count >= 3) return null;
+  return Duration(seconds: 1 << count);
+}

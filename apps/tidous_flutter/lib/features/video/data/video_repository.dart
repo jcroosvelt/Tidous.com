@@ -249,7 +249,8 @@ final videoProvider = FutureProvider.autoDispose.family<Video, String>((ref, id)
   ref.watch(sessionProvider);
   return ref.watch(videoRepositoryProvider).video(id);
 });
-final performersProvider = FutureProvider.autoDispose((ref) => ref.watch(videoRepositoryProvider).performers());
+// Sans compte, il n'y a rien à demander.
+final performersProvider = FutureProvider.autoDispose((ref) async => ref.watch(sessionProvider).value == null ? <Performer>[] : await ref.watch(videoRepositoryProvider).performers());
 final queueProvider = FutureProvider.autoDispose((ref) => ref.watch(videoRepositoryProvider).queue());
 
 /// Créateur : sa pièce a été validée. Les autres comptes regardent et commentent.

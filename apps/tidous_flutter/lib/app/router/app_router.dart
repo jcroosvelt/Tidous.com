@@ -15,6 +15,7 @@ import '../../features/billing/presentation/plans_page.dart';
 import '../../features/billing/presentation/purchases_page.dart';
 import '../../features/creator_channel/presentation/channel_page.dart';
 import '../../features/demo/presentation/demo_data.dart';
+import '../../features/legal/legal_pages.dart';
 import '../../features/discovery/presentation/explore_page.dart';
 import '../../features/home/presentation/home_page.dart';
 import '../../features/library/presentation/history_page.dart';
@@ -49,8 +50,8 @@ import '../../features/requests/presentation/requests_page.dart';
 String? guard({required bool loading, required bool signedIn, required String path}) {
   if (loading) return path == '/chargement' ? null : '/chargement';
   final authPage = path == '/connexion' || path == '/inscription' || path == '/mot-de-passe';
-  // Sans compte : accueil, exploration et aperçus seulement.
-  final open = path == '/' || path == '/explorer' || path.startsWith('/video/') || path.startsWith('/c/');
+  // Sans compte : accueil, exploration, aperçus et confidentialité seulement.
+  final open = path == '/' || path == '/explorer' || path == '/confidentialite' || path.startsWith('/video/') || path.startsWith('/c/');
   if (!signedIn) {
     if (path == '/chargement') return '/';
     return authPage || open ? null : '/connexion';
@@ -69,6 +70,8 @@ final routerProvider = Provider<GoRouter>((ref) {
     redirect: (context, state) {
       final linked = linkTarget(state.uri);
       if (linked != null) return linked;
+      // Aucune page à cette adresse : on le dit, au lieu de renvoyer ailleurs.
+      if (state.topRoute == null) return null;
       final session = ref.read(sessionProvider);
       final path = state.matchedLocation;
       final next = state.uri.queryParameters['suite'];
@@ -77,7 +80,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       final target = guard(loading: session.isLoading, signedIn: session.value != null, path: path);
       return target == '/chargement' ? Uri(path: '/chargement', queryParameters: {'suite': state.uri.toString()}).toString() : target;
     },
+    errorBuilder: (_, _) => const NotFoundPage(),
     routes: [
+      GoRoute(path: '/confidentialite', builder: (_, _) => const PrivacyPage()),
       GoRoute(
         path: '/',
         builder: (_, _) => const AgeGate(child: HomePage()),

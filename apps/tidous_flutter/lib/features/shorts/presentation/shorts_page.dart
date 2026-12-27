@@ -146,7 +146,6 @@ class _ShortState extends ConsumerState<_Short> {
                         tr('Shorts'),
                         style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Colors.white),
                       ),
-                      const Spacer(),
                       IconButton(
                         tooltip: tr('Rechercher'),
                         icon: const Icon(Icons.search, color: Colors.white),

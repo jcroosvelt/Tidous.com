@@ -94,7 +94,7 @@ class _PerformerSheetState extends ConsumerState<PerformerSheet> {
           TextField(
             controller: _birth,
             keyboardType: TextInputType.datetime,
-            decoration: InputDecoration(labelText: tr('Date de naissance (JJ/MM/AAAA)')),
+            decoration: InputDecoration(labelText: tr('Date de naissance'), helperText: tr('JJ/MM/AAAA')),
           ),
           _file(tr('Pièce d’identité'), _identity, (f) => _identity = f),
           if (_error != null) Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),

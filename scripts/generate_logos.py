@@ -27,8 +27,8 @@ emblem = vertical.crop((0, 0, vertical.width, int(vertical.height * 0.575)))
 emblem = emblem.crop(emblem.getchannel('A').getbbox())
 
 assets = app / 'assets/images'
-light(trim(horizontal, 720)).save(assets / 'logo-horizontal-clair.png', optimize=True)
-light(trim(vertical, 640)).save(assets / 'logo-vertical-clair.png', optimize=True)
+light(trim(horizontal, 720)).save(assets / 'logo-horizontal-clair.webp', lossless=True, method=6, exact=True)
+light(trim(vertical, 640)).save(assets / 'logo-vertical-clair.webp', lossless=True, method=6, exact=True)
 
 def icon(size, fill=0.8):
     canvas = Image.new('RGBA', (size, size), (255, 255, 255, 255))

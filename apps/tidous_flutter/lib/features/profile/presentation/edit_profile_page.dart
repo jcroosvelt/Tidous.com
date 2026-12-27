@@ -3,6 +3,7 @@ import '../../../core/i18n/i18n.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/ui.dart';
 import '../../../core/network/api_error.dart';
 import '../../auth/presentation/session_provider.dart';
 import '../data/profile_repository.dart';
@@ -46,7 +47,7 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(tr('Mon profil'))),
+    appBar: AppBar(leading: const BackOrHome(), title: Text(tr('Mon profil'))),
     body: Form(
       key: _form,
       child: ListView(

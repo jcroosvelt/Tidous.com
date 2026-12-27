@@ -1,0 +1,201 @@
+// Politique de confidentialité : une seule source pour l'écran de l'application et la page web
+// (web/confidentialite.html, écrite par `dart run tool/privacy_page.dart`).
+// Sans dépendance à Flutter. Toute nouvelle donnée collectée par le serveur doit être ajoutée ici.
+
+const privacyUpdated = '2026-12-27';
+
+/// Un titre puis ses paragraphes.
+typedef PrivacySection = (String, List<String>);
+
+const privacyTitles = {
+  'fr': 'Politique de confidentialité',
+  'en': 'Privacy policy',
+  'es': 'Política de privacidad',
+  'pt': 'Política de privacidade',
+};
+
+const privacyDates = {
+  'fr': 'Dernière mise à jour : 27 décembre 2026',
+  'en': 'Last updated: 27 December 2026',
+  'es': 'Última actualización: 27 de diciembre de 2026',
+  'pt': 'Última atualização: 27 de dezembro de 2026',
+};
+
+const Map<String, List<PrivacySection>> privacySections = {
+  'fr': [
+    ('En bref', [
+      'Tidous est une plateforme de vidéos et de photos réservée aux personnes de 18 ans et plus. Cette page dit quelles données nous gardons, pourquoi, et ce que vous pouvez faire.',
+      'Nous ne vendons pas vos données et nous n’utilisons aujourd’hui aucun outil de publicité ni de mesure d’audience.',
+    ]),
+    ('Ce que vous nous donnez', [
+      'Votre compte : adresse e-mail, pseudo, nom affiché, date de naissance (pour vérifier que vous avez 18 ans) et mot de passe. Le mot de passe est gardé sous une forme qui ne permet pas de le relire.',
+      'Si vous êtes créateur : nom légal, date de naissance et pièce d’identité, la vôtre et celle des personnes filmées. Seuls les administrateurs les consultent et chaque consultation est enregistrée.',
+      'Ce que vous faites : publications, stories, commentaires, mentions J’aime, abonnements, listes, enregistrements, historique de visionnage, commandes privées et signalements.',
+      'Vos achats : montant, date et objet. Tidous n’enregistre aucun numéro de carte bancaire. Un créateur indique le compte sur lequel il veut être payé (MonCash, NatCash, banque, Western Union ou autre).',
+    ]),
+    ('Vos messages', [
+      'Les messages écrits et vocaux sont chiffrés sur votre appareil : Tidous ne peut pas les lire. Nous voyons seulement qui écrit à qui et à quel moment.',
+      'Si vous signalez un message, son texte est envoyé à l’équipe avec le signalement.',
+      'La clé de vos conversations est sauvegardée chiffrée par votre mot de passe de messagerie, que nous ne connaissons pas.',
+    ]),
+    ('Données techniques', [
+      'Votre adresse IP sert à estimer votre pays, pour afficher la bonne devise, et à bloquer les robots. Notre base de données n’en garde qu’une empreinte illisible. Notre hébergeur peut garder des journaux techniques.',
+      'Nous gardons la description de votre navigateur ou de votre téléphone pour la liste de vos appareils connectés.',
+    ]),
+    ('Cookies et données sur votre appareil', [
+      'Un cookie de connexion (30 jours au plus) et un cookie qui retient votre choix sur les cookies (180 jours).',
+      'Sur votre appareil : la langue choisie, l’icône choisie, le fait que vous êtes connecté et vos clés de messagerie.',
+    ]),
+    ('Qui peut voir quoi', [
+      'Les autres comptes voient votre pseudo, votre nom affiché, votre présentation, vos publications publiques et vos commentaires. Ils ne voient jamais votre adresse e-mail ni votre date de naissance.',
+      'L’équipe de modération voit les contenus signalés.',
+      'Nos prestataires techniques traitent les données pour faire fonctionner le service : Vercel (hébergement) et Neon (base de données, située aux États-Unis). Votre navigateur télécharge certains caractères, comme les émoticônes, chez Google (Google Fonts). Les moyens de paiement et l’hébergeur vidéo seront ajoutés ici quand ils seront activés.',
+    ]),
+    ('Combien de temps', [
+      'Vos données sont gardées tant que votre compte existe. Une publication supprimée est retirée du site ; une copie peut être conservée pour répondre à un signalement ou à la loi.',
+      'Les achats et le journal des actions de l’équipe sont gardés pour la comptabilité et la sécurité.',
+    ]),
+    ('Vos choix', [
+      'Vous pouvez modifier votre profil, effacer votre historique, déconnecter vos appareils, bloquer un compte et signaler un contenu.',
+      'Vous pouvez demander une copie de vos données, leur correction ou la suppression de votre compte. L’adresse de contact sera indiquée ici avant l’ouverture au public.',
+    ]),
+    ('Mineurs', [
+      'Tidous est interdit aux moins de 18 ans. Tout contenu montrant un mineur doit être signalé : ces signalements passent en premier.',
+    ]),
+    ('Changements', [
+      'Si cette politique change, la date en haut de la page change aussi.',
+    ]),
+  ],
+  'en': [
+    ('In short', [
+      'Tidous is a video and photo platform for people aged 18 and over. This page says what data we keep, why, and what you can do.',
+      'We do not sell your data and we do not currently use any advertising or audience measurement tool.',
+    ]),
+    ('What you give us', [
+      'Your account: email address, username, display name, date of birth (to check you are 18) and password. The password is stored in a form that cannot be read back.',
+      'If you are a creator: legal name, date of birth and ID document, yours and those of the people filmed. Only administrators view them and each view is recorded.',
+      'What you do: publications, stories, comments, likes, subscriptions, playlists, saved items, watch history, private orders and reports.',
+      'Your purchases: amount, date and item. Tidous never stores a bank card number. A creator gives the account they want to be paid on (MonCash, NatCash, bank, Western Union or other).',
+    ]),
+    ('Your messages', [
+      'Text and voice messages are encrypted on your device: Tidous cannot read them. We only see who writes to whom and when.',
+      'If you report a message, its text is sent to the team with the report.',
+      'The key to your conversations is backed up encrypted with your messaging password, which we do not know.',
+    ]),
+    ('Technical data', [
+      'Your IP address is used to estimate your country, to show the right currency, and to block bots. Our database only keeps an unreadable fingerprint of it. Our host may keep technical logs.',
+      'We keep the description of your browser or phone for the list of your signed-in devices.',
+    ]),
+    ('Cookies and data on your device', [
+      'A sign-in cookie (30 days at most) and a cookie that remembers your cookie choice (180 days).',
+      'On your device: the chosen language, the chosen icon, the fact that you are signed in and your messaging keys.',
+    ]),
+    ('Who can see what', [
+      'Other accounts see your username, display name, bio, public publications and comments. They never see your email address or date of birth.',
+      'The moderation team sees reported content.',
+      'Our technical providers process data to run the service: Vercel (hosting) and Neon (database, located in the United States). Your browser downloads some characters, such as emoji, from Google (Google Fonts). Payment methods and the video host will be added here when they are turned on.',
+    ]),
+    ('How long', [
+      'Your data is kept as long as your account exists. A deleted publication is removed from the site; a copy may be kept to answer a report or the law.',
+      'Purchases and the log of team actions are kept for accounting and security.',
+    ]),
+    ('Your choices', [
+      'You can edit your profile, clear your history, sign your devices out, block an account and report content.',
+      'You can ask for a copy of your data, its correction or the deletion of your account. The contact address will be shown here before the public opening.',
+    ]),
+    ('Minors', [
+      'Tidous is forbidden to people under 18. Any content showing a minor must be reported: these reports are handled first.',
+    ]),
+    ('Changes', [
+      'If this policy changes, the date at the top of the page changes too.',
+    ]),
+  ],
+  'es': [
+    ('En resumen', [
+      'Tidous es una plataforma de videos y fotos reservada a mayores de 18 años. Esta página dice qué datos guardamos, por qué y qué puede hacer usted.',
+      'No vendemos sus datos y hoy no usamos ninguna herramienta de publicidad ni de medición de audiencia.',
+    ]),
+    ('Lo que usted nos da', [
+      'Su cuenta: correo electrónico, seudónimo, nombre visible, fecha de nacimiento (para comprobar que tiene 18 años) y contraseña. La contraseña se guarda de forma que no puede volver a leerse.',
+      'Si es creador: nombre legal, fecha de nacimiento y documento de identidad, el suyo y el de las personas filmadas. Solo los administradores los consultan y cada consulta queda registrada.',
+      'Lo que usted hace: publicaciones, historias, comentarios, «me gusta», suscripciones, listas, guardados, historial, pedidos privados y denuncias.',
+      'Sus compras: importe, fecha y objeto. Tidous no guarda ningún número de tarjeta bancaria. Un creador indica la cuenta en la que quiere cobrar (MonCash, NatCash, banco, Western Union u otro).',
+    ]),
+    ('Sus mensajes', [
+      'Los mensajes escritos y de voz se cifran en su dispositivo: Tidous no puede leerlos. Solo vemos quién escribe a quién y cuándo.',
+      'Si denuncia un mensaje, su texto se envía al equipo con la denuncia.',
+      'La clave de sus conversaciones se guarda cifrada con su contraseña de mensajería, que no conocemos.',
+    ]),
+    ('Datos técnicos', [
+      'Su dirección IP sirve para estimar su país, mostrar la moneda correcta y bloquear robots. Nuestra base de datos solo guarda una huella ilegible. Nuestro proveedor de alojamiento puede conservar registros técnicos.',
+      'Guardamos la descripción de su navegador o teléfono para la lista de sus dispositivos conectados.',
+    ]),
+    ('Cookies y datos en su dispositivo', [
+      'Una cookie de conexión (30 días como máximo) y una cookie que recuerda su elección sobre las cookies (180 días).',
+      'En su dispositivo: el idioma elegido, el icono elegido, el hecho de estar conectado y sus claves de mensajería.',
+    ]),
+    ('Quién puede ver qué', [
+      'Las otras cuentas ven su seudónimo, su nombre visible, su presentación, sus publicaciones públicas y sus comentarios. Nunca ven su correo ni su fecha de nacimiento.',
+      'El equipo de moderación ve los contenidos denunciados.',
+      'Nuestros proveedores técnicos tratan los datos para que el servicio funcione: Vercel (alojamiento) y Neon (base de datos, en Estados Unidos). Su navegador descarga algunos caracteres, como los emojis, desde Google (Google Fonts). Los medios de pago y el alojamiento de video se añadirán aquí cuando se activen.',
+    ]),
+    ('Cuánto tiempo', [
+      'Sus datos se guardan mientras exista su cuenta. Una publicación eliminada se retira del sitio; puede conservarse una copia para responder a una denuncia o a la ley.',
+      'Las compras y el registro de acciones del equipo se guardan por contabilidad y seguridad.',
+    ]),
+    ('Sus opciones', [
+      'Puede modificar su perfil, borrar su historial, desconectar sus dispositivos, bloquear una cuenta y denunciar un contenido.',
+      'Puede pedir una copia de sus datos, su corrección o la eliminación de su cuenta. La dirección de contacto se indicará aquí antes de la apertura al público.',
+    ]),
+    ('Menores', [
+      'Tidous está prohibido a menores de 18 años. Todo contenido que muestre a un menor debe denunciarse: esas denuncias se tratan primero.',
+    ]),
+    ('Cambios', [
+      'Si esta política cambia, también cambia la fecha en la parte superior de la página.',
+    ]),
+  ],
+  'pt': [
+    ('Em resumo', [
+      'O Tidous é uma plataforma de vídeos e fotos reservada a maiores de 18 anos. Esta página diz que dados guardamos, por quê e o que você pode fazer.',
+      'Não vendemos os seus dados e hoje não usamos nenhuma ferramenta de publicidade nem de medição de audiência.',
+    ]),
+    ('O que você nos fornece', [
+      'Sua conta: e-mail, nome de usuário, nome exibido, data de nascimento (para verificar que tem 18 anos) e senha. A senha é guardada de forma que não pode ser lida de volta.',
+      'Se você é criador: nome legal, data de nascimento e documento de identidade, o seu e o das pessoas filmadas. Só os administradores os consultam e cada consulta é registrada.',
+      'O que você faz: publicações, stories, comentários, curtidas, assinaturas, listas, itens salvos, histórico, pedidos privados e denúncias.',
+      'Suas compras: valor, data e objeto. O Tidous não guarda nenhum número de cartão bancário. O criador indica a conta em que quer receber (MonCash, NatCash, banco, Western Union ou outro).',
+    ]),
+    ('Suas mensagens', [
+      'As mensagens escritas e de voz são criptografadas no seu aparelho: o Tidous não pode lê-las. Vemos apenas quem escreve a quem e quando.',
+      'Se você denunciar uma mensagem, o texto dela é enviado à equipe com a denúncia.',
+      'A chave das suas conversas é salva criptografada com a sua senha de mensagens, que não conhecemos.',
+    ]),
+    ('Dados técnicos', [
+      'Seu endereço IP serve para estimar o seu país, mostrar a moeda certa e bloquear robôs. Nosso banco de dados guarda apenas uma impressão ilegível. Nossa hospedagem pode manter registros técnicos.',
+      'Guardamos a descrição do seu navegador ou telefone para a lista dos seus aparelhos conectados.',
+    ]),
+    ('Cookies e dados no seu aparelho', [
+      'Um cookie de conexão (30 dias no máximo) e um cookie que lembra a sua escolha sobre cookies (180 dias).',
+      'No seu aparelho: o idioma escolhido, o ícone escolhido, o fato de estar conectado e as suas chaves de mensagens.',
+    ]),
+    ('Quem pode ver o quê', [
+      'As outras contas veem o seu nome de usuário, nome exibido, apresentação, publicações públicas e comentários. Nunca veem o seu e-mail nem a sua data de nascimento.',
+      'A equipe de moderação vê os conteúdos denunciados.',
+      'Nossos fornecedores técnicos tratam os dados para o serviço funcionar: Vercel (hospedagem) e Neon (banco de dados, nos Estados Unidos). Seu navegador baixa alguns caracteres, como os emojis, do Google (Google Fonts). Os meios de pagamento e a hospedagem de vídeo serão acrescentados aqui quando forem ativados.',
+    ]),
+    ('Por quanto tempo', [
+      'Seus dados são guardados enquanto a sua conta existir. Uma publicação apagada é retirada do site; uma cópia pode ser conservada para responder a uma denúncia ou à lei.',
+      'As compras e o registro das ações da equipe são guardados para contabilidade e segurança.',
+    ]),
+    ('Suas escolhas', [
+      'Você pode editar o perfil, apagar o histórico, desconectar os aparelhos, bloquear uma conta e denunciar um conteúdo.',
+      'Você pode pedir uma cópia dos seus dados, a correção ou a exclusão da sua conta. O endereço de contato será indicado aqui antes da abertura ao público.',
+    ]),
+    ('Menores', [
+      'O Tidous é proibido a menores de 18 anos. Todo conteúdo que mostre um menor deve ser denunciado: essas denúncias são tratadas primeiro.',
+    ]),
+    ('Mudanças', [
+      'Se esta política mudar, a data no alto da página também muda.',
+    ]),
+  ],
+};

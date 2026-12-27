@@ -21,3 +21,7 @@
 ## Vercel (27/12/2026)
 
 Site et serveur en ligne et vérifiés (voir DEPLOYMENT.md, « Vercel »). Restent bloqués : envoi de fichiers (Bunny), appels et directs (LiveKit), paiements (comptes marchands), e-mails, notifications push, domaine. Compte administrateur à créer.
+
+## Contrôle en 12 points (27/12/2026)
+
+Fait et mis en ligne. Le propriétaire veut pouvoir le refaire plus tard (secrets, sécurité, isolation, formulaires, robots, HTTPS, confidentialité, téléphone, vitesse, liens et boutons, 404, Google). `apps/tidous_web` est le futur site sans Flutter (lot 1 : visiteur, accueil, lecture) ; il n'est pas encore déployé. Ensuite : adresses et domaines des créateurs (voir PROJECT_STATUS).

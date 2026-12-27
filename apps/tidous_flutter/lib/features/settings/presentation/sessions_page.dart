@@ -3,6 +3,7 @@ import '../../../core/i18n/i18n.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/ui.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_error.dart';
 import '../data/sessions_repository.dart';
@@ -26,7 +27,7 @@ class SessionsPage extends ConsumerWidget {
     }
 
     return Scaffold(
-      appBar: AppBar(title: Text(tr('Appareils connectés'))),
+      appBar: AppBar(leading: const BackOrHome(), title: Text(tr('Appareils connectés'))),
       body: ref
           .watch(sessionsProvider)
           .when(

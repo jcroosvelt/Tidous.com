@@ -46,7 +46,7 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
         children: [
           TextField(
             maxLength: 60,
-            decoration: InputDecoration(hintText: tr('Rechercher une vidéo ou une chaîne'), prefixIcon: Icon(Icons.search), counterText: ''),
+            decoration: InputDecoration(hintText: tr('Vidéo ou chaîne'), prefixIcon: Icon(Icons.search), counterText: ''),
             onChanged: _search,
           ),
           const SizedBox(height: 8),

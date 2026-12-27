@@ -6,5 +6,5 @@ class Brand extends StatelessWidget {
   final double height;
 
   @override
-  Widget build(BuildContext context) => Image.asset('assets/images/logo-horizontal-clair.png', height: height, fit: BoxFit.contain, semanticLabel: 'Tidous');
+  Widget build(BuildContext context) => Image.asset('assets/images/logo-horizontal-clair.webp', height: height, fit: BoxFit.contain, semanticLabel: 'Tidous');
 }

@@ -33,18 +33,30 @@ class CookieBanner extends ConsumerWidget {
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Wrap(
-            spacing: 12,
-            runSpacing: 8,
-            alignment: WrapAlignment.center,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Text(tr('Tidous utilise des cookies nécessaires à la connexion. Les autres sont facultatifs.')),
-              // Refuser et accepter ont la même importance visuelle.
-              OutlinedButton(onPressed: () => choose(false), child: Text(tr('Refuser les facultatifs'))),
-              OutlinedButton(onPressed: () => choose(true), child: Text(tr('Tout accepter'))),
-            ],
+          padding: const EdgeInsets.all(12),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 8,
+              children: [
+                Text(tr('Tidous utilise des cookies nécessaires à la connexion. Les autres sont facultatifs.'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 13)),
+                // Refuser et accepter ont la même importance visuelle.
+                Row(
+                  spacing: 8,
+                  children: [
+                    for (final (label, all) in [('Refuser les facultatifs', false), ('Tout accepter', true)])
+                      Expanded(
+                        child: OutlinedButton(
+                          style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 6)),
+                          onPressed: () => choose(all),
+                          child: Text(tr(label), textAlign: TextAlign.center, style: const TextStyle(fontSize: 13)),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),

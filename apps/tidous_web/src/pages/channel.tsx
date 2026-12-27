@@ -1,0 +1,57 @@
+import { api, errorMessage } from '../lib/api';
+import { money } from '../lib/format';
+import { tr } from '../lib/i18n';
+import { useQuery } from '../lib/query';
+import { go } from '../lib/router';
+import { useCurrency, videoList } from '../lib/video';
+import { FollowButton, subscribeTo, useChannel } from '../components/follow';
+import type { Playlist } from '../components/playlists';
+import { VideoTile } from '../components/video-tile';
+import { AppBar, Avatar, BackButton, Center, Icon, Spinner, Tile } from '../ui/ui';
+
+/** Chaîne publique d'un créateur. */
+export function PublicChannelPage({ username, signedIn }: { username: string; signedIn: boolean }) {
+  const query = useChannel(username);
+  const channel = query.data;
+  const currency = useCurrency();
+  const videos = useQuery(`videos:author:${username}`, () => videoList(`/v1/videos?author=${encodeURIComponent(username)}`)).data ?? [];
+  const lists = useQuery(`playlists:creator:${username}`, () => api<{ items: Playlist[] }>('GET', `/v1/creators/${encodeURIComponent(username)}/playlists`)).data?.items ?? [];
+  const plural = (one: string, many: string, n: number) => tr(n > 1 ? many : one, [n]);
+  return (
+    <div class="screen">
+      <AppBar leading={<BackButton />} title={`@${username}`} />
+      {!channel ? (
+        <Center>{query.error ? errorMessage(query.error) : <Spinner />}</Center>
+      ) : (
+        <main class="content watch">
+          <div class="channel-head">
+            <Avatar name={channel.displayName} radius={46} />
+            <h2>{channel.displayName}</h2>
+            <p class="muted">{[plural('{0} fan', '{0} fans', channel.followers), plural('{0} vue', '{0} vues', channel.views), plural('{0} publication', '{0} publications', videos.length)].join(' • ')}</p>
+            {channel.bio && <p>{channel.bio}</p>}
+            <div class="channel-actions">
+              <FollowButton username={username} signedIn={signedIn} />
+            </div>
+          </div>
+          {channel.subscriptionHtg != null && !channel.self && (
+            <div class="card">
+              <Tile
+                leading={<Icon name="lock_outline" color="var(--pink)" />}
+                title={tr('Abonnement : {0} / mois', [money(channel.subscriptionHtg, channel.subscriptionUsd, currency)])}
+                subtitle={channel.subscribed ? tr('Abonnement actif') : tr('Toucher pour s’abonner')}
+                onClick={() => (signedIn ? subscribeTo(username, money(channel.subscriptionHtg, channel.subscriptionUsd, currency)) : go('/connexion'))}
+              />
+            </div>
+          )}
+          <div style={{ height: '10px' }} />
+          {lists.map((list) => (
+            <div key={list.id} class="card">
+              <Tile leading={<Icon name="playlist_play" size={30} color="var(--pink)" />} title={list.title} subtitle={plural('{0} vidéo', '{0} vidéos', list.count)} onClick={() => go(`/listes/${list.id}`)} />
+            </div>
+          ))}
+          {videos.length === 0 ? <Center>{tr('Aucune publication pour le moment.')}</Center> : videos.map((v) => <VideoTile key={v.id} video={v} />)}
+        </main>
+      )}
+    </div>
+  );
+}

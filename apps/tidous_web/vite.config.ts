@@ -1,0 +1,30 @@
+import { fileURLToPath } from 'node:url';
+import { defineConfig, type Plugin } from 'vite';
+import { readTranslations } from './translations.ts';
+
+const flutter = fileURLToPath(new URL('../tidous_flutter', import.meta.url));
+const dictionary = `${flutter}/lib/core/i18n/translations.dart`;
+
+function translations(): Plugin {
+  return {
+    name: 'tidous-translations',
+    resolveId: (id) => (id === 'virtual:translations' ? '\0translations' : undefined),
+    load(id) {
+      if (id !== '\0translations') return;
+      this.addWatchFile(dictionary);
+      return `export default ${JSON.stringify(readTranslations(dictionary))}`;
+    },
+  };
+}
+
+// En développement, l'API locale est servie sur la même adresse que le site, comme en ligne.
+const proxy = { '/v1': { target: process.env.DEV_API ?? 'http://localhost:3000', ws: true } };
+
+export default defineConfig({
+  plugins: [translations()],
+  oxc: { jsx: { runtime: 'automatic', importSource: 'preact' } },
+  resolve: { alias: { '@flutter': flutter } },
+  server: { proxy, fs: { allow: ['..'] } },
+  preview: { proxy },
+  build: { target: 'es2022' },
+});

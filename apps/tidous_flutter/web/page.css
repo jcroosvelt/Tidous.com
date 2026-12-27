@@ -1,0 +1,18 @@
+/* Pages simples du site : confidentialité et adresse introuvable. */
+html, body { margin: 0; background: #0b0920; color: #f3dfe8; font: 16px/1.6 system-ui, sans-serif; }
+a { color: #ff1f8a; }
+[hidden] { display: none !important; }
+header, main, footer { max-width: 720px; margin: 0 auto; padding: 16px 20px; box-sizing: border-box; }
+header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+header img { width: 180px; max-width: 60vw; height: auto; }
+nav { display: flex; flex-wrap: wrap; gap: 6px; }
+button { font: inherit; border: 0; border-radius: 999px; padding: 8px 14px; background: #1b1631; color: #f3dfe8; cursor: pointer; }
+button[aria-pressed=true] { background: #d60070; color: #fff; }
+h1 { font-size: 26px; line-height: 1.25; }
+h2 { font-size: 19px; margin-top: 28px; }
+.date { color: #a9a3bd; }
+p { overflow-wrap: anywhere; }
+body.lost { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; box-sizing: border-box; }
+body.lost img { width: min(260px, 70vw); height: auto; }
+body.lost .code { font-size: 64px; font-weight: 700; margin: 16px 0 0; color: #ff1f8a; }
+body.lost a.main { display: inline-block; margin-top: 12px; padding: 13px 28px; border-radius: 999px; background: #d60070; color: #fff; text-decoration: none; }

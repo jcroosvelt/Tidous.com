@@ -12,7 +12,7 @@ import '../../video/data/video_repository.dart';
 class AppDrawer extends ConsumerWidget {
   const AppDrawer({super.key});
 
-  static const _items = <(String, IconData, String?)>[
+  static const _items = <(String, IconData, String)>[
     ('Accueil', Icons.home_rounded, '/'),
     ('Explorer', Icons.search, '/explorer'),
     ('Shorts', Icons.bolt, '/shorts'),
@@ -29,7 +29,7 @@ class AppDrawer extends ConsumerWidget {
     ('Mes achats', Icons.receipt_long_outlined, '/achats'),
     ('Icône de l’app', Icons.apps, '/icone'),
     ('Paramètres', Icons.settings_outlined, '/parametres'),
-    ('Aide & Support', Icons.help_outline, null),
+    ('Politique de confidentialité', Icons.privacy_tip_outlined, '/confidentialite'),
   ];
 
   @override
@@ -78,11 +78,7 @@ class AppDrawer extends ConsumerWidget {
                         title: Text(tr(label), style: const TextStyle(color: Colors.white, fontSize: 15)),
                         onTap: () {
                           Scaffold.of(context).closeDrawer();
-                          if (path == null) {
-                            notAvailable(context);
-                          } else if (path != location) {
-                            context.push(path);
-                          }
+                          if (path != location) context.push(path);
                         },
                       ),
                     ),

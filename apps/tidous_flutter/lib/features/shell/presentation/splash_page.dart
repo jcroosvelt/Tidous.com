@@ -15,7 +15,7 @@ class SplashPage extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Image(image: AssetImage('assets/images/logo-vertical-clair.png'), width: 250, semanticLabel: 'Tidous'),
+            Image(image: AssetImage('assets/images/logo-vertical-clair.webp'), width: 250, semanticLabel: 'Tidous'),
             SizedBox(height: 16),
             Text(tr('Regarde. Partage. Connecte-toi.'), style: TextStyle(color: Colors.white)),
             SizedBox(height: 90),

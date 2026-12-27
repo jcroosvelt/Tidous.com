@@ -77,3 +77,7 @@ Reste à faire après création :
 - `/health` du serveur répond `{"status":"ok"}`. Sinon le champ `detail` nomme la cause (variable manquante, mauvaise base).
 - Le serveur refuse de démarrer sur une base qui ne contient pas les tables de Tidous.
 - Vérifié en ligne le 27/12/2026 : inscription, connexion, profil, renouvellement de session, listes, déconnexion, origine du site, refus d'un jeton faux en temps réel. Non vérifié : messages en direct entre deux comptes, détection d'Haïti, tâche quotidienne.
+
+## Pages simples, en-têtes et Google (27/12/2026)
+
+`vercel.json` du site donne des adresses sans `.html` (`/confidentialite`), les en-têtes de sécurité et un jour de cache aux images. `404.html`, `robots.txt` et `sitemap.xml` sont dans `apps/tidous_flutter/web/`. À l'achat du domaine : remplacer `tidous-web.vercel.app` dans `web/index.html`, `web/sitemap.xml`, `web/robots.txt` et `tool/privacy_page.dart`, puis ajouter le site à Google Search Console (compte Google du propriétaire).

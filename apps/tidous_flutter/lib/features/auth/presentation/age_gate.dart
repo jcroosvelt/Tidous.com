@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/web/entry.dart';
 import '../../../core/widgets/brand.dart';
+import '../../legal/legal_pages.dart';
 import 'session_provider.dart';
 
 /// Un choix fait une fois par le visiteur, gardé tant que l'application reste ouverte.
@@ -53,6 +54,7 @@ class AgeGate extends ConsumerWidget {
                 FilledButton(onPressed: adult ? () => context.go('/connexion') : null, child: Text(tr('Se connecter'))),
                 TextButton(onPressed: adult ? () => ref.read(previewOpenedProvider.notifier).set() : null, child: Text(tr('Continuer sans connexion'))),
                 const LanguagePicker(),
+                const PrivacyLink(),
               ],
             ),
           ),

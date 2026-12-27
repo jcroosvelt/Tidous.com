@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
@@ -9,11 +10,15 @@ import 'package:tidous_flutter/app/app.dart';
 import 'package:tidous_flutter/app/router/app_router.dart';
 import 'package:tidous_flutter/core/auth/token_store.dart';
 import 'package:tidous_flutter/core/network/api_client.dart';
+import 'package:tidous_flutter/core/network/api_error.dart';
 import 'package:tidous_flutter/features/auth/domain/profile.dart';
 import 'package:tidous_flutter/features/auth/presentation/register_page.dart';
 import 'package:tidous_flutter/features/billing/data/billing.dart';
+import 'package:tidous_flutter/features/legal/privacy_text.dart';
 import 'package:tidous_flutter/features/video/data/video_repository.dart';
 import 'package:tidous_flutter/features/video/presentation/suggestions.dart';
+
+import '../tool/privacy_page.dart';
 
 class MemoryStore implements TokenStore {
   MemoryStore([this.value]);
@@ -55,6 +60,18 @@ void main() {
   // Les tests lisent les textes français, quelle que soit la langue de la machine.
   final binding = TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => binding.platformDispatcher.localeTestValue = const Locale('fr'));
+  test('un refus du serveur n’est pas redemandé, une panne l’est quelques fois', () {
+    DioException failed(int? status) => DioException(
+      requestOptions: RequestOptions(),
+      response: status == null ? null : Response(requestOptions: RequestOptions(), statusCode: status),
+    );
+    expect(apiRetry(0, failed(401)), isNull);
+    expect(apiRetry(0, failed(429)), isNull);
+    expect(apiRetry(0, failed(503)), const Duration(seconds: 1));
+    expect(apiRetry(2, failed(null)), const Duration(seconds: 4));
+    expect(apiRetry(3, failed(null)), isNull);
+  });
+
   test('majorité et date de naissance', () {
     final today = DateTime.utc(2026, 12, 26);
     expect(isAdult(DateTime.utc(2008, 12, 26), today), isTrue);
@@ -75,6 +92,14 @@ void main() {
   test('un lien partagé reçu par l’application ouvre la bonne page', () {
     expect(linkTarget(Uri.parse('https://tidous.com/#/p/abc.def')), '/p/abc.def');
     expect(linkTarget(Uri.parse('/p/abc')), isNull);
+  });
+
+  test('la politique de confidentialité est la même dans l’application et sur la page Web', () {
+    expect(privacySections.keys, ['fr', 'en', 'es', 'pt']);
+    for (final sections in privacySections.values) {
+      expect(sections.length, privacySections['fr']!.length);
+    }
+    expect(File('web/confidentialite.html').readAsStringSync(), privacyPage(), reason: 'relancer : dart run tool/privacy_page.dart');
   });
 
   test('gardes de navigation', () {
@@ -99,6 +124,33 @@ void main() {
     expect(res.data, me);
     expect(api.calls, ['/v1/profiles/me', '/v1/auth/refresh', '/v1/profiles/me']);
     expect(store.value, 'r2');
+  });
+
+  testWidgets('un visiteur lit la confidentialité, et une adresse inconnue est annoncée clairement', (tester) async {
+    final api = FakeApi((o) => (401, {'code': 'unauthenticated'}));
+    await tester.pumpWidget(ProviderScope(overrides: [apiClientProvider.overrideWithValue(client(api, MemoryStore()))], child: const TidousApp(showCookieBanner: false)));
+    await tester.pumpAndSettle();
+    final router = ProviderScope.containerOf(tester.element(find.byType(TidousApp))).read(routerProvider);
+
+    // Sans compte, rien n'est demandé qui exige un compte.
+    router.go('/');
+    await tester.tap(find.text('J’ai 18 ans ou plus'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continuer sans connexion'));
+    await tester.pumpAndSettle();
+    expect(api.calls, isNot(contains('/v1/performers')));
+
+    router.go('/confidentialite');
+    await tester.pumpAndSettle();
+    expect(find.text('Politique de confidentialité'), findsOneWidget);
+    expect(find.text('En bref'), findsOneWidget);
+
+    router.go('/nimporte/quoi');
+    await tester.pumpAndSettle();
+    expect(find.text('Cette page n’existe pas'), findsOneWidget);
+    await tester.tap(find.text('Retour à l’accueil'));
+    await tester.pumpAndSettle();
+    expect(find.text('Cette page n’existe pas'), findsNothing);
   });
 
   testWidgets('connexion : affiche l’erreur du serveur puis ouvre l’accueil', (tester) async {

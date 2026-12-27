@@ -52,13 +52,16 @@ Statuts : NOT_STARTED, IN_PROGRESS, BLOCKED, TESTING, DONE.
 ## Limites connues
 
 - La date de naissance est déclarée par l'utilisateur : ce n'est pas une vérification d'identité.
-- Limite de débit en mémoire : une seule instance d'API (Redis à brancher ensuite).
-- Les conditions d'utilisation et la politique de cookies ne sont pas rédigées (version `2026-12-draft`).
+- Limites contre les robots comptées en base pour les routes sensibles (20 essais ou moins) ; la limite générale reste en mémoire, propre à chaque instance. Pas de CAPTCHA.
+- Pas de vérification d'e-mail active : l'inscription révèle qu'une adresse est déjà utilisée.
+- La politique de confidentialité est rédigée (à faire relire par un juriste ; adresse de contact à ajouter). Les conditions d'utilisation, pourtant demandées à l'inscription, ne sont pas rédigées.
+- La suppression d'un compte par son titulaire n'existe pas encore dans l'application.
 - L'envoi depuis le Web charge le fichier en mémoire : à remplacer par l'envoi reprenable de Bunny.
-- La base Neon « tidous » a les migrations `0001` à `0021` ; aucune API n'y est encore reliée.
-- Cadeaux et Aide affichent « Pas encore disponible » ; appels et directs aussi tant que LiveKit n'est pas configuré.
+- La base Neon « tidous » a les migrations `0001` à `0022`.
+- Appels et directs affichent « pas encore disponible » tant que LiveKit n'est pas configuré. Pas de cadeaux ni de page d'aide.
 - Un appel acheté et jamais fait n'est pas remboursé automatiquement. Les appels et directs ne sont pas enregistrés : la modération d'un direct se fait pendant le direct.
 - Messagerie : sans le mot de passe de messagerie, un nouveau téléphone ne lit pas les anciens messages ; un mot de passe faible pourrait être deviné par qui détient la base. L'équipe ne lit que le texte qu'une personne joint à un signalement, sans pouvoir le vérifier. L'interdiction des liens est appliquée par l'application, le serveur ne pouvant pas lire les messages. Sur le Web, le chiffrement dépend du code servi par le site.
 - Captures d'écran : un navigateur ne permet pas de les interdire ; filmer l'écran reste toujours possible.
 - Téléchargement : un utilisateur outillé peut encore enregistrer un contenu qu'il a le droit de voir ; seul un DRM le bloquerait.
 - L'APK pointe sur `http://localhost:3000` tant qu'aucune API n'est déployée.
+- Contrôle en 12 points (27/12/2026) : secrets, sécurité, isolation entre comptes, formulaires, robots, HTTPS, confidentialité, téléphone, vitesse, boutons et liens, page 404, Google. 89 tests API, 25 tests Flutter. Demande suivante du propriétaire : adresses `pseudo.tidous.com` et domaine personnel pour les créateurs vérifiés d'au moins 1000 abonnés (pas commencé).

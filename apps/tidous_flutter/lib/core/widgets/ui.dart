@@ -1,5 +1,7 @@
 import '../../core/i18n/i18n.dart';
 
+import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/color_tokens.dart';
@@ -69,17 +71,12 @@ class Avatar extends StatelessWidget {
   );
 }
 
-void notAvailable(BuildContext context) => ScaffoldMessenger.of(context)
-  ..clearSnackBars()
-  ..showSnackBar(SnackBar(content: Text(tr('Pas encore disponible.'))));
-
 /// Colonne d'actions des lecteurs (j'aime, commentaires, partage…).
 class ActionRail extends StatefulWidget {
-  const ActionRail({super.key, required this.likes, required this.dislikes, required this.comments, this.gift = false});
+  const ActionRail({super.key, required this.likes, required this.dislikes, required this.comments});
   final String likes;
   final String dislikes;
   final String comments;
-  final bool gift;
 
   @override
   State<ActionRail> createState() => _ActionRailState();
@@ -87,6 +84,17 @@ class ActionRail extends StatefulWidget {
 
 class _ActionRailState extends State<ActionRail> {
   int _vote = 0;
+
+  void _say(BuildContext context, String text) => ScaffoldMessenger.of(context)
+    ..clearSnackBars()
+    ..showSnackBar(SnackBar(content: Text(text)));
+
+  void _demo(BuildContext context) => _say(context, tr('Démonstration : disponible sur les vraies vidéos.'));
+
+  Future<void> _share(BuildContext context) async {
+    await Clipboard.setData(ClipboardData(text: Uri.base.toString()));
+    if (context.mounted) _say(context, tr('Lien copié.'));
+  }
 
   Widget _item(IconData icon, String label, String tooltip, VoidCallback onTap, {bool active = false}) => Padding(
     padding: const EdgeInsets.only(bottom: 10),
@@ -107,10 +115,9 @@ class _ActionRailState extends State<ActionRail> {
     children: [
       _item(Icons.thumb_up, widget.likes, tr('J’aime'), () => setState(() => _vote = _vote == 1 ? 0 : 1), active: _vote == 1),
       _item(Icons.thumb_down, widget.dislikes, tr('Je n’aime pas'), () => setState(() => _vote = _vote == -1 ? 0 : -1), active: _vote == -1),
-      _item(Icons.chat, widget.comments, tr('Commentaires'), () => notAvailable(context)),
-      _item(Icons.reply, tr('Partager'), tr('Partager'), () => notAvailable(context)),
-      _item(Icons.flag_outlined, tr('Signaler'), tr('Signaler'), () => notAvailable(context)),
-      if (widget.gift) _item(Icons.card_giftcard, tr('Cadeau'), tr('Cadeau'), () => notAvailable(context)),
+      _item(Icons.chat, widget.comments, tr('Commentaires'), () => _demo(context)),
+      _item(Icons.reply, tr('Partager'), tr('Partager'), () => _share(context)),
+      _item(Icons.flag_outlined, tr('Signaler'), tr('Signaler'), () => _demo(context)),
     ],
   );
 }
@@ -149,4 +156,12 @@ class _AuthorLineState extends State<AuthorLine> {
       ),
     ],
   );
+}
+
+/// Retour à la page précédente ; à l'accueil quand la page a été ouverte directement (lien, rechargement).
+class BackOrHome extends StatelessWidget {
+  const BackOrHome({super.key});
+
+  @override
+  Widget build(BuildContext context) => BackButton(onPressed: () => context.canPop() ? context.pop() : context.go('/'));
 }

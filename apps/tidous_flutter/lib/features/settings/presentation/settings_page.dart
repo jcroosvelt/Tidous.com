@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/ui.dart';
 import '../../auth/presentation/session_provider.dart';
 import '../../home/presentation/home_page.dart';
 
@@ -14,7 +15,7 @@ class SettingsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final currency = ref.watch(currencyProvider).value;
     return Scaffold(
-      appBar: AppBar(title: Text(tr('Paramètres'))),
+      appBar: AppBar(leading: const BackOrHome(), title: Text(tr('Paramètres'))),
       body: ListView(
         children: [
           ListTile(
@@ -25,6 +26,7 @@ class SettingsPage extends ConsumerWidget {
           ),
           const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: LanguagePicker()),
           ListTile(leading: const Icon(Icons.devices), title: Text(tr('Mes appareils connectés')), onTap: () => context.push('/appareils')),
+          ListTile(leading: const Icon(Icons.privacy_tip_outlined), title: Text(tr('Politique de confidentialité')), onTap: () => context.push('/confidentialite')),
           if (currency != null)
             ListTile(leading: const Icon(Icons.payments_outlined), title: Text(currency == 'HTG' ? tr('Devises : gourdes (HTG) et dollars (USD)') : tr('Devise : dollars américains (USD)'))),
         ],

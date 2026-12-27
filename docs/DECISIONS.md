@@ -111,3 +111,11 @@ Cadrage selon le document « Architecture LiveKit modulaire » remis par le prop
 ## Accueil Web en HTML simple
 
 Le moteur de Flutter Web pèse environ 3 Mo compressés. La porte d'âge est donc une page HTML (web/index.html), visible tout de suite ; l'application se télécharge derrière et ne s'ouvre qu'après le choix (web/flutter_bootstrap.js). Une personne déjà connectée ne la voit pas. Les textes de cette page sont dans web/index.html (fr, en, es, pt).
+
+## Contrôle du site (27/12/2026)
+
+| N° | Décision |
+|---|---|
+| D71 | Les limites basses contre les robots (connexion, inscription, signalement, achat) sont comptées dans la base : l'hébergeur lance plusieurs instances. 20 mots de passe faux par compte en 15 minutes au plus. |
+| D72 | La politique de confidentialité a une seule source (`lib/features/legal/privacy_text.dart`) pour l'application et la page Web ; `dart run tool/privacy_page.dart` réécrit la page. Toute nouvelle donnée collectée doit y être ajoutée. |
+| D73 | Le site s'annonce comme contenu pour adultes aux moteurs de recherche (`rating`). |
