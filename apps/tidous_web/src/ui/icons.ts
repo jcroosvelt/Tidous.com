@@ -59,6 +59,26 @@ import i56 from '@material-design-icons/svg/outlined/info.svg?raw';
 import i57 from '@material-design-icons/svg/filled/skip_previous.svg?raw';
 import i58 from '@material-design-icons/svg/filled/skip_next.svg?raw';
 import i59 from '@material-design-icons/svg/filled/public.svg?raw';
+import i60 from '@material-design-icons/svg/filled/chevron_right.svg?raw';
+import i61 from '@material-design-icons/svg/outlined/delete_sweep.svg?raw';
+import i62 from '@material-design-icons/svg/outlined/edit.svg?raw';
+import i63 from '@material-design-icons/svg/outlined/delete_outline.svg?raw';
+import i64 from '@material-design-icons/svg/filled/person_outline.svg?raw';
+import i65 from '@material-design-icons/svg/filled/devices.svg?raw';
+import i66 from '@material-design-icons/svg/outlined/privacy_tip.svg?raw';
+import i67 from '@material-design-icons/svg/outlined/payments.svg?raw';
+import i68 from '@material-design-icons/svg/filled/person_add_alt.svg?raw';
+import i69 from '@material-design-icons/svg/filled/chat_bubble_outline.svg?raw';
+import i70 from '@material-design-icons/svg/outlined/thumb_up.svg?raw';
+import i71 from '@material-design-icons/svg/filled/check_circle_outline.svg?raw';
+import i72 from '@material-design-icons/svg/filled/block.svg?raw';
+import i73 from '@material-design-icons/svg/filled/autorenew.svg?raw';
+import i74 from '@material-design-icons/svg/outlined/movie.svg?raw';
+import i75 from '@material-design-icons/svg/filled/check_circle.svg?raw';
+import i76 from '@material-design-icons/svg/outlined/circle.svg?raw';
+import i77 from '@material-design-icons/svg/filled/edit.svg?raw';
+import i78 from '@material-design-icons/svg/outlined/sell.svg?raw';
+import i79 from '@material-design-icons/svg/outlined/landscape.svg?raw';
 
 export const icons = {
   arrow_back: i0,
@@ -121,6 +141,26 @@ export const icons = {
   skip_previous: i57,
   skip_next: i58,
   public: i59,
+  chevron_right: i60,
+  delete_sweep_outlined: i61,
+  edit_outlined: i62,
+  delete_outline: i63,
+  person_outline: i64,
+  devices: i65,
+  privacy_tip_outlined: i66,
+  payments_outlined: i67,
+  person_add_alt: i68,
+  chat_bubble_outline: i69,
+  thumb_up_outlined: i70,
+  check_circle_outline: i71,
+  block: i72,
+  autorenew: i73,
+  movie_outlined: i74,
+  check_circle: i75,
+  circle_outlined: i76,
+  edit: i77,
+  sell_outlined: i78,
+  landscape_outlined: i79,
 };
 
 export type IconName = keyof typeof icons;

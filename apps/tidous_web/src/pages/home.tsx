@@ -1,19 +1,16 @@
-import { api } from '../lib/api';
 import { tr } from '../lib/i18n';
-import { useQuery } from '../lib/query';
 import { go } from '../lib/router';
 import type { Profile } from '../lib/session';
-import { toVideo, useCreator, useFeed, type Video } from '../lib/video';
+import { useCreator, useFeed, useStories, type Video } from '../lib/video';
 import { Drawer, NavBar } from '../components/nav';
 import { VideoTile } from '../components/video-tile';
 import { AppBar, Avatar, Brand, Button, DemoArt, Icon, IconButton } from '../ui/ui';
 import { demoVideos } from './demo-data';
+import { useInbox } from './notifications';
 
 function Stories({ signedIn }: { signedIn: boolean }) {
   const creator = useCreator(signedIn);
-  const list = useQuery(signedIn ? 'stories' : null, async () => (await api<{ items: Video[] }>('GET', '/v1/stories')).items.map(toVideo)).data ?? [];
-  const byAuthor = new Map<string, Video[]>();
-  for (const story of list) byAuthor.set(story.author, [...(byAuthor.get(story.author) ?? []), story]);
+  const byAuthor = useStories(signedIn).data ?? new Map<string, Video[]>();
   if (!creator && byAuthor.size === 0) return null;
   return (
     <div class="stories">
@@ -41,7 +38,7 @@ function Stories({ signedIn }: { signedIn: boolean }) {
 
 export function HomePage({ user }: { user: Profile | null }) {
   const published = useFeed().data ?? [];
-  const inbox = useQuery(user ? 'inbox' : null, () => api<{ unread: number | null }>('GET', '/v1/notifications'));
+  const inbox = useInbox(!!user);
   const unread = inbox.data?.unread ?? 0;
   const [hero, ...others] = demoVideos;
   return (

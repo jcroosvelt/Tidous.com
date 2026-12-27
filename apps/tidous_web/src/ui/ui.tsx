@@ -2,7 +2,9 @@ import type { ButtonHTMLAttributes, ComponentChildren, InputHTMLAttributes } fro
 import { useEffect, useRef, useState } from 'preact/hooks';
 import logo from '@flutter/assets/images/logo-horizontal-clair.webp';
 import silhouette from '@flutter/assets/images/silhouette.webp';
+import { errorMessage } from '../lib/api';
 import { language, tr } from '../lib/i18n';
+import type { Query } from '../lib/query';
 import { back } from '../lib/router';
 import { signal, useSignal } from '../lib/store';
 import { icons, type IconName } from './icons';
@@ -52,6 +54,34 @@ export const PrivacyLink = () => (
 
 /** Attente : la silhouette du logo tourne sur elle-même. */
 export const Spinner = ({ height = 56 }: { height?: number }) => <img class="spinner" src={silhouette} alt="" role="progressbar" aria-label={tr('Chargement…')} style={{ height: `${height}px` }} />;
+/** Attente, erreur, puis le contenu : le même déroulé pour toute liste lue au serveur. */
+export function Loaded<T>({ query, children }: { query: Query<T>; children: (data: T) => ComponentChildren }) {
+  if (query.data !== undefined) return <>{children(query.data)}</>;
+  return <Center>{query.error ? errorMessage(query.error) : <Spinner />}</Center>;
+}
+
+/** Demande confirmation avant d'effacer. */
+export function Confirm({ question, action, onYes, onClose }: { question: string; action?: string; onYes: () => void; onClose: () => void }) {
+  return (
+    <Modal dialog label={question} onClose={onClose}>
+      <p>{question}</p>
+      <div class="modal-actions">
+        <Button variant="text" onClick={onClose}>
+          {tr('Annuler')}
+        </Button>
+        <Button
+          onClick={() => {
+            onClose();
+            onYes();
+          }}
+        >
+          {action ?? tr('Effacer')}
+        </Button>
+      </div>
+    </Modal>
+  );
+}
+
 export const Center = ({ children }: { children: ComponentChildren }) => <div class="center">{children}</div>;
 
 /** Couleur et initiale tirées du nom. */

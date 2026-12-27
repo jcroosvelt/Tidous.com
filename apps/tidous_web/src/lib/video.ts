@@ -59,6 +59,14 @@ export const videoList = async (path: string): Promise<Video[]> => (await api<{ 
 export const useVideo = (id: string) => useQuery(`video:${id}`, async () => toVideo(await api<Video>('GET', `/v1/videos/${id}`)));
 export const useFeed = () => useQuery('videos:feed', () => videoList('/v1/videos'));
 
+/** Stories de moins de 24 h, groupées par auteur, de la plus ancienne à la plus récente. */
+export const useStories = (signedIn: boolean) =>
+  useQuery(signedIn ? 'stories' : null, async () => {
+    const byAuthor = new Map<string, Video[]>();
+    for (const story of await videoList('/v1/stories')) byAuthor.set(story.author, [story, ...(byAuthor.get(story.author) ?? [])]);
+    return byAuthor;
+  });
+
 export const accessLabel = (v: Video) => (v.access === 'subscribers' ? tr('Abonnés') : v.access === 'paid' ? tr('Payant') : tr('Gratuit'));
 export const durationLabel = (v: Video) => clock(v.durationMs / 1000);
 

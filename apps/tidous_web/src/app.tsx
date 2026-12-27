@@ -10,6 +10,12 @@ import { ForgotPasswordPage, LoginPage, RegisterPage } from './pages/auth';
 import { PublicChannelPage } from './pages/channel';
 import { DemoPage } from './pages/demo';
 import { demoVideos } from './pages/demo-data';
+import { EditProfilePage, IconPage, SessionsPage, SettingsPage } from './pages/account';
+import { HistoryPage, PlaylistPage, PlaylistsPage, SavedPage } from './pages/library';
+import { MyChannelPage } from './pages/my-channel';
+import { NotificationsPage } from './pages/notifications';
+import { ShortsPage } from './pages/shorts';
+import { StoryPage } from './pages/stories';
 import { ExplorePage } from './pages/explore';
 import { adultConfirmed, AgeGate, previewOpened } from './pages/gate';
 import { HomePage } from './pages/home';
@@ -43,6 +49,34 @@ function Page({ path, query, user }: { path: string; query: URLSearchParams; use
     case 'p':
       if (!second) break;
       return <SharedPage key={second} token={second} />;
+    case 'enregistres':
+      return <SavedPage />;
+    case 'historique':
+      return <HistoryPage />;
+    case 'listes':
+      return second ? <PlaylistPage key={second} id={second} /> : <PlaylistsPage />;
+    case 'notifications':
+      return <NotificationsPage />;
+    case 'shorts':
+      return <ShortsPage />;
+    case 'stories':
+      if (!second) break;
+      return <StoryPage key={second} author={second} />;
+  }
+  // Les pages qui suivent montrent le compte : sans lui, la garde renvoie à la connexion.
+  if (user) {
+    switch (first) {
+      case 'chaine':
+        return <MyChannelPage user={user} />;
+      case 'profil':
+        return <EditProfilePage user={user} />;
+      case 'parametres':
+        return <SettingsPage user={user} />;
+      case 'appareils':
+        return <SessionsPage />;
+      case 'icone':
+        return <IconPage />;
+    }
   }
   return (
     <div class="screen">

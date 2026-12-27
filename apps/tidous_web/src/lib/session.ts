@@ -24,6 +24,9 @@ export const isAdmin = (user: Profile) => user.roles?.includes('admin') ?? false
 
 const me = () => api<Profile>('GET', '/v1/profiles/me');
 
+/** Le profil vient d'être modifié : même compte, rien d'autre à relire. */
+export const updated = (user: Profile) => session.set({ loading: false, user });
+
 export async function startSession(): Promise<void> {
   try {
     set((await restore()) ? await me() : null);

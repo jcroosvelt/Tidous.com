@@ -1,0 +1,93 @@
+import { useEffect, useState } from 'preact/hooks';
+import { api } from '../lib/api';
+import { tr } from '../lib/i18n';
+import { invalidate, useQuery } from '../lib/query';
+import { go } from '../lib/router';
+import type { IconName } from '../ui/icons';
+import { AppBar, BackButton, Center, Icon, Loaded, Tile } from '../ui/ui';
+
+type Notification = { kind: string; actor: string | null; videoId: string | null; title: string | null; read: boolean; createdAt: string };
+type Inbox = { items: Notification[]; unread: number | null; unreadMessages: number | null };
+
+/** Rechargée chaque minute tant qu'un écran l'affiche. */
+export function useInbox(signedIn: boolean) {
+  const query = useQuery(signedIn ? 'inbox' : null, () => api<Inbox>('GET', '/v1/notifications'));
+  useEffect(() => {
+    if (!signedIn) return;
+    const timer = setInterval(() => invalidate('inbox'), 60_000);
+    return () => clearInterval(timer);
+  }, [signedIn]);
+  return query;
+}
+
+function text({ kind, actor, title }: Notification): string {
+  switch (kind) {
+    case 'follow': return tr('@{0} vous suit.', [actor]);
+    case 'comment': return tr('@{0} a commenté « {1} ».', [actor, title]);
+    case 'like': return tr('@{0} aime « {1} ».', [actor, title]);
+    case 'published': return tr('« {0} » est publiée.', [title]);
+    case 'rejected': return tr('« {0} » a été refusée.', [title]);
+    case 'removed': return tr('« {0} » a été retirée.', [title]);
+    case 'renewed': return actor === null ? tr('Votre abonnement Tidous a été renouvelé.') : tr('Votre abonnement à @{0} a été renouvelé.', [actor]);
+    case 'renewal_failed': return actor === null ? tr('Le renouvellement de votre abonnement Tidous a échoué.') : tr('Le renouvellement de votre abonnement à @{0} a échoué.', [actor]);
+    case 'request': return tr('@{0} vous a passé une commande privée.', [actor]);
+    case 'quote': return tr('@{0} vous propose un prix pour votre commande.', [actor]);
+    case 'request_paid': return tr('@{0} a payé sa commande.', [actor]);
+    case 'request_declined': return tr('@{0} a refusé votre commande.', [actor]);
+    case 'delivered': return tr('@{0} a livré votre commande.', [actor]);
+    case 'live': return tr('@{0} est en direct.', [actor]);
+    case 'new_story': return tr('@{0} a ajouté une story.', [actor]);
+    default: return tr('@{0} a publié « {1} ».', [actor, title]);
+  }
+}
+
+const ORDERS = ['request', 'quote', 'request_paid', 'request_declined', 'delivered'];
+
+function iconOf(kind: string): IconName {
+  if (ORDERS.includes(kind)) return 'photo_camera_outlined';
+  const icons: Record<string, IconName> = { follow: 'person_add_alt', comment: 'chat_bubble_outline', like: 'thumb_up_outlined', published: 'check_circle_outline', rejected: 'block', removed: 'block', new_story: 'motion_photos_on_outlined', live: 'sensors', renewed: 'autorenew', renewal_failed: 'autorenew' };
+  return icons[kind] ?? 'movie_outlined';
+}
+
+function pageOf({ kind, actor, videoId }: Notification): string {
+  if (kind === 'follow') return `/c/${actor}`;
+  if (kind === 'new_story') return `/stories/${actor}`;
+  if (kind === 'live') return '/direct';
+  if (kind === 'renewed' || kind === 'renewal_failed') return '/achats';
+  if (ORDERS.includes(kind)) return '/commandes';
+  return `/video/${videoId}`;
+}
+
+const when = (iso: string) => {
+  const at = new Date(iso);
+  const two = (n: number) => String(n).padStart(2, '0');
+  return `${two(at.getDate())}/${two(at.getMonth() + 1)} ${two(at.getHours())}:${two(at.getMinutes())}`;
+};
+
+export function NotificationsPage() {
+  const inbox = useInbox(true);
+  // La première liste reçue est gardée pour que les nouveautés restent marquées à l'écran.
+  const [shown, setShown] = useState<Inbox | undefined>();
+  useEffect(() => {
+    if (shown || !inbox.data || inbox.loading) return;
+    setShown(inbox.data);
+    // Ouvrir la page vaut lecture.
+    if (inbox.data.unread) void api('POST', '/v1/notifications/read').then(() => invalidate('inbox'), () => {});
+  }, [inbox.data, inbox.loading, shown]);
+  return (
+    <div class="screen">
+      <AppBar leading={<BackButton />} title={tr('Notifications')} />
+      <main class="content screen watch">
+        <Loaded query={{ ...inbox, data: shown }}>
+          {({ items }) =>
+            items.length === 0 ? (
+              <Center>{tr('Aucune notification.')}</Center>
+            ) : (
+              items.map((n, i) => <Tile key={i} class={n.read ? '' : 'unread'} leading={<Icon name={iconOf(n.kind)} color="var(--pink)" />} title={text(n)} subtitle={when(n.createdAt)} onClick={() => go(pageOf(n))} />)
+            )
+          }
+        </Loaded>
+      </main>
+    </div>
+  );
+}
