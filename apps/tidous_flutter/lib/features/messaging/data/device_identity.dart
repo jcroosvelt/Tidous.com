@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../../../core/network/api_client.dart';
+import '../../../core/web/site.dart';
 import '../../auth/presentation/session_provider.dart';
 import 'e2ee.dart';
 
@@ -22,7 +23,8 @@ String _markName(String userId) => 'tidous.e2ee.backup.$userId';
 /// Elle reste après la déconnexion, sinon les anciens messages deviendraient illisibles.
 final messagingKeyProvider = FutureProvider<MessagingKey?>((ref) async {
   final userId = ref.watch(sessionProvider.select((s) => s.value?.id));
-  if (userId == null) return null;
+  // Dans l'espace d'un créateur, pas de clé : la messagerie s'ouvre à l'adresse principale.
+  if (userId == null || mainSiteFor(Uri.base) != null) return null;
   final api = ref.read(apiClientProvider);
   final found = (await api.dio.get<Map<String, dynamic>>('/v1/key-backup')).data!['backup'] as Map<String, dynamic>?;
   final backup = found == null ? null : (salt: found['salt'] as String, box: found['box'] as String);

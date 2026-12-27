@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_client.dart';
+import '../../../core/web/site.dart';
 import '../../auth/presentation/session_provider.dart';
 
 typedef Address = ({
@@ -71,7 +72,7 @@ final pendingDomainsProvider = FutureProvider.autoDispose((ref) => ref.watch(add
 
 /// Hôte à faire reconnaître : une adresse autre que celle de développement ou de l'hébergeur, ouverte à la racine.
 String? creatorHost(Uri page) {
-  if (!page.scheme.startsWith('http') || page.host == 'localhost' || page.host == '127.0.0.1' || page.host.endsWith('.vercel.app')) return null;
+  if (!page.scheme.startsWith('http') || const ['localhost', '127.0.0.1', siteDomain, 'www.$siteDomain'].contains(page.host) || page.host.endsWith('.vercel.app')) return null;
   return page.path == '/' && (page.fragment.isEmpty || page.fragment == '/') ? page.host : null;
 }
 

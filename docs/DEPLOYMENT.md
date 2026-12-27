@@ -89,6 +89,7 @@ Vercel limite le nombre de constructions par jour sur l'offre gratuite. Les bran
 1. Ajouter `tidous.com` et `*.tidous.com` au projet `tidous-web` sur Vercel. Le domaine générique demande de confier le DNS du domaine à Vercel (serveurs de noms).
 2. Dans `tidous-api` : `CREATOR_DOMAIN=tidous.com`, et ajouter `https://tidous.com` à `WEB_ORIGINS`.
 3. Dans `tidous-web` : `API_URL=https://tidous.com`. Changer aussi les adresses écrites dans `web/index.html`, `robots.txt` et `sitemap.xml`.
-4. Essayer « pseudo.tidous.com » avant de l'annoncer.
+4. Sur Vercel, faire rediriger `www.tidous.com` vers `tidous.com`. Ne confier aucun sous-domaine de tidous.com à un autre hébergeur : les cookies de connexion y seraient envoyés.
+5. Essayer « pseudo.tidous.com » avant de l'annoncer : connexion faite sur tidous.com, messagerie, déconnexion.
 
-Domaine personnel d'un créateur : après sa preuve DNS, l'ajouter au projet `tidous-web`, lui donner l'enregistrement demandé par Vercel (A ou CNAME), puis « Activer » dans l'administration.
+Domaine personnel d'un créateur : après sa preuve DNS, l'ajouter au projet `tidous-web`, lui donner l'enregistrement demandé par Vercel (A ou CNAME), puis « Activer » dans l'administration. Le site renvoie alors ce domaine vers l'espace du créateur.

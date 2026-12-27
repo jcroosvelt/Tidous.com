@@ -1,6 +1,6 @@
 import 'dart:js_interop';
 
-import 'package:web/web.dart';
+import 'shared_web.dart';
 
 @JS('tidousChoice')
 external _Choice? get _choice;
@@ -16,6 +16,9 @@ bool get entryPreview => _choice?.preview ?? false;
 String? get entryLanguage => _choice?.language;
 
 /// Évite à une personne connectée de repasser par l'accueil à chaque visite.
-void rememberSignedIn(bool signedIn) => signedIn ? window.localStorage.setItem('tidous.signed', '1') : window.localStorage.removeItem('tidous.signed');
+void rememberSignedIn(bool signedIn) => writeShared('tidous.signed', signedIn ? '1' : null);
 
-void rememberLanguage(String code) => window.localStorage.setItem('tidous.lang', code);
+void rememberLanguage(String code) => writeShared('tidous.lang', code);
+
+/// Langue choisie à une autre adresse du site.
+String? get sharedLanguage => readShared('tidous.lang');

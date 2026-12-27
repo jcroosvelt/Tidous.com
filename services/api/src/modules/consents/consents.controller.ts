@@ -5,6 +5,7 @@ import { CurrentUser, OptionalAuth, Public, type AuthUser } from '../../common/a
 import { hashIp } from '../../common/crypto.js';
 import { CONFIG, type Config } from '../../config/env.js';
 import { DB, type Db } from '../../database/db.js';
+import { sharedCookieDomain } from '../addresses/hosts.js';
 
 const COOKIE = 'tidous_consent';
 export const COOKIE_POLICY_VERSION = '2026-12-draft';
@@ -28,7 +29,7 @@ export class ConsentsController {
   @OptionalAuth() @Put()
   async save(@Body() dto: CookieConsentDto, @Req() req: FastifyRequest, @Res({ passthrough: true }) res: FastifyReply, @CurrentUser() user?: AuthUser) {
     res.setCookie(COOKIE, `${COOKIE_POLICY_VERSION}.${+dto.preferences}.${+dto.analytics}`, {
-      path: '/', maxAge: 180 * 86_400, sameSite: 'lax', httpOnly: true,
+      path: '/', maxAge: 180 * 86_400, sameSite: 'lax', httpOnly: true, domain: sharedCookieDomain(this.config, req.headers.origin),
       secure: this.config.env === 'staging' || this.config.env === 'production',
     });
     if (user) {

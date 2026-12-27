@@ -49,9 +49,11 @@ export class AddressesController {
   /** Appelée par le site à l'ouverture d'une adresse de créateur. */
   @Public() @Get('resolve')
   async resolve(@Query() query: ResolveDto) {
-    const username = await hostOwner(this.db, this.config, query.host);
-    if (!username) throw new Problem(404, 'address_not_found', 'Aucun créateur à cette adresse.');
-    return { username };
+    const owner = await hostOwner(this.db, this.config, query.host);
+    if (!owner) throw new Problem(404, 'address_not_found', 'Aucun créateur à cette adresse.');
+    // Un nom de domaine personnel renvoie vers le site, où la personne est déjà connectée.
+    const base = baseDomain(this.config);
+    return { username: owner.username, url: owner.handle ? `https://${owner.handle}.${base}/` : `https://${base}/#/c/${owner.username}` };
   }
 
   @Get('me')

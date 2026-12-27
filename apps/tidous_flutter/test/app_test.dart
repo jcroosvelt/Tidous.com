@@ -1,3 +1,4 @@
+import 'package:tidous_flutter/core/web/site.dart';
 import 'package:tidous_flutter/features/addresses/data/addresses.dart';
 import 'dart:convert';
 import 'dart:io';
@@ -58,10 +59,17 @@ ApiClient client(FakeApi api, TokenStore store) => ApiClient(Dio()..httpClientAd
 const me = {'username': 'alice', 'displayName': 'Alice', 'email': 'alice@example.test'};
 
 void main() {
+  test('espace d’un créateur : la messagerie renvoie à l’adresse principale', () {
+    expect('${mainSiteFor(Uri.parse('https://maria.tidous.com/#/c/maria'))}', 'https://tidous.com/');
+    for (final main in ['https://tidous.com/', 'https://www.tidous.com/', 'https://tidous-web.vercel.app/', 'https://faux-tidous.com/']) {
+      expect(mainSiteFor(Uri.parse(main)), isNull, reason: main);
+    }
+  });
+
   test('adresse d’un créateur : reconnue à la racine du site seulement', () {
     expect(creatorHost(Uri.parse('https://maria.tidous.com/')), 'maria.tidous.com');
     expect(creatorHost(Uri.parse('https://maria-officiel.com/#/')), 'maria-officiel.com');
-    for (final other in ['https://tidous-web.vercel.app/', 'http://localhost:8080/', 'file:///', 'https://maria.tidous.com/#/video/1', 'https://maria.tidous.com/confidentialite']) {
+    for (final other in ['https://tidous.com/', 'https://www.tidous.com/', 'https://tidous-web.vercel.app/', 'http://localhost:8080/', 'file:///', 'https://maria.tidous.com/#/video/1', 'https://maria.tidous.com/confidentialite']) {
       expect(creatorHost(Uri.parse(other)), isNull, reason: other);
     }
   });

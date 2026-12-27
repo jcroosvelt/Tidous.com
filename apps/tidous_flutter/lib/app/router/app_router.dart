@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/web/shared.dart';
 import '../../features/addresses/data/addresses.dart';
 import '../../features/addresses/presentation/address_page.dart';
 import '../../features/auth/presentation/age_gate.dart';
@@ -76,6 +77,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (state.topRoute == null) return null;
       final session = ref.read(sessionProvider);
       final path = state.matchedLocation;
+      // La messagerie ne s'ouvre qu'à l'adresse principale, même depuis l'espace d'un créateur.
+      final main = mainSiteFor(Uri.base);
+      if (main != null && path.startsWith('/messages')) {
+        leaveFor(main.replace(fragment: state.uri.toString()));
+        return null;
+      }
       final next = state.uri.queryParameters['suite'];
       // La page demandée est gardée pendant la reprise de session (rechargement, lien direct).
       if (!session.isLoading && path == '/chargement' && next != null && next.startsWith('/')) return next;

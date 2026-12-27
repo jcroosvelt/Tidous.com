@@ -3,6 +3,7 @@ import { Throttle } from '@nestjs/throttler';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { CurrentUser, Public, type AuthUser } from '../../common/auth.guard.js';
 import { Problem } from '../../common/problem.js';
+import { sharedCookieDomain } from '../addresses/hosts.js';
 import { CONFIG, type Config } from '../../config/env.js';
 import { EmailDto, LoginDto, RefreshDto, RegisterDto, ResetPasswordDto, TokenDto } from './auth.dto.js';
 import { AuthService, REFRESH_DAYS, type Tokens } from './auth.service.js';
@@ -37,9 +38,9 @@ export class AuthController {
   }
 
   @Post('logout') @HttpCode(204)
-  async logout(@CurrentUser() user: AuthUser, @Res({ passthrough: true }) res: FastifyReply) {
+  async logout(@CurrentUser() user: AuthUser, @Req() req: FastifyRequest, @Res({ passthrough: true }) res: FastifyReply) {
     await this.auth.revoke(user.id, user.sessionId);
-    res.clearCookie(COOKIE, { path: '/v1/auth' });
+    res.clearCookie(COOKIE, { path: '/v1/auth', domain: sharedCookieDomain(this.config, req.headers.origin) });
   }
 
   @Get('sessions')
@@ -75,7 +76,7 @@ export class AuthController {
   private deliver(tokens: Tokens, req: FastifyRequest, res: FastifyReply) {
     if (!isWeb(req)) return tokens;
     res.setCookie(COOKIE, tokens.refreshToken, {
-      httpOnly: true, sameSite: 'strict', path: '/v1/auth', maxAge: REFRESH_DAYS * 86_400,
+      httpOnly: true, sameSite: 'strict', path: '/v1/auth', maxAge: REFRESH_DAYS * 86_400, domain: sharedCookieDomain(this.config, req.headers.origin),
       secure: this.config.env === 'staging' || this.config.env === 'production',
     });
     return { accessToken: tokens.accessToken };

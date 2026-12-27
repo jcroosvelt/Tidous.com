@@ -9,7 +9,7 @@ import { Dns } from '../src/modules/addresses/addresses.controller.js';
 
 /** « pseudo.tidous.com » et le nom de domaine d'un créateur. */
 const url = process.env.TEST_DATABASE_URL!;
-const config = loadConfig({ APP_ENV: 'test', DATABASE_URL: url, JWT_SECRET: 'test-only-secret-'.repeat(3), TRUSTED_PROXY_HOPS: '1' });
+const config = loadConfig({ APP_ENV: 'test', DATABASE_URL: url, JWT_SECRET: 'test-only-secret-'.repeat(3), TRUSTED_PROXY_HOPS: '1', CREATOR_DOMAIN: 'tidous.com' });
 let app: NestFastifyApplication;
 let sql: pg.Client;
 let ip = 0;
@@ -55,7 +55,7 @@ afterAll(async () => {
 describe('adresses des créateurs', () => {
   it('demande une identité vérifiée et mille abonnés', async () => {
     const mine = (await call('GET', '/v1/addresses/me', maria.token)).json();
-    expect(mine).toMatchObject({ verified: true, followers: 999, required: 1000, eligible: false, baseDomain: 'tidous.com', live: false, handle: null });
+    expect(mine).toMatchObject({ verified: true, followers: 999, required: 1000, eligible: false, baseDomain: 'tidous.com', live: true, handle: null });
     expect((await call('PUT', '/v1/addresses/me/handle', maria.token, { handle: 'maria' })).json().code).toBe('followers_required');
     expect((await call('PUT', '/v1/addresses/me/handle', simple.token, { handle: 'simple' })).json().code).toBe('creator_required');
     await followers(maria.id, 1000, 1000);
@@ -66,7 +66,7 @@ describe('adresses des créateurs', () => {
     expect((await call('PUT', '/v1/addresses/me/handle', nadia.token, { handle: 'maria' })).json().code).toBe('handle_taken');
     expect((await call('PUT', '/v1/addresses/me/handle', nadia.token, { handle: 'admin' })).json().code).toBe('handle_reserved');
     for (const handle of ['a', '-nadia', 'na.dia', 'na dia', 'x'.repeat(31)]) expect((await call('PUT', '/v1/addresses/me/handle', nadia.token, { handle })).statusCode).toBe(400);
-    expect((await call('GET', '/v1/addresses/resolve?host=MARIA.tidous.com')).json()).toEqual({ username: 'maria' });
+    expect((await call('GET', '/v1/addresses/resolve?host=MARIA.tidous.com')).json()).toEqual({ username: 'maria', url: 'https://maria.tidous.com/' });
     expect((await call('GET', '/v1/addresses/resolve?host=inconnu.tidous.com')).statusCode).toBe(404);
     expect((await call('GET', '/v1/addresses/resolve?host=a.maria.tidous.com')).statusCode).toBe(404);
   });
@@ -92,9 +92,22 @@ describe('adresses des créateurs', () => {
     const [waiting] = (await call('GET', '/v1/addresses/domains', admin.token)).json().items;
     expect(waiting).toMatchObject({ username: 'maria', domain: 'maria-officiel.com', status: 'verified' });
     expect((await call('POST', `/v1/addresses/domains/${waiting.creatorId}/activate`, admin.token)).statusCode).toBe(204);
-    expect((await call('GET', '/v1/addresses/resolve?host=maria-officiel.com')).json()).toEqual({ username: 'maria' });
+    expect((await call('GET', '/v1/addresses/resolve?host=maria-officiel.com')).json()).toEqual({ username: 'maria', url: 'https://maria.tidous.com/' });
     expect((await call('DELETE', '/v1/addresses/me/domain', maria.token)).statusCode).toBe(204);
     expect((await call('GET', '/v1/addresses/resolve?host=maria-officiel.com')).statusCode).toBe(404);
+  });
+
+  it('garde la connexion d’une adresse à l’autre du site, pas ailleurs', async () => {
+    const signIn = (origin: string) => app.inject({ method: 'POST', url: '/v1/auth/login', payload: { email: 'simple@example.test', password: 'mot-de-passe-long' }, headers: { origin, 'x-tidous-client': 'web', 'x-forwarded-for': `10.6.0.${++ip & 255}` } });
+    const cookie = async (origin: string) => String((await signIn(origin)).headers['set-cookie']);
+    expect(await cookie('https://tidous.com')).toContain('Domain=tidous.com');
+    expect(await cookie('https://maria.tidous.com')).toContain('Domain=tidous.com');
+    for (const origin of ['https://tidous-web.vercel.app', 'https://faux-tidous.com', 'https://tidous.com.example']) expect(await cookie(origin)).not.toContain('Domain=');
+    const session = await signIn('https://maria.tidous.com');
+    const out = await app.inject({ method: 'POST', url: '/v1/auth/logout', headers: { origin: 'https://maria.tidous.com', authorization: `Bearer ${session.json().accessToken}` } });
+    expect(String(out.headers['set-cookie'])).toContain('Domain=tidous.com');
+    const consent = await app.inject({ method: 'PUT', url: '/v1/consents/cookies', payload: { preferences: true, analytics: false }, headers: { origin: 'https://maria.tidous.com' } });
+    expect(String(consent.headers['set-cookie'])).toContain('Domain=tidous.com');
   });
 
   it('cesse de répondre pour un compte suspendu', async () => {

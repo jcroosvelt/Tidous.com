@@ -114,7 +114,15 @@
         es: ['Español', 'Tidous está reservado a mayores de 18 años.', 'Tengo 18 años o más', 'Conectarse', 'Continuar sin conectarse', 'Cargando…', 'La conexión es lenta, espere un poco. Si no, abra el enlace en Chrome.', 'Reintentar', 'Política de privacidad'],
         pt: ['Português', 'O Tidous é reservado a maiores de 18 anos.', 'Tenho 18 anos ou mais', 'Iniciar sessão', 'Continuar sem iniciar sessão', 'A carregar…', 'A ligação está lenta, aguarde. Caso contrário, abra a ligação no Chrome.', 'Tentar de novo', 'Política de privacidade']
       };
-      var store = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } } };
+      // « tidous.com » et les espaces des créateurs sont le même site : les préférences y suivent par cookie.
+      var host = location.hostname, shared = host === 'tidous.com' || /\.tidous\.com$/.test(host);
+      var store = { get: function (k) {
+        try {
+          if (!shared) return localStorage.getItem(k);
+          var found = ('; ' + document.cookie).split('; ' + k + '=')[1];
+          return found ? decodeURIComponent(found.split(';')[0]) : null;
+        } catch (e) { return null; }
+      } };
       var by = function (id) { return document.getElementById(id); };
       var chosen = null, language = store.get('tidous.lang') || (navigator.language || 'fr').slice(0, 2);
       if (!texts[language]) language = 'fr';
@@ -164,9 +172,17 @@
       };
       by('b-skip').onclick = function () { open({ adult: true, preview: true, language: chosen }); };
 
-      write();
-      if (store.get('tidous.signed')) open({ adult: false, preview: false, language: null });
-      else by('choices').hidden = false;
+      function begin() {
+        write();
+        if (store.get('tidous.signed')) open({ adult: false, preview: false, language: null });
+        else by('choices').hidden = false;
+      }
+      // Nom de domaine d'un créateur : il renvoie vers son espace sur le site, où l'on est déjà connecté.
+      if (shared || host === 'localhost' || host === '127.0.0.1' || /\.vercel\.app$/.test(host)) begin();
+      else fetch('/v1/addresses/resolve?host=' + encodeURIComponent(host))
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (found) { if (found) location.replace(found.url); else begin(); })
+        .catch(begin);
     })();
   </script>
   <script src="flutter_bootstrap.js" async></script>

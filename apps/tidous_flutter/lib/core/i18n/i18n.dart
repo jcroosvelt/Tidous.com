@@ -28,7 +28,7 @@ class Language extends Notifier<String> {
   String build() {
     final device = WidgetsBinding.instance.platformDispatcher.locale.languageCode;
     // La langue choisie sur la page d'accueil du site l'emporte.
-    final chosen = entryLanguage;
+    final chosen = entryLanguage ?? (languages.containsKey(sharedLanguage) ? sharedLanguage : null);
     _language = chosen ?? (languages.containsKey(device) ? device : 'fr');
     if (chosen == null) {
       _restore();
