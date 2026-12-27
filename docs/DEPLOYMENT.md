@@ -81,3 +81,5 @@ Reste à faire après création :
 ## Pages simples, en-têtes et Google (27/12/2026)
 
 `vercel.json` du site donne des adresses sans `.html` (`/confidentialite`), les en-têtes de sécurité et un jour de cache aux images. `404.html`, `robots.txt` et `sitemap.xml` sont dans `apps/tidous_flutter/web/`. À l'achat du domaine : remplacer `tidous-web.vercel.app` dans `web/index.html`, `web/sitemap.xml`, `web/robots.txt` et `tool/privacy_page.dart`, puis ajouter le site à Google Search Console (compte Google du propriétaire).
+
+Vercel limite le nombre de constructions par jour sur l'offre gratuite. Les branches `claude/*` ne sont donc pas publiées ; seule `main` l'est. Après un refus « build rate limit », relancer la publication de `main` une fois le délai passé.
