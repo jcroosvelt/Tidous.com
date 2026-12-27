@@ -8,7 +8,8 @@ export function DemoPage({ video }: { video: DemoVideo }) {
   const [vote, setVote] = useState(0);
   const [followed, setFollowed] = useState(false);
   const [position, setPosition] = useState(23);
-  const soon = () => toast(tr('Pas encore disponible.'));
+  const soon = () => toast(tr('Démonstration : disponible sur les vraies vidéos.'));
+  const share = () => void navigator.clipboard.writeText(window.location.href).then(() => toast(tr('Lien copié.')));
   const action = (icon: IconName, label: string, text: string, onClick: () => void, active = false) => (
     <span class={active ? 'active' : ''}>
       <IconButton icon={icon} size={30} label={label} onClick={onClick} />
@@ -21,15 +22,13 @@ export function DemoPage({ video }: { video: DemoVideo }) {
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <BackButton />
           <span class="demo-badge">DÉMO</span>
-          <span style={{ flex: 1 }} />
-          <IconButton icon="more_vert" label={tr('Plus')} onClick={soon} />
         </div>
         <span style={{ flex: 1 }} />
         <div class="rail">
           {action('thumb_up', tr('J’aime'), '125 k', () => setVote(vote === 1 ? 0 : 1), vote === 1)}
           {action('thumb_down', tr('Je n’aime pas'), '5,2 k', () => setVote(vote === -1 ? 0 : -1), vote === -1)}
           {action('send', tr('Commentaires'), '1,8 k', soon)}
-          {action('reply', tr('Partager'), tr('Partager'), soon)}
+          {action('reply', tr('Partager'), tr('Partager'), share)}
           {action('flag_outlined', tr('Signaler'), tr('Signaler'), soon)}
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>

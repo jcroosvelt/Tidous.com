@@ -1037,4 +1037,5 @@ const translations = <String, List<String>>{
   'Aucun créateur à cette adresse.': ['No creator at this address.', 'No hay ningún creador en esta dirección.', 'Nenhum criador neste endereço.'],
   'Ce domaine n’attend pas d’activation.': ['This domain is not waiting for activation.', 'Este dominio no espera activación.', 'Este domínio não aguarda ativação.'],
   'Chargement…': ['Loading…', 'Cargando…', 'Carregando…'],
+  'Pas encore disponible.': ['Not available yet.', 'Aún no disponible.', 'Ainda não disponível.'],
 };

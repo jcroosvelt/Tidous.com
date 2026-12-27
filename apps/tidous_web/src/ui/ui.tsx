@@ -2,7 +2,7 @@ import type { ButtonHTMLAttributes, ComponentChildren, InputHTMLAttributes } fro
 import { useEffect, useRef, useState } from 'preact/hooks';
 import logo from '@flutter/assets/images/logo-horizontal-clair.webp';
 import silhouette from '@flutter/assets/images/silhouette.webp';
-import { tr } from '../lib/i18n';
+import { language, tr } from '../lib/i18n';
 import { back } from '../lib/router';
 import { signal, useSignal } from '../lib/store';
 import { icons, type IconName } from './icons';
@@ -42,6 +42,13 @@ export function Field({ label, error, helper, ...rest }: InputHTMLAttributes<HTM
     </label>
   );
 }
+
+/** Page simple, hors de l'application : elle se lit sans compte et sans confirmer son âge. */
+export const PrivacyLink = () => (
+  <a class="privacy" href={`/confidentialite#${language.get()}`}>
+    {tr('Politique de confidentialité')}
+  </a>
+);
 
 /** Attente : la silhouette du logo tourne sur elle-même. */
 export const Spinner = ({ height = 56 }: { height?: number }) => <img class="spinner" src={silhouette} alt="" role="progressbar" aria-label={tr('Chargement…')} style={{ height: `${height}px` }} />;

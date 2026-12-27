@@ -31,7 +31,7 @@ export function ExplorePage({ signedIn }: { signedIn: boolean }) {
           <span style={{ position: 'absolute', left: '14px', top: '14px' }} class="muted">
             <Icon name="search" />
           </span>
-          <input class="input" type="search" style={{ paddingLeft: '48px' }} maxLength={60} placeholder={tr('Rechercher une vidéo ou une chaîne')} aria-label={tr('Rechercher une vidéo ou une chaîne')} value={typed} onInput={(e) => setTyped(e.currentTarget.value)} />
+          <input class="input" type="search" style={{ paddingLeft: '48px' }} maxLength={60} placeholder={tr('Vidéo ou chaîne')} aria-label={tr('Vidéo ou chaîne')} value={typed} onInput={(e) => setTyped(e.currentTarget.value)} />
         </div>
         <div style={{ height: '8px' }} />
         {found.data ? (

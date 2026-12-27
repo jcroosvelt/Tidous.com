@@ -2,6 +2,7 @@ import { chooseLanguage, language, languages, tr, type Language } from '../lib/i
 import { go } from '../lib/router';
 import { signal, useSignal } from '../lib/store';
 import { Brand, Button } from '../ui/ui';
+import { PrivacyLink } from '../ui/ui';
 
 /** Choix faits une fois par le visiteur, gardés tant que la page reste ouverte. */
 export const adultConfirmed = signal(false);
@@ -39,6 +40,7 @@ export function AgeGate() {
           {tr('Continuer sans connexion')}
         </Button>
         <LanguagePicker />
+        <PrivacyLink />
       </div>
     </main>
   );

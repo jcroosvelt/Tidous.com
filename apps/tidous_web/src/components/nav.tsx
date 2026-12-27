@@ -1,11 +1,11 @@
 import { useState } from 'preact/hooks';
-import { tr } from '../lib/i18n';
+import { language, tr } from '../lib/i18n';
 import { go, location } from '../lib/router';
 import { isAdmin, isModerator, logout, type Profile } from '../lib/session';
 import { useSignal } from '../lib/store';
 import { useCreator } from '../lib/video';
 import type { IconName } from '../ui/icons';
-import { Avatar, Button, Icon, IconButton, Modal, Tile, toast } from '../ui/ui';
+import { Avatar, Button, Icon, IconButton, Modal, Tile } from '../ui/ui';
 
 /** Barre du bas : Accueil, Explorer, créer, Profil. */
 export function NavBar({ current, signedIn }: { current?: string; signedIn: boolean }) {
@@ -55,7 +55,7 @@ export function Drawer({ user }: { user: Profile }) {
     [tr('Mes achats'), 'receipt_long_outlined', '/achats'],
     [tr('Icône de l’app'), 'apps', '/icone'],
     [tr('Paramètres'), 'settings_outlined', '/parametres'],
-    [tr('Aide & Support'), 'help_outline', null],
+    [tr('Politique de confidentialité'), 'help_outline', null],
     ...(creator
       ? ([
           ['Studio', 'dashboard_outlined', '/studio'],
@@ -86,7 +86,8 @@ export function Drawer({ user }: { user: Profile }) {
                 title={label}
                 onClick={() => {
                   setOpen(false);
-                  if (to === null) toast(tr('Pas encore disponible.'));
+                  // La confidentialité est une page simple, hors de l'application.
+                  if (to === null) window.location.assign(`/confidentialite#${language.get()}`);
                   else go(to);
                 }}
               />

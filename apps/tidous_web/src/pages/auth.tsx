@@ -6,6 +6,7 @@ import { tr } from '../lib/i18n';
 import { go } from '../lib/router';
 import { login, register } from '../lib/session';
 import { Brand, Button, Field, toast } from '../ui/ui';
+import { PrivacyLink } from '../ui/ui';
 
 /** Cadre commun aux formulaires : logo, validation, envoi unique et message d'erreur. */
 function AuthForm({ title, action, check, onSubmit, footer, children }: { title: string; action: string; check: () => boolean; onSubmit: () => Promise<void>; footer: ComponentChildren; children: ComponentChildren }) {
@@ -123,11 +124,12 @@ export function RegisterPage() {
       footer={link(tr('J’ai déjà un compte'), '/connexion')}
     >
       <Field label={tr('Pseudo')} helper={tr('Visible par les autres : évitez votre vrai nom.')} autoComplete="username" {...form.bind('username')} />
-      <Field label={tr('Date de naissance (JJ/MM/AAAA)')} inputMode="numeric" autoComplete="bday" {...form.bind('birth')} />
+      <Field label={tr('Date de naissance')} helper={tr('JJ/MM/AAAA')} inputMode="numeric" autoComplete="bday" {...form.bind('birth')} />
       <Field label={tr('Adresse e-mail')} type="email" autoComplete="email" {...form.bind('email')} />
-      <Field label={tr('Mot de passe (10 caractères minimum)')} type="password" autoComplete="new-password" {...form.bind('password')} />
+      <Field label={tr('Mot de passe')} helper={tr('10 caractères minimum.')} type="password" autoComplete="new-password" {...form.bind('password')} />
       {accept(tr('J’accepte les conditions d’utilisation'), terms, setTerms)}
       {accept(tr('J’ai 18 ans ou plus et j’accepte de voir des contenus adultes'), adult, setAdult)}
+      <PrivacyLink />
     </AuthForm>
   );
 }
