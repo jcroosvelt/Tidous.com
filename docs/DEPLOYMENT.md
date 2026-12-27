@@ -61,7 +61,7 @@ Deux projets, importés du même dépôt GitHub :
 
 | Projet | Root Directory | Variables |
 |---|---|---|
-| `tidous-api` | `services/api` | `APP_ENV=staging`, `DATABASE_URL` (connexion Neon avec `-pooler`), `DATABASE_URL_UNPOOLED` (sans), `JWT_SECRET`, `CRON_SECRET` (32 caractères aléatoires chacun), `TRUSTED_PROXY_HOPS=1`, `WEB_ORIGINS` (adresse du site) |
+| `tidous-api` | `services/api` | `APP_ENV=staging`, `TIDOUS_DATABASE_URL` (connexion à la base Neon de Tidous ; prioritaire sur `DATABASE_URL`, le temps réel en déduit l'adresse sans `-pooler`), `JWT_SECRET`, `CRON_SECRET` (32 caractères aléatoires chacun), `TRUSTED_PROXY_HOPS=1`, `WEB_ORIGINS` (adresse du site) |
 | `tidous-web` | `apps/tidous_flutter` | `API_URL` (adresse du site lui-même), `REALTIME_URL` (adresse de l'API) |
 
 Les secrets se saisissent dans Vercel, jamais dans le dépôt ni dans une discussion.
@@ -71,3 +71,9 @@ Reste à faire après création :
 2. Vérifier un premier déploiement : compilation NestJS et Flutter, temps réel, détection du pays (gourdes en Haïti) derrière la réécriture, tâche quotidienne.
 3. La tâche programmée tourne une fois par jour ; avec le plan Pro, la passer à toutes les 10 minutes. Les appels à durée dépassée sont aussi fermés quand un appareil interroge l'API.
 4. La limite de débit est tenue en mémoire, donc par instance : à compléter par le pare-feu Vercel.
+
+### Vérifier après un déploiement
+
+- `/health` du serveur répond `{"status":"ok"}`. Sinon le champ `detail` nomme la cause (variable manquante, mauvaise base).
+- Le serveur refuse de démarrer sur une base qui ne contient pas les tables de Tidous.
+- Vérifié en ligne le 27/12/2026 : inscription, connexion, profil, renouvellement de session, listes, déconnexion, origine du site, refus d'un jeton faux en temps réel. Non vérifié : messages en direct entre deux comptes, détection d'Haïti, tâche quotidienne.

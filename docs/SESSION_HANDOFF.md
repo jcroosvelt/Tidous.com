@@ -17,3 +17,7 @@
 - Prochaine action : lot Production (Phase 6). Les notifications poussées sur le téléphone restent BLOCKED (service de notification à configurer). Les migrations `0001` à `0021` sont appliquées à la base Neon « tidous » (2026-12-26) ; toute nouvelle migration doit y être appliquée aussi.
 - Le cahier des charges (PDF « Master Prompt V2 ») n'est pas versionné, le dépôt étant public : le rejoindre à une nouvelle session.
 - Lot Production commencé : hébergement choisi par le propriétaire = Vercel. Voir DEPLOYMENT.md, section Vercel. 81 tests API, 22 tests Flutter. Prochaine action : dès que les projets `tidous-api` et `tidous-web` existent, ajouter la réécriture et vérifier un premier déploiement.
+
+## Vercel (27/12/2026)
+
+Site et serveur en ligne et vérifiés (voir DEPLOYMENT.md, « Vercel »). Restent bloqués : envoi de fichiers (Bunny), appels et directs (LiveKit), paiements (comptes marchands), e-mails, notifications push, domaine. Compte administrateur à créer.
