@@ -115,6 +115,13 @@ void main() {
     // Visiteur : l'âge est demandé avant tout aperçu.
     expect(find.text('J’ai 18 ans ou plus'), findsOneWidget);
     expect(find.text('Vidéos recommandées'), findsNothing);
+    // « Se connecter » reste grisé tant que l'âge n'est pas confirmé.
+    FilledButton button(String label) => tester.widget<FilledButton>(find.widgetWithText(FilledButton, label));
+    expect(button('Se connecter').onPressed, isNull);
+    await tester.tap(find.text('J’ai 18 ans ou plus'));
+    await tester.pumpAndSettle();
+    expect(button('J’ai 18 ans ou plus').onPressed, isNull);
+    expect(button('Se connecter').onPressed, isNotNull);
     await tester.tap(find.text('Se connecter'));
     await tester.pumpAndSettle();
 

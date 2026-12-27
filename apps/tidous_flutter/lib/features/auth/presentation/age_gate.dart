@@ -7,22 +7,29 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/widgets/brand.dart';
 import 'session_provider.dart';
 
-class AdultConfirmed extends Notifier<bool> {
+/// Un choix fait une fois par le visiteur, gardé tant que l'application reste ouverte.
+class Flag extends Notifier<bool> {
   @override
   bool build() => false;
-  void confirm() => state = true;
+  void set() => state = true;
 }
 
-final adultConfirmedProvider = NotifierProvider<AdultConfirmed, bool>(AdultConfirmed.new);
+final adultConfirmedProvider = NotifierProvider<Flag, bool>(Flag.new);
+final previewOpenedProvider = NotifierProvider<Flag, bool>(Flag.new);
 
-/// Un visiteur sans compte confirme sa majorité avant de voir des aperçus.
+/// Un visiteur sans compte confirme sa majorité avant toute autre chose : aperçus, connexion ou inscription.
 class AgeGate extends ConsumerWidget {
-  const AgeGate({super.key, required this.child});
+  const AgeGate({super.key, required this.child, this.preview = true});
   final Widget child;
+
+  /// Faux pour les pages de compte : la confirmation suffit à les ouvrir.
+  final bool preview;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (ref.watch(sessionProvider).value != null || ref.watch(adultConfirmedProvider)) return child;
+    final adult = ref.watch(adultConfirmedProvider);
+    final opened = ref.watch(previewOpenedProvider);
+    if (ref.watch(sessionProvider).value != null || (adult && (!preview || opened))) return child;
     return Scaffold(
       body: Center(
         child: ConstrainedBox(
@@ -36,9 +43,11 @@ class AgeGate extends ConsumerWidget {
               children: [
                 const Center(child: Brand(height: 56)),
                 Text(tr('Tidous est réservé aux personnes de 18 ans et plus.'), textAlign: TextAlign.center, style: TextStyle(fontSize: 17)),
-                FilledButton(onPressed: () => ref.read(adultConfirmedProvider.notifier).confirm(), child: Text(tr('J’ai 18 ans ou plus'))),
+                // Grisé une fois choisi ; les suites ne s'ouvrent qu'à ce moment.
+                FilledButton(onPressed: adult ? null : () => ref.read(adultConfirmedProvider.notifier).set(), child: Text(tr('J’ai 18 ans ou plus'))),
+                FilledButton(onPressed: adult ? () => context.go('/connexion') : null, child: Text(tr('Se connecter'))),
+                TextButton(onPressed: adult ? () => ref.read(previewOpenedProvider.notifier).set() : null, child: Text(tr('Continuer sans connexion'))),
                 const LanguagePicker(),
-                TextButton(onPressed: () => context.go('/connexion'), child: Text(tr('Se connecter'))),
               ],
             ),
           ),

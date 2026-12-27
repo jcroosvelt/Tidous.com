@@ -82,9 +82,9 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/',
         builder: (_, _) => const AgeGate(child: HomePage()),
       ),
-      GoRoute(path: '/connexion', builder: (_, _) => const LoginPage()),
-      GoRoute(path: '/inscription', builder: (_, _) => const RegisterPage()),
-      GoRoute(path: '/mot-de-passe', builder: (_, _) => const ForgotPasswordPage()),
+      GoRoute(path: '/connexion', builder: (_, _) => const AgeGate(preview: false, child: LoginPage())),
+      GoRoute(path: '/inscription', builder: (_, _) => const AgeGate(preview: false, child: RegisterPage())),
+      GoRoute(path: '/mot-de-passe', builder: (_, _) => const AgeGate(preview: false, child: ForgotPasswordPage())),
       GoRoute(path: '/chargement', builder: (_, _) => const SplashPage()),
       GoRoute(
         path: '/explorer',

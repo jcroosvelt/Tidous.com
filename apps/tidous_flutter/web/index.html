@@ -55,6 +55,40 @@
     For more details:
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
+  <!-- Affiché pendant le téléchargement de l'application, retiré à sa première image. -->
+  <div id="splash">
+    <img src="assets/assets/images/logo-vertical-clair.png" alt="Tidous">
+    <div class="spin"></div>
+    <p id="splash-text">Chargement…</p>
+    <button id="splash-retry" hidden onclick="location.reload()">Réessayer</button>
+  </div>
+  <style>
+    html, body { margin: 0; background: #0b0920; }
+    #splash { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; padding: 24px; text-align: center; color: #f3dfe8; font: 16px/1.4 system-ui, sans-serif; }
+    #splash img { width: min(220px, 55vw); min-height: 120px; object-fit: contain; }
+    #splash .spin { width: 36px; height: 36px; border-radius: 50%; border: 3px solid #2a2342; border-top-color: #e6006f; animation: spin .9s linear infinite; }
+    #splash button { background: #d60070; color: #fff; border: 0; border-radius: 999px; padding: 12px 28px; font: inherit; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+  <script>
+    (function () {
+      var texts = {
+        fr: ['Chargement…', 'La connexion est lente, patientez encore. Sinon, ouvrez le lien dans Chrome.', 'Réessayer'],
+        en: ['Loading…', 'The connection is slow, please wait. Otherwise, open the link in Chrome.', 'Try again'],
+        es: ['Cargando…', 'La conexión es lenta, espere un poco. Si no, abra el enlace en Chrome.', 'Reintentar'],
+        pt: ['A carregar…', 'A ligação está lenta, aguarde. Caso contrário, abra a ligação no Chrome.', 'Tentar de novo']
+      };
+      var t = texts[(navigator.language || 'fr').slice(0, 2)] || texts.fr;
+      var text = document.getElementById('splash-text'), retry = document.getElementById('splash-retry');
+      text.textContent = t[0]; retry.textContent = t[2];
+      var slow = setTimeout(function () { text.textContent = t[1]; retry.hidden = false; }, 20000);
+      window.addEventListener('flutter-first-frame', function () {
+        clearTimeout(slow);
+        var splash = document.getElementById('splash');
+        if (splash) splash.remove();
+      });
+    })();
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

@@ -17,6 +17,7 @@ const translations = <String, List<String>>{
   'Abonné': ['Subscriber', 'Suscrito', 'Assinante'],
   'S’abonner': ['Subscribe', 'Suscribirse', 'Assinar'],
   'Tidous est réservé aux personnes de 18 ans et plus.': ['Tidous is for people aged 18 and over.', 'Tidous está reservado a mayores de 18 años.', 'O Tidous é reservado a maiores de 18 anos.'],
+  'Continuer sans connexion': ['Continue without signing in', 'Continuar sin conectarse', 'Continuar sem iniciar sessão'],
   'J’ai 18 ans ou plus': ['I am 18 or older', 'Tengo 18 años o más', 'Tenho 18 anos ou mais'],
   'Se connecter': ['Log in', 'Iniciar sesión', 'Entrar'],
   'Patientez…': ['Please wait…', 'Espere…', 'Aguarde…'],
