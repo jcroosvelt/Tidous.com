@@ -78,6 +78,7 @@ class StudioPage extends ConsumerWidget {
                 FilledButton.icon(onPressed: () => context.push('/publier'), icon: const Icon(Icons.upload), label: Text(tr('Publier'))),
                 FilledButton.tonalIcon(onPressed: () => context.push('/revenus'), icon: const Icon(Icons.account_balance_wallet_outlined), label: Text(tr('Mes revenus'))),
                 FilledButton.tonalIcon(onPressed: () => context.push('/tarifs'), icon: const Icon(Icons.sell_outlined), label: Text(tr('Mes tarifs'))),
+                FilledButton.tonalIcon(onPressed: () => context.push('/adresse'), icon: const Icon(Icons.link), label: Text(tr('Mon adresse'))),
               ],
             ),
             const SizedBox(height: 18),

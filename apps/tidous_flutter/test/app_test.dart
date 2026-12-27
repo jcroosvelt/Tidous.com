@@ -1,3 +1,4 @@
+import 'package:tidous_flutter/features/addresses/data/addresses.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -57,6 +58,14 @@ ApiClient client(FakeApi api, TokenStore store) => ApiClient(Dio()..httpClientAd
 const me = {'username': 'alice', 'displayName': 'Alice', 'email': 'alice@example.test'};
 
 void main() {
+  test('adresse d’un créateur : reconnue à la racine du site seulement', () {
+    expect(creatorHost(Uri.parse('https://maria.tidous.com/')), 'maria.tidous.com');
+    expect(creatorHost(Uri.parse('https://maria-officiel.com/#/')), 'maria-officiel.com');
+    for (final other in ['https://tidous-web.vercel.app/', 'http://localhost:8080/', 'file:///', 'https://maria.tidous.com/#/video/1', 'https://maria.tidous.com/confidentialite']) {
+      expect(creatorHost(Uri.parse(other)), isNull, reason: other);
+    }
+  });
+
   // Les tests lisent les textes français, quelle que soit la langue de la machine.
   final binding = TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => binding.platformDispatcher.localeTestValue = const Locale('fr'));

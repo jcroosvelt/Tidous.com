@@ -6,6 +6,7 @@ import { decodeJwt } from 'jose';
 import pg from 'pg';
 import { WebSocket, WebSocketServer } from 'ws';
 import { authenticate } from '../../common/auth.guard.js';
+import { hostOwner } from '../addresses/hosts.js';
 import { CONFIG, type Config } from '../../config/env.js';
 import { DB, type Db } from '../../database/db.js';
 
@@ -33,9 +34,11 @@ export class Realtime implements OnApplicationBootstrap, OnApplicationShutdown {
 
   onApplicationBootstrap() {
     this.adapter.httpAdapter.getHttpServer().on('upgrade', (request: IncomingMessage, socket: Duplex, head: Buffer) => {
-      const origin = request.headers.origin;
-      if (request.url !== REALTIME_PATH || (origin && this.config.webOrigins.length && !this.config.webOrigins.includes(origin))) return socket.destroy();
-      this.server.handleUpgrade(request, socket, head, (ws) => this.accept(ws));
+      if (request.url !== REALTIME_PATH) return socket.destroy();
+      void this.allowed(request.headers.origin).then(
+        (yes) => (yes ? this.server.handleUpgrade(request, socket, head, (ws) => this.accept(ws)) : socket.destroy()),
+        () => socket.destroy(),
+      );
     });
     this.timer = setInterval(() => {
       for (const ws of this.server.clients) {
@@ -44,6 +47,13 @@ export class Realtime implements OnApplicationBootstrap, OnApplicationShutdown {
       }
     }, PING_MS);
     this.timer.unref();
+  }
+
+  /** Le site et les adresses des créateurs ; sans origine, ce n'est pas un navigateur. */
+  private async allowed(origin?: string) {
+    if (!origin || !this.config.webOrigins.length || this.config.webOrigins.includes(origin)) return true;
+    const url = URL.parse(origin);
+    return url?.protocol === 'https:' && Boolean(await hostOwner(this.db, this.config, url.hostname));
   }
 
   async onApplicationShutdown() {

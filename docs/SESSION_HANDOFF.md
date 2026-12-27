@@ -25,3 +25,7 @@ Site et serveur en ligne et vérifiés (voir DEPLOYMENT.md, « Vercel »). Reste
 ## Contrôle en 12 points (27/12/2026)
 
 Fait et mis en ligne. Le propriétaire veut pouvoir le refaire plus tard (secrets, sécurité, isolation, formulaires, robots, HTTPS, confidentialité, téléphone, vitesse, liens et boutons, 404, Google). `apps/tidous_web` est le futur site sans Flutter (lot 1 : visiteur, accueil, lecture) ; il n'est pas encore déployé. Ensuite : adresses et domaines des créateurs (voir PROJECT_STATUS).
+
+## Adresses des créateurs (27/12/2026)
+
+Codées (module `addresses`, migration 0023, écran « Mon adresse » dans le Studio, domaines dans l'administration). Inactives tant que tidous.com n'est pas acheté (voir DEPLOYMENT.md). Pas encore repris dans `apps/tidous_web`.

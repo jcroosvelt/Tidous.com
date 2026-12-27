@@ -77,3 +77,7 @@ Sessions expirées : 30 jours. Événements bruts de paiement : durée légale c
 ## 0022 : limites contre les robots
 
 `rate_limits` : compteurs à durée limitée (clé sans adresse ni e-mail lisibles), vidés chaque jour par la tâche planifiée.
+
+## 0023 : adresses des créateurs
+
+`creator_addresses` : une ligne par créateur (nom « pseudo.tidous.com », domaine personnel, jeton de preuve, état `none` → `pending` → `verified` → `active`). Seul un domaine prouvé est réservé.

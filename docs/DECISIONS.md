@@ -119,3 +119,6 @@ Le moteur de Flutter Web pèse environ 3 Mo compressés. La porte d'âge est don
 | D71 | Les limites basses contre les robots (connexion, inscription, signalement, achat) sont comptées dans la base : l'hébergeur lance plusieurs instances. 20 mots de passe faux par compte en 15 minutes au plus. |
 | D72 | La politique de confidentialité a une seule source (`lib/features/legal/privacy_text.dart`) pour l'application et la page Web ; `dart run tool/privacy_page.dart` réécrit la page. Toute nouvelle donnée collectée doit y être ajoutée. |
 | D73 | Le site s'annonce comme contenu pour adultes aux moteurs de recherche (`rating`). |
+| D74 | « pseudo.tidous.com » et domaine personnel : créateur vérifié suivi par au moins 1000 personnes (abonnés gratuits ou payants). Le seuil vaut à l'obtention et au changement ; une baisse ensuite ne retire pas l'adresse. Une suspension, un profil privé ou la perte de la vérification la font cesser de répondre. |
+| D75 | Un domaine personnel n'est relié qu'après une preuve DNS (TXT `_tidous.<domaine>`), puis une activation par l'administration, qui l'ajoute d'abord chez l'hébergeur. Aucun jeton d'hébergeur n'est donné à l'API. |
+| D76 | Sur le site publié, l'application appelle l'API par l'adresse même de la page (`/v1` relayé), pour que la connexion marche sur chaque adresse de créateur. La connexion est propre à chaque adresse. |

@@ -1,3 +1,4 @@
+import '../../addresses/presentation/admin_domains.dart';
 import '../../billing/presentation/admin_payouts.dart';
 import '../../communication/data/communication.dart';
 import '../../communication/ui/live_room_page.dart';
@@ -82,6 +83,7 @@ class ModerationPage extends ConsumerWidget {
                 children: [
                   if (admin) const AdminOffers(),
                   if (admin) const AdminPayouts(),
+                  if (admin) const AdminDomains(),
                   if (admin)
                     ListTile(
                       contentPadding: EdgeInsets.zero,

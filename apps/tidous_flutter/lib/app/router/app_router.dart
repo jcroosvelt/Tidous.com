@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../features/addresses/data/addresses.dart';
+import '../../features/addresses/presentation/address_page.dart';
 import '../../features/auth/presentation/age_gate.dart';
 import '../../features/auth/presentation/forgot_password_page.dart';
 import '../../features/auth/presentation/login_page.dart';
@@ -119,6 +121,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/studio', builder: (_, _) => const StudioPage()),
       GoRoute(path: '/abonnement', builder: (_, _) => const PlansPage()),
       GoRoute(path: '/tarifs', builder: (_, _) => const CreatorPricesPage()),
+      GoRoute(path: '/adresse', builder: (_, _) => const AddressPage()),
       GoRoute(path: '/commandes', builder: (_, _) => const RequestsPage()),
       GoRoute(path: '/achats', builder: (_, _) => const PurchasesPage()),
       GoRoute(path: '/finances', builder: (_, _) => const FinancePage()),
@@ -160,6 +163,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/appareils', builder: (_, _) => const SessionsPage()),
     ],
   );
+  // Site ouvert par l'adresse d'un créateur : sa chaîne, une seule fois ; ensuite on navigue librement.
+  ref.listen(hostCreatorProvider, (_, next) {
+    if (next.value case final username?) router.go('/c/$username');
+  });
   ref.onDispose(() {
     router.dispose();
     refresh.dispose();

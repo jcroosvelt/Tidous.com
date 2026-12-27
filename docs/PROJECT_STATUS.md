@@ -64,4 +64,5 @@ Statuts : NOT_STARTED, IN_PROGRESS, BLOCKED, TESTING, DONE.
 - Captures d'écran : un navigateur ne permet pas de les interdire ; filmer l'écran reste toujours possible.
 - Téléchargement : un utilisateur outillé peut encore enregistrer un contenu qu'il a le droit de voir ; seul un DRM le bloquerait.
 - L'APK pointe sur `http://localhost:3000` tant qu'aucune API n'est déployée.
-- Contrôle en 12 points (27/12/2026) : secrets, sécurité, isolation entre comptes, formulaires, robots, HTTPS, confidentialité, téléphone, vitesse, boutons et liens, page 404, Google. 89 tests API, 25 tests Flutter. Demande suivante du propriétaire : adresses `pseudo.tidous.com` et domaine personnel pour les créateurs vérifiés d'au moins 1000 abonnés (pas commencé).
+- Contrôle en 12 points (27/12/2026) : secrets, sécurité, isolation entre comptes, formulaires, robots, HTTPS, confidentialité, téléphone, vitesse, boutons et liens, page 404, Google. 89 tests API, 25 tests Flutter. 
+- Adresses des créateurs (27/12/2026) : `pseudo.tidous.com` et domaine personnel pour les créateurs vérifiés d'au moins 1000 abonnés. Codé et testé en local (93 tests API, 26 tests Flutter, ouverture par l'adresse simulée dans Chromium). BLOCKED pour la mise en service : tidous.com n'est pas acheté.

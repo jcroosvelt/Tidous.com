@@ -83,3 +83,12 @@ Reste à faire après création :
 `vercel.json` du site donne des adresses sans `.html` (`/confidentialite`), les en-têtes de sécurité et un jour de cache aux images. `404.html`, `robots.txt` et `sitemap.xml` sont dans `apps/tidous_flutter/web/`. À l'achat du domaine : remplacer `tidous-web.vercel.app` dans `web/index.html`, `web/sitemap.xml`, `web/robots.txt` et `tool/privacy_page.dart`, puis ajouter le site à Google Search Console (compte Google du propriétaire).
 
 Vercel limite le nombre de constructions par jour sur l'offre gratuite. Les branches `claude/*` ne sont donc pas publiées ; seule `main` l'est. Après un refus « build rate limit », relancer la publication de `main` une fois le délai passé.
+
+## Adresses des créateurs (après l'achat de tidous.com)
+
+1. Ajouter `tidous.com` et `*.tidous.com` au projet `tidous-web` sur Vercel. Le domaine générique demande de confier le DNS du domaine à Vercel (serveurs de noms).
+2. Dans `tidous-api` : `CREATOR_DOMAIN=tidous.com`, et ajouter `https://tidous.com` à `WEB_ORIGINS`.
+3. Dans `tidous-web` : `API_URL=https://tidous.com`. Changer aussi les adresses écrites dans `web/index.html`, `robots.txt` et `sitemap.xml`.
+4. Essayer « pseudo.tidous.com » avant de l'annoncer.
+
+Domaine personnel d'un créateur : après sa preuve DNS, l'ajouter au projet `tidous-web`, lui donner l'enregistrement demandé par Vercel (A ou CNAME), puis « Activer » dans l'administration.

@@ -13,6 +13,7 @@ import { ConsentsController } from './modules/consents/consents.controller.js';
 import { ContextController } from './modules/context/context.controller.js';
 import { GeoService } from './modules/context/geo.service.js';
 import { HealthController } from './modules/health/health.controller.js';
+import { AddressesController, Dns } from './modules/addresses/addresses.controller.js';
 import { ProfilesController } from './modules/profiles/profiles.controller.js';
 import { Rooms } from './integrations/rooms/rooms.js';
 import { CallsController } from './modules/communication/calls.controller.js';
@@ -48,10 +49,11 @@ export class AppModule implements OnApplicationShutdown {
     return {
       module: AppModule,
       imports: [ThrottlerModule.forRoot({ throttlers: [{ limit: 120, ttl: 60_000 }], storage: new SharedRateLimits(db) })],
-      controllers: [AuthController, ProfilesController, ConsentsController, ContextController, AdminController, HealthController, MediaController, PerformersController, VideosController, ModerationController, BillingController, PayoutsController, PaymentsController, RequestsController, SocialController, LibraryController, CommunicationController, CallsController, LiveController, MessagingController, DevicesController, KeyBackupController, NotificationsController, CronController],
+      controllers: [AuthController, ProfilesController, ConsentsController, ContextController, AdminController, HealthController, MediaController, PerformersController, VideosController, ModerationController, BillingController, PayoutsController, PaymentsController, RequestsController, SocialController, LibraryController, CommunicationController, CallsController, LiveController, MessagingController, DevicesController, KeyBackupController, NotificationsController, CronController, AddressesController],
       providers: [
         { provide: CONFIG, useValue: config },
         { provide: DB, useValue: db },
+        Dns,
         { provide: EMAIL, useValue: email ?? (config.env === 'local' ? new ConsoleEmailSender() : new UnconfiguredEmailSender()) },
         { provide: APP_GUARD, useClass: ThrottlerGuard },
         { provide: APP_GUARD, useClass: AuthGuard },

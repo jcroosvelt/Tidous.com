@@ -9,6 +9,8 @@ export interface Config {
   cronSecret?: string;
   webOrigins: string[];
   trustedProxyHops: number;
+  /** Nom de domaine des adresses de créateurs, une fois acheté et relié au site. */
+  creatorDomain?: string;
   geoOverride?: string;
   /** Stockage local, réservé au développement et aux tests. */
   storageDir?: string;
@@ -54,6 +56,7 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
     // Une origine n'a ni chemin ni barre finale : on tolère l'adresse copiée depuis le navigateur.
     webOrigins: (source.WEB_ORIGINS ?? '').split(',').map((o) => o.trim().replace(/\/+$/, '')).filter(Boolean),
     trustedProxyHops: hops,
+    creatorDomain: source.CREATOR_DOMAIN?.trim().toLowerCase() || undefined,
     storageDir: env === 'local' || env === 'test' ? source.STORAGE_DIR || undefined : undefined,
     geoOverride: env === 'local' || env === 'test' ? source.GEO_OVERRIDE || undefined : undefined,
   };
