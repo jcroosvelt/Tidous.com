@@ -1,3 +1,4 @@
+import { Trim } from '../../common/input.js';
 import { Body, Controller, Get, HttpCode, Inject, Post, Put } from '@nestjs/common';
 import { sql } from 'kysely';
 import { IsIn, IsString, Length, Matches, ValidateIf } from 'class-validator';
@@ -16,16 +17,16 @@ export class PayoutDto {
   @Matches(/^\d{4}-(0[1-9]|1[0-2])$/) period: string;
   @IsIn(METHODS) method: PayoutMethod;
   /** Numéro de la transaction faite hors de l'application. */
-  @IsString() @Length(3, 80) reference: string;
+  @Trim() @IsString() @Length(3, 80) reference: string;
 }
 
 export class PayoutAccountDto {
   @IsIn(METHODS) method: PayoutMethod;
-  @IsString() @Length(2, 80) holderName: string;
+  @Trim() @IsString() @Length(2, 80) holderName: string;
   /** Téléphone, numéro de compte ou identifiant, selon le moyen. */
-  @IsString() @Length(3, 80) number: string;
+  @Trim() @IsString() @Length(3, 80) number: string;
   /** Banque, ville et pays, ou nom du service. Inutile pour MonCash et NatCash. */
-  @ValidateIf((o) => !isMobile(o.method)) @IsString() @Length(2, 80) detail?: string;
+  @ValidateIf((o) => !isMobile(o.method)) @Trim() @IsString() @Length(2, 80) detail?: string;
 }
 
 /** « MonCash · Jean Test · 37123456 » */

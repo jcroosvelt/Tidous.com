@@ -1,8 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { hash, verify } from 'argon2';
+import { createHmac } from 'node:crypto';
 import { SignJWT } from 'jose';
 import { sql } from 'kysely';
 import { hashIp, randomToken, sha256 } from '../../common/crypto.js';
+import { forget, hit, hits } from '../../common/rate-limit.js';
 import { Problem } from '../../common/problem.js';
 import { CONFIG, type Config } from '../../config/env.js';
 import { DB, type Db } from '../../database/db.js';
@@ -11,6 +13,8 @@ import { isAdult } from './age.js';
 import type { LoginDto, RegisterDto } from './auth.dto.js';
 
 export const REFRESH_DAYS = 30;
+/** Mots de passe faux acceptés pour un compte en 15 minutes. */
+const LOGIN_TRIES = 20;
 export const TERMS_VERSION = '2026-12-draft';
 export interface Client { ip: string; device?: string }
 export interface Tokens { accessToken: string; refreshToken: string }
@@ -28,7 +32,7 @@ export class AuthService {
     try {
       const userId = await this.db.transaction().execute(async (trx) => {
         const { id } = await trx.insertInto('users').values({ email: dto.email.trim().toLowerCase(), password_hash: passwordHash, date_of_birth: dto.dateOfBirth }).returning('id').executeTakeFirstOrThrow();
-        await trx.insertInto('user_profiles').values({ user_id: id, username: dto.username, display_name: dto.displayName.trim() }).execute();
+        await trx.insertInto('user_profiles').values({ user_id: id, username: dto.username, display_name: dto.displayName }).execute();
         await trx.insertInto('user_roles').values({ user_id: id, role_key: 'member' }).execute();
         const ip = hashIp(client.ip, this.config.jwtSecret);
         await trx.insertInto('user_consents').values((['terms', 'adult_content'] as const).map((kind) => ({ user_id: id, kind, version: TERMS_VERSION, granted: true, ip_hash: ip }))).execute();
@@ -44,10 +48,17 @@ export class AuthService {
   }
 
   async login(dto: LoginDto, client: Client): Promise<Tokens> {
+    // Compte par compte aussi : un robot qui change d'adresse ne peut pas essayer des milliers de mots de passe.
+    const key = `login:${createHmac('sha256', this.config.jwtSecret).update(dto.email.trim().toLowerCase()).digest('hex')}`;
+    if ((await hits(this.db, key)) >= LOGIN_TRIES) throw new Problem(429, 'too_many_attempts', 'Trop d’essais pour ce compte. Réessayez dans 15 minutes.');
     const user = await this.db.selectFrom('users').select(['id', 'password_hash', 'status']).where(sql<string>`lower(email)`, '=', dto.email.trim().toLowerCase()).executeTakeFirst();
     // Même travail si le compte n'existe pas, pour ne pas le révéler par le temps de réponse.
     const valid = await verify(user?.password_hash ?? (await this.dummyHash), dto.password);
-    if (!user || !valid || user.status !== 'active') throw new Problem(401, 'invalid_credentials', 'E-mail ou mot de passe incorrect.');
+    if (!user || !valid || user.status !== 'active') {
+      await hit(this.db, key, 15 * 60_000);
+      throw new Problem(401, 'invalid_credentials', 'E-mail ou mot de passe incorrect.');
+    }
+    await forget(this.db, key);
     return this.openSession(user.id, client);
   }
 

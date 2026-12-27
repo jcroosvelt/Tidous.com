@@ -52,6 +52,7 @@ export interface Database {
   payment_webhook_events: { id: Generated<string>; provider: string; event_id: string; signature_valid: boolean; processing_status: Generated<'processed' | 'ignored' | 'error' | 'rejected'>; error_message: Nullable<string>; received_at: Generated<Date>; processed_at: Nullable<Date> };
   creator_ledger_entries: { id: Generated<string>; creator_id: string; order_id: Nullable<string>; entry_type: 'sale' | 'commission' | 'refund' | 'commission_refund'; amount_usd: number; created_at: Generated<Date> };
   platform_settings: { id: Generated<boolean>; commission_bps: Nullable<number>; htg_per_usd: Nullable<string> };
+  rate_limits: { key: string; hits: number; expires_at: Date };
   audit_logs: { id: Generated<string>; actor_user_id: Nullable<string>; action: string; target_type: string; target_id: Nullable<string>; metadata_json: Generated<unknown>; ip_hash: Nullable<string>; created_at: Time };
 }
 

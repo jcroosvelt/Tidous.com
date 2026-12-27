@@ -1,16 +1,17 @@
+import { Omittable, Trim } from '../../common/input.js';
 import { Body, Controller, Get, Inject, Post } from '@nestjs/common';
-import { IsBoolean, IsDateString, IsOptional, IsString, IsUUID, Length, Matches } from 'class-validator';
+import { IsBoolean, IsDateString, IsString, IsUUID, Length, Matches } from 'class-validator';
 import { CurrentUser, type AuthUser } from '../../common/auth.guard.js';
 import { Problem } from '../../common/problem.js';
 import { DB, type Db } from '../../database/db.js';
 import { isAdult } from '../auth/age.js';
 
 export class CreatePerformerDto {
-  @IsString() @Length(2, 120) legalName: string;
+  @Trim() @IsString() @Length(2, 120) legalName: string;
   @Matches(/^\d{4}-\d{2}-\d{2}$/) @IsDateString({ strict: true }) dateOfBirth: string;
   @IsUUID() identityUploadId: string;
   /** La pièce du créateur lui-même : elle n'est demandée qu'une fois. */
-  @IsOptional() @IsBoolean() self?: boolean;
+  @Omittable() @IsBoolean() self?: boolean;
 }
 
 export async function claimUpload(trx: Db, userId: string, uploadId: string, kind: 'video' | 'photo' | 'identity') {

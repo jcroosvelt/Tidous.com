@@ -1,10 +1,11 @@
+import { Trim } from '../../common/input.js';
 import { Equals, IsDateString, IsEmail, IsOptional, IsString, Length, Matches, MaxLength } from 'class-validator';
 
 export class RegisterDto {
   @IsEmail() @MaxLength(254) email: string;
   @IsString() @Length(10, 128) password: string;
   @Matches(/^[a-zA-Z0-9_]{3,30}$/) username: string;
-  @IsString() @Length(1, 60) displayName: string;
+  @Trim() @IsString() @Length(1, 60) displayName: string;
   /** AAAA-MM-JJ */
   @Matches(/^\d{4}-\d{2}-\d{2}$/) @IsDateString({ strict: true }) dateOfBirth: string;
   @Equals(true) acceptTerms: boolean;

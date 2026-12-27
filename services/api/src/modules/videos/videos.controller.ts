@@ -1,3 +1,4 @@
+import { Omittable, Trim } from '../../common/input.js';
 import { requireCreator } from '../performers/creator.js';
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, ParseUUIDPipe, Post, Put, Query } from '@nestjs/common';
 import { Type } from 'class-transformer';
@@ -16,21 +17,21 @@ import { flaggedWords } from '../moderation/words.js';
 
 export class CreateVideoDto {
   @IsUUID() uploadId: string;
-  @IsString() @Length(3, 120) title: string;
-  @IsString() @MaxLength(2000) description: string = '';
+  @Trim() @IsString() @Length(3, 120) title: string;
+  @Trim() @IsString() @MaxLength(2000) description: string = '';
   @IsIn(['public', 'private']) visibility: 'public' | 'private';
   @IsArray() @ArrayUnique() @ArrayMaxSize(20) @IsUUID(undefined, { each: true }) performerIds: string[];
   /** Aucune personne n'apparaît dans la vidéo. */
   @IsBoolean() noPeople: boolean;
-  @IsOptional() @IsIn(['video', 'photo']) kind: 'video' | 'photo' = 'video';
-  @IsOptional() @IsIn(['free', 'subscribers', 'paid']) access: 'free' | 'subscribers' | 'paid' = 'free';
+  @Omittable() @IsIn(['video', 'photo']) kind: 'video' | 'photo' = 'video';
+  @Omittable() @IsIn(['free', 'subscribers', 'paid']) access: 'free' | 'subscribers' | 'paid' = 'free';
   /** Vide : suit le taux de change. */
   @IsOptional() @IsInt() @Min(100) @Max(MAX_PRICE) priceHtg?: number;
   @ValidateIf((o) => o.access === 'paid') @IsInt() @Min(50) @Max(MAX_PRICE) priceUsd?: number;
   /** Relie les médias d'une même publication. */
   @IsOptional() @IsUUID() groupId?: string;
   /** Story : visible 24 h après sa validation. */
-  @IsOptional() @IsBoolean() story: boolean = false;
+  @Omittable() @IsBoolean() story: boolean = false;
   /** Livraison d'une commande privée. */
   @IsOptional() @IsUUID() requestId?: string;
   /** L'auteur certifie détenir les droits et le consentement de toute personne visible. */
@@ -38,8 +39,8 @@ export class CreateVideoDto {
 }
 
 export class EditVideoDto {
-  @IsString() @Length(3, 120) title: string;
-  @IsString() @MaxLength(2000) description: string;
+  @Trim() @IsString() @Length(3, 120) title: string;
+  @Trim() @IsString() @MaxLength(2000) description: string;
   @IsIn(['public', 'private']) visibility: 'public' | 'private';
   @IsIn(['free', 'subscribers', 'paid']) access: 'free' | 'subscribers' | 'paid';
   @IsOptional() @IsInt() @Min(100) @Max(MAX_PRICE) priceHtg?: number;
@@ -52,7 +53,7 @@ export class SavedDto {
 
 export class ReportDto {
   @IsIn(['minor', 'no_consent', 'violence', 'spam', 'copyright', 'other']) reason: string;
-  @IsString() @MaxLength(1000) details: string = '';
+  @Trim() @IsString() @MaxLength(1000) details: string = '';
 }
 
 export class FeedDto {
@@ -232,6 +233,8 @@ export class VideosController {
     const video = await this.db.selectFrom('videos').select(['id', 'visibility']).where('id', '=', id).where('status', '=', 'published').executeTakeFirst();
     if (!video) throw notFound();
     if (video.visibility !== 'public') await this.videos.visible(user, id);
+    // Sans compte, rien n'identifie la personne : le même motif déjà en attente n'est pas empilé par un robot.
+    if (!user && (await this.db.selectFrom('video_reports').select('id').where('video_id', '=', id).where('reporter_user_id', 'is', null).where('reason', '=', dto.reason).where('status', '=', 'open').executeTakeFirst())) return;
     await this.db.insertInto('video_reports').values({ video_id: id, reporter_user_id: user?.id ?? null, reason: dto.reason, details: dto.details.trim() }).onConflict((c) => c.doNothing()).execute();
   }
 

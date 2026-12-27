@@ -16,7 +16,8 @@ async function boot(): Promise<Server> {
   await assertTidousDatabase(config.databaseUrl);
   const { createApp } = await import('./create-app.js');
   const app = await createApp(config);
-  if (config.env !== 'production') {
+  // La description complète de l'API n'est montrée que sur la machine de développement.
+  if (config.env === 'local') {
     const { DocumentBuilder, SwaggerModule } = await import('@nestjs/swagger');
     SwaggerModule.setup('docs', app, () => SwaggerModule.createDocument(app, new DocumentBuilder().setTitle('Tidous API').setVersion('1').addBearerAuth().build()));
   }

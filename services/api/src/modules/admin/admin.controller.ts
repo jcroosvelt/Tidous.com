@@ -1,3 +1,4 @@
+import { Trim } from '../../common/input.js';
 import { Body, Controller, Get, HttpCode, Inject, Param, ParseUUIDPipe, Post, Query, Req } from '@nestjs/common';
 import { Type } from 'class-transformer';
 import { IsDateString, IsIn, IsInt, IsOptional, IsString, Length, Max, Min } from 'class-validator';
@@ -14,7 +15,7 @@ export class GrantRoleDto {
   @IsIn(['creator', 'moderator', 'admin']) role: Role;
 }
 export class SuspendDto {
-  @IsString() @Length(3, 300) reason: string;
+  @Trim() @IsString() @Length(3, 300) reason: string;
 }
 export class PageDto {
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100) limit: number = 50;

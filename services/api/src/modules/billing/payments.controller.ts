@@ -1,3 +1,4 @@
+import { Trim } from '../../common/input.js';
 import { randomUUID } from 'node:crypto';
 import { Body, Controller, Get, HttpCode, Inject, Param, ParseUUIDPipe, Post, Req, type RawBodyRequest } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
@@ -34,7 +35,7 @@ export class SimulateDto {
 
 export class RefundDto {
   /** Numéro de la transaction de remboursement faite hors de l'application. */
-  @IsString() @Length(3, 80) reference: string;
+  @Trim() @IsString() @Length(3, 80) reference: string;
 }
 
 type Item = Pick<Sale, 'kind' | 'creatorId' | 'videoId' | 'months' | 'minutes' | 'requestId' | 'amountUsd' | 'commissionBps'> & { htg: number | null };

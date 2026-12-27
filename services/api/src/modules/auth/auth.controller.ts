@@ -9,6 +9,8 @@ import { AuthService, REFRESH_DAYS, type Tokens } from './auth.service.js';
 
 const COOKIE = 'tidous_rt';
 const strict = { default: { limit: 10, ttl: 60_000 } };
+/** Pas de création de comptes en série. Assez large pour une adresse partagée par plusieurs téléphones. */
+const signups = { default: { limit: 20, ttl: 3_600_000 } };
 /** Le navigateur envoie cet en-tête ; un formulaire tiers ne peut pas le faire (protection CSRF). */
 const isWeb = (req: FastifyRequest) => req.headers['x-tidous-client'] === 'web';
 const client = (req: FastifyRequest) => ({ ip: req.ip, device: req.headers['user-agent'] });
@@ -17,7 +19,7 @@ const client = (req: FastifyRequest) => ({ ip: req.ip, device: req.headers['user
 export class AuthController {
   constructor(private readonly auth: AuthService, @Inject(CONFIG) private readonly config: Config) {}
 
-  @Public() @Throttle(strict) @Post('register')
+  @Public() @Throttle(signups) @Post('register')
   async register(@Body() dto: RegisterDto, @Req() req: FastifyRequest, @Res({ passthrough: true }) res: FastifyReply) {
     return this.deliver(await this.auth.register(dto, client(req)), req, res);
   }

@@ -1,3 +1,4 @@
+import { Trim } from '../../common/input.js';
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, ParseUUIDPipe, Post, Put, Query } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { IsBoolean, IsOptional, IsString, IsUUID, Length } from 'class-validator';
@@ -10,7 +11,7 @@ import { requireCreator } from '../performers/creator.js';
 import { VideoQueries } from '../videos/videos.service.js';
 
 export class PlaylistDto {
-  @IsString() @Length(1, 80) title: string;
+  @Trim() @IsString() @Length(1, 80) title: string;
   /** Une liste publique paraît sur la chaîne : réservée aux créateurs. */
   @IsBoolean() public: boolean;
 }

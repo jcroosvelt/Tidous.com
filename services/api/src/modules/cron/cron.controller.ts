@@ -4,13 +4,14 @@ import { ModuleRef } from '@nestjs/core';
 import { Public } from '../../common/auth.guard.js';
 import { Problem } from '../../common/problem.js';
 import { CONFIG, type Config } from '../../config/env.js';
+import { DB, type Db } from '../../database/db.js';
 import { Renewals } from '../billing/renewals.service.js';
 import { CallsController } from '../communication/calls.controller.js';
 
 /** Déclenché par l'hébergeur : sur un hébergement à la demande, les minuteries ne tournent pas sans visiteurs. */
 @Controller({ path: 'cron', version: '1' })
 export class CronController {
-  constructor(@Inject(CONFIG) private readonly config: Config, private readonly renewals: Renewals, private readonly modules: ModuleRef) {}
+  constructor(@Inject(CONFIG) private readonly config: Config, private readonly renewals: Renewals, private readonly modules: ModuleRef, @Inject(DB) private readonly db: Db) {}
 
   @Public() @Get('daily')
   async daily(@Headers('authorization') authorization = '') {
@@ -18,6 +19,7 @@ export class CronController {
     const given = Buffer.from(authorization);
     if (!this.config.cronSecret || given.length !== expected.length || !timingSafeEqual(given, expected)) throw new Problem(401, 'unauthenticated', 'Connexion requise.');
     await this.renewals.run();
+    await this.db.deleteFrom('rate_limits').where('expires_at', '<', new Date()).execute();
     // L'instance déjà en service, pour ne pas en créer une seconde avec sa propre minuterie.
     if (this.config.modules.video) await this.modules.get(CallsController).expire();
     return { ok: true };

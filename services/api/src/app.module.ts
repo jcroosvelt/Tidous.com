@@ -2,6 +2,7 @@ import { DynamicModule, Inject, Module, OnApplicationShutdown } from '@nestjs/co
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AuthGuard } from './common/auth.guard.js';
+import { SharedRateLimits } from './common/rate-limit.js';
 import { CONFIG, type Config } from './config/env.js';
 import { createDb, DB, type Db } from './database/db.js';
 import { ConsoleEmailSender, EMAIL, UnconfiguredEmailSender, type EmailSender } from './integrations/email/email.sender.js';
@@ -43,14 +44,14 @@ export class AppModule implements OnApplicationShutdown {
   constructor(@Inject(DB) private readonly db: Db) {}
 
   static register(config: Config, email?: EmailSender): DynamicModule {
+    const db = createDb(config.databaseUrl);
     return {
       module: AppModule,
-      // Compteurs en mémoire : suffisant avec une seule instance, à déplacer dans Redis ensuite.
-      imports: [ThrottlerModule.forRoot([{ limit: 120, ttl: 60_000 }])],
+      imports: [ThrottlerModule.forRoot({ throttlers: [{ limit: 120, ttl: 60_000 }], storage: new SharedRateLimits(db) })],
       controllers: [AuthController, ProfilesController, ConsentsController, ContextController, AdminController, HealthController, MediaController, PerformersController, VideosController, ModerationController, BillingController, PayoutsController, PaymentsController, RequestsController, SocialController, LibraryController, CommunicationController, CallsController, LiveController, MessagingController, DevicesController, KeyBackupController, NotificationsController, CronController],
       providers: [
         { provide: CONFIG, useValue: config },
-        { provide: DB, useFactory: () => createDb(config.databaseUrl) },
+        { provide: DB, useValue: db },
         { provide: EMAIL, useValue: email ?? (config.env === 'local' ? new ConsoleEmailSender() : new UnconfiguredEmailSender()) },
         { provide: APP_GUARD, useClass: ThrottlerGuard },
         { provide: APP_GUARD, useClass: AuthGuard },

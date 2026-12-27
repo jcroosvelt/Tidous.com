@@ -1,3 +1,4 @@
+import { Trim } from '../../common/input.js';
 import { gourdes } from '../../database/money.js';
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, ParseUUIDPipe, Post, Put, Query } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
@@ -13,7 +14,7 @@ export class ReactionDto {
 }
 
 export class CommentDto {
-  @IsString() @Length(1, 1000) body: string;
+  @Trim() @IsString() @Length(1, 1000) body: string;
   @IsOptional() @IsUUID() parentId?: string;
 }
 

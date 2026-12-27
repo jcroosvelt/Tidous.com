@@ -1,14 +1,15 @@
+import { Omittable, Trim } from '../../common/input.js';
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, ParseUUIDPipe, Patch, Put } from '@nestjs/common';
-import { IsIn, IsOptional, IsString, Length, MaxLength } from 'class-validator';
+import { IsIn, IsString, Length, MaxLength } from 'class-validator';
 import { sql } from 'kysely';
 import { CurrentUser, OptionalAuth, type AuthUser } from '../../common/auth.guard.js';
 import { Problem } from '../../common/problem.js';
 import { DB, type Db } from '../../database/db.js';
 
 export class UpdateProfileDto {
-  @IsOptional() @IsString() @Length(1, 60) displayName?: string;
-  @IsOptional() @IsString() @MaxLength(500) bio?: string;
-  @IsOptional() @IsIn(['public', 'private']) visibility?: 'public' | 'private';
+  @Omittable() @Trim() @IsString() @Length(1, 60) displayName?: string;
+  @Omittable() @Trim() @IsString() @MaxLength(500) bio?: string;
+  @Omittable() @IsIn(['public', 'private']) visibility?: 'public' | 'private';
 }
 
 const notFound = () => new Problem(404, 'profile_not_found', 'Profil introuvable.');

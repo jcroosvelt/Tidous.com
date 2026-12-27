@@ -1,3 +1,4 @@
+import { Trim } from '../../common/input.js';
 import { createReadStream } from 'node:fs';
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, ParseUUIDPipe, Post, StreamableFile } from '@nestjs/common';
 import { sql } from 'kysely';
@@ -21,7 +22,7 @@ export class MessageDecisionDto extends DecisionDto {
 }
 
 export class WordDto {
-  @IsString() @Length(2, 40) word: string;
+  @Trim() @IsString() @Length(2, 40) word: string;
 }
 
 const gone = () => new Problem(404, 'not_found', 'Élément introuvable ou déjà traité.');
