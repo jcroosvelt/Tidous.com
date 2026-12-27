@@ -1,6 +1,7 @@
 import type { ButtonHTMLAttributes, ComponentChildren, InputHTMLAttributes } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import logo from '@flutter/assets/images/logo-horizontal-clair.webp';
+import silhouette from '@flutter/assets/images/silhouette.webp';
 import { tr } from '../lib/i18n';
 import { back } from '../lib/router';
 import { signal, useSignal } from '../lib/store';
@@ -42,7 +43,8 @@ export function Field({ label, error, helper, ...rest }: InputHTMLAttributes<HTM
   );
 }
 
-export const Spinner = () => <div class="spinner" role="progressbar" aria-label={tr('Chargement…')} />;
+/** Attente : la silhouette du logo tourne sur elle-même. */
+export const Spinner = ({ height = 56 }: { height?: number }) => <img class="spinner" src={silhouette} alt="" role="progressbar" aria-label={tr('Chargement…')} style={{ height: `${height}px` }} />;
 export const Center = ({ children }: { children: ComponentChildren }) => <div class="center">{children}</div>;
 
 /** Couleur et initiale tirées du nom. */

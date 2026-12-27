@@ -1,3 +1,4 @@
+import '../../../core/widgets/loading.dart';
 import '../../../core/i18n/i18n.dart';
 
 import 'package:dio/dio.dart';
@@ -121,7 +122,7 @@ class WatchPage extends ConsumerWidget {
           .watch(videoProvider(id))
           .when(
             skipLoadingOnReload: true,
-            loading: () => const Center(child: CircularProgressIndicator()),
+            loading: () => const Center(child: Loading()),
             error: (e, _) => Center(child: Text(errorMessage(e))),
             data: (video) => ListView(
               padding: const EdgeInsets.all(16),

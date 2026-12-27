@@ -1,3 +1,4 @@
+import '../../../core/widgets/loading.dart';
 import '../../../core/i18n/i18n.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -320,7 +321,13 @@ class _UploadPageState extends ConsumerState<UploadPage> {
           if (_busy)
             Padding(
               padding: const EdgeInsets.only(top: 12),
-              child: LinearProgressIndicator(value: _progress > 0 && _progress < 1 ? _progress : null),
+              child: Column(
+                children: [
+                  const Loading(),
+                  // La barre dit où en est l'envoi.
+                  if (_progress > 0 && _progress < 1) Padding(padding: const EdgeInsets.only(top: 8), child: LinearProgressIndicator(value: _progress)),
+                ],
+              ),
             ),
           const SizedBox(height: 16),
           FilledButton(onPressed: _busy ? null : _publish, child: Text(_busy ? (_files.length > 1 ? tr('Envoi {0} sur {1}…', [_current, _files.length]) : tr('Envoi en cours…')) : tr('Publier'))),

@@ -1,3 +1,4 @@
+import '../../../core/widgets/loading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -28,7 +29,7 @@ class HistoryPage extends ConsumerWidget {
         actions: [if (history.value?.isNotEmpty ?? false) IconButton(tooltip: tr('Tout effacer'), icon: const Icon(Icons.delete_sweep_outlined), onPressed: () => _forget(context, ref))],
       ),
       body: history.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const Center(child: Loading()),
         error: (e, _) => Center(child: Text(errorMessage(e))),
         data: (items) => items.isEmpty
             ? Center(child: Text(tr('Aucune vidéo regardée.')))

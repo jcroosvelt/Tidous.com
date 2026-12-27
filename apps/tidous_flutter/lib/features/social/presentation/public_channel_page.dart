@@ -1,3 +1,4 @@
+import '../../../core/widgets/loading.dart';
 import '../../../core/i18n/i18n.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -36,7 +37,7 @@ class PublicChannelPage extends ConsumerWidget {
       body: ref
           .watch(channelProvider(username))
           .when(
-            loading: () => const Center(child: CircularProgressIndicator()),
+            loading: () => const Center(child: Loading()),
             error: (e, _) => Center(child: Text(errorMessage(e))),
             data: (channel) => ListView(
               padding: const EdgeInsets.all(16),

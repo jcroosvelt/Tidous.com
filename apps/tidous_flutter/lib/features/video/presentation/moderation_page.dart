@@ -1,3 +1,4 @@
+import '../../../core/widgets/loading.dart';
 import '../../addresses/presentation/admin_domains.dart';
 import '../../billing/presentation/admin_payouts.dart';
 import '../../communication/data/communication.dart';
@@ -71,7 +72,7 @@ class ModerationPage extends ConsumerWidget {
       body: ref
           .watch(queueProvider)
           .when(
-            loading: () => const Center(child: CircularProgressIndicator()),
+            loading: () => const Center(child: Loading()),
             error: (e, _) => Center(child: Text(errorMessage(e))),
             data: (queue) {
               final people = (queue['performers'] as List).cast<Map<String, dynamic>>();

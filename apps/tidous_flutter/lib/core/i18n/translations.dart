@@ -1036,4 +1036,5 @@ const translations = <String, List<String>>{
   'Il faut au moins 1000 abonnés pour avoir votre adresse.': ['You need at least 1000 followers to get your address.', 'Se necesitan al menos 1000 seguidores para tener su dirección.', 'São necessários pelo menos 1000 seguidores para ter seu endereço.'],
   'Aucun créateur à cette adresse.': ['No creator at this address.', 'No hay ningún creador en esta dirección.', 'Nenhum criador neste endereço.'],
   'Ce domaine n’attend pas d’activation.': ['This domain is not waiting for activation.', 'Este dominio no espera activación.', 'Este domínio não aguarda ativação.'],
+  'Chargement…': ['Loading…', 'Cargando…', 'Carregando…'],
 };

@@ -1,3 +1,4 @@
+import '../../../core/widgets/loading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -37,7 +38,7 @@ class RequestsPage extends ConsumerWidget {
     body: ref
         .watch(requestsProvider)
         .when(
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const Center(child: Loading()),
           error: (e, _) => Center(child: Text(errorMessage(e))),
           data: (items) => items.isEmpty ? Center(child: Text(tr('Aucune commande pour le moment.'))) : ListView(padding: const EdgeInsets.all(12), children: [for (final r in items) _RequestCard(r)]),
         ),

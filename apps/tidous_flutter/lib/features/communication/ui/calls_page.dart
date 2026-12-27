@@ -1,3 +1,4 @@
+import '../../../core/widgets/loading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -27,7 +28,7 @@ class CallsPage extends ConsumerWidget {
           : ref
                 .watch(callsProvider)
                 .when(
-                  loading: () => const Center(child: CircularProgressIndicator()),
+                  loading: () => const Center(child: Loading()),
                   error: (e, _) => Center(child: Text(errorMessage(e))),
                   data: (calls) => calls.due.isEmpty && calls.items.isEmpty
                       ? Center(child: Text(tr('Aucun appel pour le moment.')))

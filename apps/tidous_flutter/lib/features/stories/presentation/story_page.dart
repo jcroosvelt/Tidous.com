@@ -1,3 +1,4 @@
+import '../../../core/widgets/loading.dart';
 import '../../../core/i18n/i18n.dart';
 
 import 'dart:async';
@@ -50,7 +51,7 @@ class _StoryPageState extends ConsumerState<StoryPage> {
         appBar: AppBar(
           leading: IconButton(tooltip: tr('Fermer'), icon: const Icon(Icons.close), onPressed: _close),
         ),
-        body: Center(child: ref.watch(storiesProvider).isLoading ? const CircularProgressIndicator() : Text(tr('Cette story n’est plus disponible.'))),
+        body: Center(child: ref.watch(storiesProvider).isLoading ? const Loading() : Text(tr('Cette story n’est plus disponible.'))),
       );
     }
     final story = stories[_index];
@@ -167,7 +168,7 @@ class _MediaState extends ConsumerState<_Media> {
   @override
   Widget build(BuildContext context) {
     final story = ref.watch(videoProvider(widget.id)).value;
-    if (story == null) return const Center(child: CircularProgressIndicator());
+    if (story == null) return const Center(child: Loading());
     _start(story);
     final controller = _controller;
     return Stack(
@@ -180,7 +181,7 @@ class _MediaState extends ConsumerState<_Media> {
             child: AspectRatio(aspectRatio: controller.value.aspectRatio, child: VideoPlayer(controller)),
           )
         else
-          const Center(child: CircularProgressIndicator()),
+          const Center(child: Loading()),
         if (story.locked)
           Align(
             alignment: Alignment.bottomCenter,

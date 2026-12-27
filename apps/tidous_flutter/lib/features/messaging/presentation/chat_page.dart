@@ -1,3 +1,4 @@
+import '../../../core/widgets/loading.dart';
 import '../../../core/i18n/i18n.dart';
 
 import '../../communication/data/communication.dart';
@@ -176,7 +177,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
       ),
       body: KeyGate(
         child: thread == null
-            ? Center(child: loaded.hasError ? Text(errorMessage(loaded.error!)) : const CircularProgressIndicator())
+            ? Center(child: loaded.hasError ? Text(errorMessage(loaded.error!)) : const Loading())
             : Column(
                 children: [
                   Padding(

@@ -1,3 +1,4 @@
+import '../../../core/widgets/loading.dart';
 import '../../../core/i18n/i18n.dart';
 
 import 'package:flutter/services.dart';
@@ -236,7 +237,7 @@ class _CommentsSectionState extends ConsumerState<CommentsSection> {
         const SizedBox(height: 10),
         ...comments.when(
           skipLoadingOnReload: true,
-          loading: () => [const Center(child: CircularProgressIndicator())],
+          loading: () => [const Center(child: Loading())],
           error: (e, _) => [Text(errorMessage(e))],
           data: (data) => [
             if (data.items.isEmpty && enabled)

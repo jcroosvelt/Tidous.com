@@ -1,3 +1,4 @@
+import '../../../core/widgets/loading.dart';
 import '../../../core/i18n/i18n.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,7 +22,7 @@ class SavedPage extends ConsumerWidget {
     body: ref
         .watch(savedProvider)
         .when(
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const Center(child: Loading()),
           error: (e, _) => Center(child: Text(errorMessage(e))),
           data: (items) => items.isEmpty ? Center(child: Text(tr('Aucune publication enregistrée.'))) : ListView(padding: const EdgeInsets.all(16), children: [for (final v in items) VideoTile(v)]),
         ),

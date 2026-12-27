@@ -1,3 +1,4 @@
+import '../../../core/widgets/loading.dart';
 import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -79,7 +80,7 @@ class _CheckoutState extends ConsumerState<_Checkout> {
               ),
             const SizedBox(height: 16),
             if (config == null)
-              const Center(child: CircularProgressIndicator())
+              const Center(child: Loading())
             else if (!config.available || !config.test)
               Text(tr('Le paiement n’est pas encore activé.'))
             else ...[

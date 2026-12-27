@@ -1,3 +1,4 @@
+import '../../../core/widgets/loading.dart';
 import '../../../core/i18n/i18n.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -25,7 +26,7 @@ class ConversationsPage extends ConsumerWidget {
       child: ref
           .watch(conversationsProvider)
           .when(
-            loading: () => const Center(child: CircularProgressIndicator()),
+            loading: () => const Center(child: Loading()),
             error: (e, _) => Center(child: Text(errorMessage(e))),
             data: (items) => items.isEmpty
                 ? Center(

@@ -1,3 +1,4 @@
+import '../../../core/widgets/loading.dart';
 import '../../../core/i18n/i18n.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -39,7 +40,7 @@ class _SharedPageState extends ConsumerState<SharedPage> {
   Widget build(BuildContext context) => Scaffold(
     body: Center(
       child: _error == null
-          ? const CircularProgressIndicator()
+          ? const Loading()
           : Column(
               mainAxisSize: MainAxisSize.min,
               spacing: 12,

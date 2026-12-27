@@ -1,3 +1,4 @@
+import '../../../core/widgets/loading.dart';
 import '../../../core/i18n/i18n.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -47,7 +48,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
         title: Text(tr('Notifications')),
       ),
       body: items == null
-          ? Center(child: inbox.hasError ? Text(errorMessage(inbox.error!)) : const CircularProgressIndicator())
+          ? Center(child: inbox.hasError ? Text(errorMessage(inbox.error!)) : const Loading())
           : items.isEmpty
           ? Center(child: Text(tr('Aucune notification.')))
           : ListView(

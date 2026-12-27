@@ -1,3 +1,4 @@
+import '../../../core/widgets/loading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -73,7 +74,7 @@ class FinancePage extends ConsumerWidget {
         title: Text(tr('Finances')),
       ),
       body: finance.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const Center(child: Loading()),
         error: (e, _) => Center(child: Text(errorMessage(e))),
         data: (f) => ListView(
           padding: const EdgeInsets.all(12),

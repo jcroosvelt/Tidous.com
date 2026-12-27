@@ -3,6 +3,7 @@ import '../../../core/i18n/i18n.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/color_tokens.dart';
+import '../../../core/widgets/loading.dart';
 
 class SplashPage extends StatelessWidget {
   const SplashPage({super.key});
@@ -15,14 +16,11 @@ class SplashPage extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Image(image: AssetImage('assets/images/logo-vertical-clair.webp'), width: 250, semanticLabel: 'Tidous'),
-            SizedBox(height: 16),
-            Text(tr('Regarde. Partage. Connecte-toi.'), style: TextStyle(color: Colors.white)),
-            SizedBox(height: 90),
-            SizedBox(
-              width: 100,
-              child: LinearProgressIndicator(color: TidousColors.pink, backgroundColor: TidousColors.purple, minHeight: 5),
-            ),
+            const Loading(size: 170),
+            const SizedBox(height: 14),
+            Image.asset('assets/images/nom-clair.webp', width: 250, semanticLabel: 'Tidous'),
+            const SizedBox(height: 16),
+            Text(tr('Regarde. Partage. Connecte-toi.'), style: const TextStyle(color: Colors.white)),
           ],
         ),
       ),

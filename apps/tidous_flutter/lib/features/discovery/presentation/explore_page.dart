@@ -1,3 +1,4 @@
+import '../../../core/widgets/loading.dart';
 import '../../../core/i18n/i18n.dart';
 
 import 'dart:async';
@@ -54,7 +55,7 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
             child: ref
                 .watch(searchProvider(_query))
                 .when(
-                  loading: () => const Center(child: CircularProgressIndicator()),
+                  loading: () => const Center(child: Loading()),
                   error: (e, _) => Center(child: Text(errorMessage(e))),
                   data: (found) => found.creators.isEmpty && found.videos.isEmpty
                       ? Center(child: Text(tr('Aucun résultat.')))

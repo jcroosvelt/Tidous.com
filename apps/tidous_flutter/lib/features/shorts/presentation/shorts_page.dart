@@ -1,3 +1,4 @@
+import '../../../core/widgets/loading.dart';
 import '../../../core/i18n/i18n.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -31,7 +32,7 @@ class _ShortsPageState extends ConsumerState<ShortsPage> {
     body: ref
         .watch(shortsProvider)
         .when(
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const Center(child: Loading()),
           error: (e, _) => Center(child: Text(errorMessage(e))),
           data: (shorts) => shorts.isEmpty
               ? Center(
@@ -118,7 +119,7 @@ class _ShortState extends ConsumerState<_Short> {
               child: SizedBox(width: controller.value.size.width, height: controller.value.size.height, child: VideoPlayer(controller)),
             )
           else
-            const Center(child: CircularProgressIndicator()),
+            const Center(child: Loading()),
           // Voiles sombres pour que le texte reste lisible sur une image claire.
           const IgnorePointer(
             child: DecoratedBox(

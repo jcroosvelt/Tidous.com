@@ -23,12 +23,19 @@ def trim(img, width):
 
 vertical = Image.open(root / 'assets/brand/tidous-vertical.png').convert('RGBA')
 horizontal = Image.open(root / 'assets/brand/tidous-horizontal.png').convert('RGBA')
-emblem = vertical.crop((0, 0, vertical.width, int(vertical.height * 0.575)))
+# La silhouette et son anneau s'arrêtent à 66 % de la hauteur, le nom commence à 71 %.
+CUT = int(vertical.height * 0.69)
+emblem = vertical.crop((0, 0, vertical.width, CUT))
 emblem = emblem.crop(emblem.getchannel('A').getbbox())
 
 assets = app / 'assets/images'
 light(trim(horizontal, 720)).save(assets / 'logo-horizontal-clair.webp', lossless=True, method=6, exact=True)
 light(trim(vertical, 640)).save(assets / 'logo-vertical-clair.webp', lossless=True, method=6, exact=True)
+
+# Silhouette seule (elle tourne pendant les chargements) et nom seul, pour l'écran d'ouverture.
+light(trim(emblem, 240)).save(assets / 'silhouette.webp', lossless=True, method=6, exact=True)
+name = vertical.crop((0, CUT, vertical.width, vertical.height))
+light(trim(name, 560)).save(assets / 'nom-clair.webp', lossless=True, method=6, exact=True)
 
 def icon(size, fill=0.8):
     canvas = Image.new('RGBA', (size, size), (255, 255, 255, 255))
@@ -43,3 +50,5 @@ icon(48, 0.95).save(app / 'web/favicon.png')
 for size in (192, 512):
     icon(size).save(app / f'web/icons/Icon-{size}.png', optimize=True)
     icon(size, 0.62).save(app / f'web/icons/Icon-maskable-{size}.png', optimize=True)
+# L'icône d'origine, telle qu'elle est proposée dans le choix des icônes.
+icon(192, 0.86).save(app / 'assets/icons/tidous.png', optimize=True)

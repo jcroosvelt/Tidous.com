@@ -1,3 +1,4 @@
+import '../../../core/widgets/loading.dart';
 import '../../../core/i18n/i18n.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -26,7 +27,7 @@ class PlansPage extends ConsumerWidget {
       body: ref
           .watch(plansProvider)
           .when(
-            loading: () => const Center(child: CircularProgressIndicator()),
+            loading: () => const Center(child: Loading()),
             error: (e, _) => Center(child: Text(errorMessage(e))),
             data: (plans) => ListView(
               padding: const EdgeInsets.all(20),

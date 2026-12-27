@@ -1,3 +1,4 @@
+import '../../../core/widgets/loading.dart';
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -139,7 +140,7 @@ class _LiveRoomPageState extends ConsumerState<LiveRoomPage> {
           ? SafeArea(
               child: Stack(
                 children: [
-                  Center(child: _error == null ? const CircularProgressIndicator() : Text(_error!, textAlign: TextAlign.center)),
+                  Center(child: _error == null ? const Loading() : Text(_error!, textAlign: TextAlign.center)),
                   IconButton(tooltip: tr('Retour'), icon: const Icon(Icons.arrow_back), onPressed: _leave),
                 ],
               ),

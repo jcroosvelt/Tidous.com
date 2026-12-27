@@ -1,3 +1,4 @@
+import '../../../core/widgets/loading.dart';
 import '../../../core/i18n/i18n.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -70,7 +71,7 @@ class _KeyGateState extends ConsumerState<KeyGate> {
   Widget build(BuildContext context) {
     final state = ref.watch(messagingKeyProvider);
     final key = state.value;
-    if (key == null) return Center(child: state.hasError ? Text(errorMessage(state.error!)) : const CircularProgressIndicator());
+    if (key == null) return Center(child: state.hasError ? Text(errorMessage(state.error!)) : const Loading());
     if (key.status == KeyStatus.ready) return widget.child;
     final setup = key.status == KeyStatus.needsPassword;
     return ListView(

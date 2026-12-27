@@ -19,6 +19,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="preload" as="image" href="assets/assets/images/logo-horizontal-clair.webp">
+  <link rel="preload" as="image" href="assets/assets/images/silhouette.webp">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="description" content="Tidous, plateforme vidéo et sociale réservée aux adultes (18 ans et plus) : créateurs vérifiés, vidéos et photos, messagerie chiffrée. En français, anglais, espagnol et portugais.">
   <!-- Contenu pour adultes : les moteurs de recherche et les filtres parentaux doivent le savoir. -->
@@ -72,7 +73,7 @@
   -->
   <!-- Accueil en HTML simple : visible tout de suite, pendant que l'application se télécharge derrière. -->
   <div id="splash">
-    <img src="assets/assets/images/logo-horizontal-clair.webp" alt="Tidous.com" width="300">
+    <img id="logo" src="assets/assets/images/logo-horizontal-clair.webp" alt="Tidous.com" width="300">
     <div id="choices" hidden>
       <p id="t-warning">Tidous est réservé aux personnes de 18 ans et plus.</p>
       <button id="b-adult" class="main"></button>
@@ -82,7 +83,7 @@
       <a id="t-privacy" href="/confidentialite">Politique de confidentialité</a>
     </div>
     <div id="wait" hidden>
-      <div class="spin"></div>
+      <img class="spin" src="assets/assets/images/silhouette.webp" alt="" width="120">
       <p id="t-wait"></p>
       <button id="b-retry" class="main" hidden onclick="location.reload()"></button>
     </div>
@@ -103,8 +104,9 @@
     #languages { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 8px; }
     #languages button { padding: 8px 16px; background: #1b1631; color: #f3dfe8; }
     #languages button[aria-pressed=true] { background: #d60070; color: #fff; }
-    #splash .spin { width: 36px; height: 36px; border-radius: 50%; border: 3px solid #2a2342; border-top-color: #e6006f; animation: spin .9s linear infinite; }
-    @keyframes spin { to { transform: rotate(360deg); } }
+    /* La silhouette du logo tourne sur elle-même pendant l'attente. */
+    #splash img.spin { width: 120px; animation: spin 1.4s linear infinite; }
+    @keyframes spin { from { transform: perspective(500px) rotateY(0); } to { transform: perspective(500px) rotateY(360deg); } }
   </style>
   <script>
     (function () {
@@ -153,6 +155,7 @@
         window.tidousChoice = choice;
         by('choices').hidden = true;
         by('wait').hidden = false;
+        by('logo').hidden = true;
         slow = setTimeout(function () { by('t-wait').textContent = texts[language][6]; by('b-retry').hidden = false; }, 20000);
         start();
       }

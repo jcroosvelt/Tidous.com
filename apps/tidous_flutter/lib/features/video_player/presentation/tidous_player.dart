@@ -1,3 +1,4 @@
+import '../../../core/widgets/loading.dart';
 import '../../../core/i18n/i18n.dart';
 
 import 'dart:async';
@@ -83,7 +84,7 @@ class _TidousPlayerState extends State<TidousPlayer> {
         aspectRatio: 16 / 9,
         child: ColoredBox(
           color: Colors.black,
-          child: Center(child: _failed ? Text(tr('Lecture impossible sur cet appareil.')) : const CircularProgressIndicator(color: TidousColors.pink)),
+          child: Center(child: _failed ? Text(tr('Lecture impossible sur cet appareil.')) : const Loading()),
         ),
       );
     }
@@ -182,7 +183,7 @@ class _SurfaceState extends State<_Surface> {
                     ),
                 ],
               ),
-              if (value.isBuffering) const Center(child: CircularProgressIndicator(color: TidousColors.pink)),
+              if (value.isBuffering) const Center(child: Loading()),
               if (visible) ...[
                 Center(
                   child: Row(

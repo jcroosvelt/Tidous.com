@@ -1,3 +1,4 @@
+import '../../../core/widgets/loading.dart';
 import '../../../core/i18n/i18n.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -68,7 +69,7 @@ class _SuggestionsState extends ConsumerState<Suggestions> {
               children: [for (var j = i; j < i + columns; j++) Expanded(child: j < _videos.length ? VideoCard(_videos[j]) : const SizedBox())],
             ),
           ),
-        if (_busy) const Center(child: CircularProgressIndicator()) else if (_next != null) OutlinedButton(onPressed: _load, child: Text(tr('Voir plus'))),
+        if (_busy) const Center(child: Loading()) else if (_next != null) OutlinedButton(onPressed: _load, child: Text(tr('Voir plus'))),
       ],
     );
   }
