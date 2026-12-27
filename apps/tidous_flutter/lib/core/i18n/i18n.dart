@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../web/entry.dart';
 import 'translations.dart';
 
 /// Langues proposées, chacune nommée dans sa propre langue.
@@ -26,8 +27,15 @@ class Language extends Notifier<String> {
   @override
   String build() {
     final device = WidgetsBinding.instance.platformDispatcher.locale.languageCode;
-    _language = languages.containsKey(device) ? device : 'fr';
-    _restore();
+    // La langue choisie sur la page d'accueil du site l'emporte.
+    final chosen = entryLanguage;
+    _language = chosen ?? (languages.containsKey(device) ? device : 'fr');
+    if (chosen == null) {
+      _restore();
+    } else {
+      rememberLanguage(chosen);
+      choose(chosen);
+    }
     return _language;
   }
 
@@ -41,12 +49,14 @@ class Language extends Notifier<String> {
   }
 
   void _apply(String code) {
+    rememberLanguage(code);
     _language = code;
     state = code;
   }
 
   Future<void> choose(String code) async {
-    _apply(code);
+    // Depuis build(), l'état n'existe pas encore.
+    if (ref.mounted && _language != code) _apply(code);
     try {
       await const FlutterSecureStorage().write(key: _key, value: code);
     } catch (_) {}

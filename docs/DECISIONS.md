@@ -107,3 +107,7 @@ Cadrage selon le document « Architecture LiveKit modulaire » remis par le prop
 | D68 | Le créateur fixe la durée de son appel vidéo avec son prix (1 à 180 minutes). La durée achetée ne change plus ; le serveur met fin à l'appel. |
 | D69 | Commandes privées : le client décrit sa demande (texte lisible par l'équipe, mots surveillés), le créateur qui les accepte propose prix et délai, le client paie, puis le créateur livre à lui seul. Les médias passent par la publication ordinaire (identités vérifiées). La vente n'entre dans les revenus qu'à la livraison ; un retard se règle par remboursement de l'équipe. |
 | D70 | Temps réel par WebSocket (`/v1/realtime`) : la base annonce les changements (`LISTEN/NOTIFY`), le serveur ne transmet aucun contenu et l'application relit par l'API. Un message signalé est joint en clair par la personne qui signale. Un compte suspendu ne se connecte plus et ses publications sont masquées, sans rien effacer. |
+
+## Accueil Web en HTML simple
+
+Le moteur de Flutter Web pèse environ 3 Mo compressés. La porte d'âge est donc une page HTML (web/index.html), visible tout de suite ; l'application se télécharge derrière et ne s'ouvre qu'après le choix (web/flutter_bootstrap.js). Une personne déjà connectée ne la voit pas. Les textes de cette page sont dans web/index.html (fr, en, es, pt).

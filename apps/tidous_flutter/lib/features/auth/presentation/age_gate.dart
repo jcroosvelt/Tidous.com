@@ -4,18 +4,23 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/web/entry.dart';
 import '../../../core/widgets/brand.dart';
 import 'session_provider.dart';
 
 /// Un choix fait une fois par le visiteur, gardé tant que l'application reste ouverte.
 class Flag extends Notifier<bool> {
+  Flag([this.initial = false]);
+  final bool initial;
+
   @override
-  bool build() => false;
+  bool build() => initial;
   void set() => state = true;
 }
 
-final adultConfirmedProvider = NotifierProvider<Flag, bool>(Flag.new);
-final previewOpenedProvider = NotifierProvider<Flag, bool>(Flag.new);
+// Sur le Web, ces choix sont déjà faits sur la page d'accueil, affichée avant l'application.
+final adultConfirmedProvider = NotifierProvider<Flag, bool>(() => Flag(entryAdult));
+final previewOpenedProvider = NotifierProvider<Flag, bool>(() => Flag(entryPreview));
 
 /// Un visiteur sans compte confirme sa majorité avant toute autre chose : aperçus, connexion ou inscription.
 class AgeGate extends ConsumerWidget {

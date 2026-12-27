@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/web/entry.dart';
 import '../data/auth_repository.dart';
 import '../domain/profile.dart';
 
@@ -8,13 +9,18 @@ class SessionNotifier extends AsyncNotifier<Profile?> {
   @override
   Future<Profile?> build() async {
     try {
-      return await ref.read(authRepositoryProvider).restore();
+      final profile = await ref.read(authRepositoryProvider).restore();
+      rememberSignedIn(profile != null);
+      return profile;
     } catch (_) {
       return null; // serveur injoignable au démarrage : on propose la connexion
     }
   }
 
-  void signedIn(Profile profile) => state = AsyncData(profile);
+  void signedIn(Profile profile) {
+    rememberSignedIn(true);
+    state = AsyncData(profile);
+  }
 
   Future<void> logout() async {
     try {
@@ -22,6 +28,7 @@ class SessionNotifier extends AsyncNotifier<Profile?> {
     } catch (_) {
       // La session locale est déjà effacée.
     }
+    rememberSignedIn(false);
     state = const AsyncData(null);
   }
 }
