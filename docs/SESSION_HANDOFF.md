@@ -44,3 +44,5 @@ vrai téléphone.
 ## Bunny (28/12/2026)
 
 Codé côté serveur (`integrations/storage/bunny.ts`), site (`lib/upload.ts`, `lib/media.ts`, lecteur HLS chargé à la demande) et application (`upload_transfer.dart`). Essayé avec un faux Bunny : publication, traitement, lecture, aperçu visiteur, photo. **Non actif** tant que les variables de DEPLOYMENT.md, « Bunny », ne sont pas dans Vercel ; liste de contrôle au même endroit. Application non essayée sur un téléphone, aucun APK construit. Pas de nouvelle migration.
+
+28/12/2026 (suite) : le propriétaire a ajouté `BUNNY_API_KEY` dans Vercel ; `/health` répond `"bunny":"prêt"`. Reste le contrôle réel (DEPLOYMENT.md, « Bunny ») : publier depuis un compte créateur non administrateur, car un administrateur ne valide pas sa propre pièce.

@@ -83,9 +83,9 @@ Reste à faire :
 - Le serveur refuse de démarrer sur une base qui ne contient pas les tables de Tidous.
 - Vérifié en ligne le 27/12/2026 : inscription, connexion, profil, renouvellement de session, listes, déconnexion, origine du site, refus d'un jeton faux en temps réel. Non vérifié : messages en direct entre deux comptes, détection d'Haïti, tâche quotidienne.
 
-## Bunny : vidéo et stockage (code prêt, NON ACTIF)
+## Bunny : vidéo et stockage (réglé, contrôle réel à faire)
 
-Essayé seulement contre un faux Bunny. **Jamais essayé avec un vrai compte** : ne rien annoncer comme actif avant le contrôle ci-dessous.
+Depuis le 28/12/2026, `/health` en ligne répond `"bunny":"prêt"` : le compte est relié et réglé. **Aucune publication réelle n'a encore été vérifiée** : ne rien annoncer comme fonctionnel avant le contrôle ci-dessous.
 
 Avant de payer : faire confirmer par écrit au support Bunny que le contenu pour adultes avec vérification d'âge est accepté.
 
