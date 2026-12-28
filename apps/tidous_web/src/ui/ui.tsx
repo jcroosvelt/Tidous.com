@@ -52,6 +52,12 @@ export const PrivacyLink = () => (
   </a>
 );
 
+export const TermsLink = () => (
+  <a class="privacy" href={`/conditions#${language.get()}`}>
+    {tr('Conditions d’utilisation')}
+  </a>
+);
+
 /** Attente : la silhouette du logo tourne sur elle-même. */
 export const Spinner = ({ height = 56 }: { height?: number }) => <img class="spinner" src={silhouette} alt="" role="progressbar" aria-label={tr('Chargement…')} style={{ height: `${height}px` }} />;
 /** Attente, erreur, puis le contenu : le même déroulé pour toute liste lue au serveur. */
@@ -167,7 +173,7 @@ export function AppBar({ title, leading, actions }: { title?: ComponentChildren;
   return (
     <header class="appbar">
       {leading}
-      <h1>{title}</h1>
+      {title ? <h1>{title}</h1> : <span class="grow" />}
       <div class="actions">{actions}</div>
     </header>
   );

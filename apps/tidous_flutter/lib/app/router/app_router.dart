@@ -35,6 +35,7 @@ import '../../features/messaging/presentation/conversations_page.dart';
 import '../../features/notifications/presentation/notifications_page.dart';
 import '../../features/stories/presentation/story_page.dart';
 import '../../features/profile/presentation/edit_profile_page.dart';
+import '../../features/settings/presentation/account_pages.dart';
 import '../../features/settings/presentation/sessions_page.dart';
 import '../../features/settings/presentation/settings_page.dart';
 import '../../features/shell/presentation/splash_page.dart';
@@ -54,7 +55,7 @@ String? guard({required bool loading, required bool signedIn, required String pa
   if (loading) return path == '/chargement' ? null : '/chargement';
   final authPage = path == '/connexion' || path == '/inscription' || path == '/mot-de-passe';
   // Sans compte : accueil, exploration, aperçus et confidentialité seulement.
-  final open = path == '/' || path == '/explorer' || path == '/confidentialite' || path.startsWith('/video/') || path.startsWith('/c/');
+  final open = path == '/' || path == '/explorer' || path == '/confidentialite' || path == '/conditions' || path.startsWith('/video/') || path.startsWith('/c/');
   if (!signedIn) {
     if (path == '/chargement') return '/';
     return authPage || open ? null : '/connexion';
@@ -91,7 +92,8 @@ final routerProvider = Provider<GoRouter>((ref) {
     },
     errorBuilder: (_, _) => const NotFoundPage(),
     routes: [
-      GoRoute(path: '/confidentialite', builder: (_, _) => const PrivacyPage()),
+      GoRoute(path: '/confidentialite', builder: (_, _) => const LegalPage()),
+      GoRoute(path: '/conditions', builder: (_, _) => const LegalPage(terms: true)),
       GoRoute(
         path: '/',
         builder: (_, _) => const AgeGate(child: HomePage()),
@@ -168,6 +170,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/profil', builder: (_, _) => const EditProfilePage()),
       GoRoute(path: '/parametres', builder: (_, _) => const SettingsPage()),
       GoRoute(path: '/appareils', builder: (_, _) => const SessionsPage()),
+      GoRoute(path: '/securite', builder: (_, _) => const PasswordPage()),
+      GoRoute(path: '/supprimer-compte', builder: (_, _) => const DeleteAccountPage()),
     ],
   );
   // Site ouvert par l'adresse d'un créateur : sa chaîne, une seule fois ; ensuite on navigue librement.

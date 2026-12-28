@@ -114,6 +114,7 @@ import i111 from '@material-design-icons/svg/filled/stop_circle.svg?raw';
 import i112 from '@material-design-icons/svg/filled/graphic_eq.svg?raw';
 import i113 from '@material-design-icons/svg/outlined/emoji_emotions.svg?raw';
 import i114 from '@material-design-icons/svg/filled/keyboard.svg?raw';
+import i115 from '@material-design-icons/svg/outlined/gavel.svg?raw';
 
 export const icons = {
   screenshot_outlined: i80,
@@ -195,6 +196,7 @@ export const icons = {
   delete_sweep_outlined: i61,
   edit_outlined: i62,
   delete_outline: i63,
+  gavel: i115,
   person_outline: i64,
   devices: i65,
   privacy_tip_outlined: i66,

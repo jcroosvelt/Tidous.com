@@ -57,6 +57,12 @@ export function resetKey(userId: string): void {
   invalidate('e2ee:');
 }
 
+/** Compte supprimé : ses clés quittent aussi cet appareil. */
+export function forgetKey(userId: string): void {
+  storeValue(keyName(userId), null);
+  storeValue(markName(userId), null);
+}
+
 /** Contenu d'un message : texte, sticker ou son. Ni photo, ni vidéo, ni fichier, ni lien. */
 export type Content =
   | { type: 'text'; text: string }
@@ -114,7 +120,7 @@ export async function conversations(me: Identity): Promise<Conversation[]> {
 }
 
 export type Message = { id: string; mine: boolean; content: Content | null; at: string; read: boolean };
-export type Thread = { userId: string; username: string; displayName: string; blocked: boolean; iBlocked: boolean; canWrite: boolean; devices: DeviceKey[]; items: Message[] };
+export type Thread = { userId: string; username: string; displayName: string; blocked: boolean; iBlocked: boolean; canWrite: boolean; gone: boolean; devices: DeviceKey[]; items: Message[] };
 
 export async function thread(id: string, me: Identity): Promise<Thread> {
   const data = await api<Omit<Thread, 'items'> & { items: (Sealed & { id: string; mine: boolean; createdAt: string; read: boolean })[] }>('GET', `/v1/conversations/${id}`);

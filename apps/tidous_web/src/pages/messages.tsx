@@ -51,54 +51,56 @@ function PasswordForm({ user, state }: { user: Profile; state: MessagingKey }) {
     setBusy(false);
   };
   return (
-    <form
-      class="content screen watch form keygate"
-      noValidate
-      onSubmit={(e) => {
-        e.preventDefault();
-        void submit();
-      }}
-    >
-      <Icon name="lock_outline" size={48} color="var(--pink)" />
-      <h2>{setup ? tr('Protégez vos conversations') : tr('Retrouvez vos conversations')}</h2>
-      <p class="muted">
-        {setup
-          ? tr('Choisissez un mot de passe de messagerie. Il vous servira à relire vos messages sur un nouveau téléphone. Tidous ne le connaît pas et ne peut pas le retrouver.')
-          : tr('Entrez votre mot de passe de messagerie pour relire vos messages sur ce téléphone.')}
-      </p>
-      <Field label={tr('Mot de passe de messagerie')} type="password" autoComplete={setup ? 'new-password' : 'current-password'} value={password} error={error} onInput={(e) => {
-        setPassword(e.currentTarget.value);
-        setError(null);
-      }} />
-      {setup && <Field label={tr('Confirmez le mot de passe')} type="password" autoComplete="new-password" value={confirm} onInput={(e) => setConfirm(e.currentTarget.value)} />}
-      <Button block type="submit" disabled={busy}>
-        {busy ? tr('Un instant…') : setup ? tr('Activer') : tr('Retrouver mes messages')}
-      </Button>
-      {!setup && (
-        <Button variant="text" disabled={busy} onClick={() => setForgetting(true)}>
-          {tr('J’ai oublié ce mot de passe')}
+    <main style={{ display: 'contents' }}>
+      <form
+        class="content screen watch form keygate"
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          void submit();
+        }}
+      >
+        <Icon name="lock_outline" size={48} color="var(--pink)" />
+        <h2>{setup ? tr('Protégez vos conversations') : tr('Retrouvez vos conversations')}</h2>
+        <p class="muted">
+          {setup
+            ? tr('Choisissez un mot de passe de messagerie. Il vous servira à relire vos messages sur un nouveau téléphone. Tidous ne le connaît pas et ne peut pas le retrouver.')
+            : tr('Entrez votre mot de passe de messagerie pour relire vos messages sur ce téléphone.')}
+        </p>
+        <Field label={tr('Mot de passe de messagerie')} type="password" autoComplete={setup ? 'new-password' : 'current-password'} value={password} error={error} onInput={(e) => {
+          setPassword(e.currentTarget.value);
+          setError(null);
+        }} />
+        {setup && <Field label={tr('Confirmez le mot de passe')} type="password" autoComplete="new-password" value={confirm} onInput={(e) => setConfirm(e.currentTarget.value)} />}
+        <Button block type="submit" disabled={busy}>
+          {busy ? tr('Un instant…') : setup ? tr('Activer') : tr('Retrouver mes messages')}
         </Button>
-      )}
-      {forgetting && (
-        <Modal dialog label={tr('Repartir de zéro ?')} onClose={() => setForgetting(false)}>
-          <h3>{tr('Repartir de zéro ?')}</h3>
-          <p>{tr('Vos anciens messages ne pourront plus être lus, sur aucun téléphone.')}</p>
-          <div class="modal-actions">
-            <Button variant="text" onClick={() => setForgetting(false)}>
-              {tr('Annuler')}
-            </Button>
-            <Button
-              onClick={() => {
-                setForgetting(false);
-                resetKey(user.id);
-              }}
-            >
-              {tr('Repartir de zéro')}
-            </Button>
-          </div>
-        </Modal>
-      )}
-    </form>
+        {!setup && (
+          <Button variant="text" disabled={busy} onClick={() => setForgetting(true)}>
+            {tr('J’ai oublié ce mot de passe')}
+          </Button>
+        )}
+        {forgetting && (
+          <Modal dialog label={tr('Repartir de zéro ?')} onClose={() => setForgetting(false)}>
+            <h3>{tr('Repartir de zéro ?')}</h3>
+            <p>{tr('Vos anciens messages ne pourront plus être lus, sur aucun téléphone.')}</p>
+            <div class="modal-actions">
+              <Button variant="text" onClick={() => setForgetting(false)}>
+                {tr('Annuler')}
+              </Button>
+              <Button
+                onClick={() => {
+                  setForgetting(false);
+                  resetKey(user.id);
+                }}
+              >
+                {tr('Repartir de zéro')}
+              </Button>
+            </div>
+          </Modal>
+        )}
+      </form>
+    </main>
   );
 }
 
@@ -231,6 +233,8 @@ function Chat({ id, user, identity }: { id: string; user: Profile; identity: Ide
           </main>
           {to.blocked ? (
             <p class="chat-closed">{tr('Vous ne pouvez plus vous écrire.')}</p>
+          ) : to.gone ? (
+            <p class="chat-closed">{tr('Ce compte n’est plus disponible.')}</p>
           ) : !to.canWrite ? (
             <div class="chat-closed">
               <p>{tr('Seuls les abonnés de {0} peuvent lui écrire.', [to.displayName])}</p>

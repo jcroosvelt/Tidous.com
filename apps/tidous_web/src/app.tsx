@@ -22,7 +22,7 @@ import { AddressPage, CreatorPricesPage } from './pages/creator';
 import { OrdersPage } from './pages/orders';
 import { PublishPage } from './pages/publish';
 import { EditVideoPage, StudioPage } from './pages/studio';
-import { EditProfilePage, IconPage, SessionsPage, SettingsPage } from './pages/account';
+import { DeleteAccountPage, EditProfilePage, IconPage, PasswordPage, SessionsPage, SettingsPage } from './pages/account';
 import { HistoryPage, PlaylistPage, PlaylistsPage, SavedPage } from './pages/library';
 import { MyChannelPage } from './pages/my-channel';
 import { NotificationsPage } from './pages/notifications';
@@ -86,6 +86,10 @@ function Page({ path, query, user }: { path: string; query: URLSearchParams; use
         return <SettingsPage user={user} />;
       case 'appareils':
         return <SessionsPage />;
+      case 'securite':
+        return <PasswordPage />;
+      case 'supprimer-compte':
+        return <DeleteAccountPage user={user} />;
       case 'icone':
         return <IconPage />;
       case 'publier':

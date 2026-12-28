@@ -13,7 +13,7 @@ export function ShortsPage() {
   const list = useRef<HTMLDivElement>(null);
   const [current, setCurrent] = useState(0);
   return (
-    <div class="shorts-screen">
+    <main class="shorts-screen">
       <Loaded query={shorts}>
         {(items) =>
           items.length === 0 ? (
@@ -40,7 +40,7 @@ export function ShortsPage() {
         }
       </Loaded>
       <NavBar signedIn />
-    </div>
+    </main>
   );
 }
 

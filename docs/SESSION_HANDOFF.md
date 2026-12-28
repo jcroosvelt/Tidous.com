@@ -29,3 +29,8 @@ Fait et mis en ligne. Le propriétaire veut pouvoir le refaire plus tard (secret
 ## Adresses des créateurs (27/12/2026)
 
 Codées (module `addresses`, migration 0023, écran « Mon adresse » dans le Studio, domaines dans l'administration). Inactives tant que tidous.com n'est pas acheté (voir DEPLOYMENT.md). Reprises dans `apps/tidous_web` le 28/12/2026.
+
+## Lot Production (28/12/2026)
+
+Fait : changement de mot de passe et suppression du compte (module `account`, Web et Flutter), conditions d'utilisation, accessibilité du site, `scripts/dev.sh`, `backup.sh`, `restore.sh`, surveillance et contrôle du site dans la CI, PRODUCTION.md. Bunny reporté à la demande du propriétaire. Suite : la liste de PRODUCTION.md dépend de comptes et de décisions du propriétaire. Pas de nouvelle migration.
+

@@ -8,19 +8,24 @@ import '../../app/theme/color_tokens.dart';
 import '../../core/widgets/brand.dart';
 import '../../core/widgets/ui.dart';
 import 'privacy_text.dart';
+import 'terms_text.dart';
 
 /// Lisible par tous, avec ou sans compte.
-class PrivacyPage extends ConsumerWidget {
-  const PrivacyPage({super.key});
+class LegalPage extends ConsumerWidget {
+  const LegalPage({super.key, this.terms = false});
+
+  /// Conditions d'utilisation au lieu de la politique de confidentialité.
+  final bool terms;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final language = ref.watch(languageProvider);
-    final sections = privacySections[language] ?? privacySections['fr']!;
+    final (titles, dates, all) = terms ? (termsTitles, termsDates, termsSections) : (privacyTitles, privacyDates, privacySections);
+    final sections = all[language] ?? all['fr']!;
     return Scaffold(
       appBar: AppBar(
         leading: const BackOrHome(),
-        title: Text(privacyTitles[language] ?? privacyTitles['fr']!, maxLines: 2, style: const TextStyle(fontSize: 18, height: 1.2)),
+        title: Text(titles[language] ?? titles['fr']!, maxLines: 2, style: const TextStyle(fontSize: 18, height: 1.2)),
       ),
       body: SelectionArea(
         child: ListView(
@@ -32,7 +37,7 @@ class PrivacyPage extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(privacyDates[language] ?? privacyDates['fr']!, style: const TextStyle(color: TidousColors.muted)),
+                    Text(dates[language] ?? dates['fr']!, style: const TextStyle(color: TidousColors.muted)),
                     for (final (title, paragraphs) in sections) ...[
                       Padding(
                         padding: const EdgeInsets.only(top: 20, bottom: 6),
@@ -62,6 +67,15 @@ class PrivacyLink extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Center(
     child: TextButton(onPressed: () => context.push('/confidentialite'), child: Text(tr('Politique de confidentialité'))),
+  );
+}
+
+class TermsLink extends StatelessWidget {
+  const TermsLink({super.key});
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: TextButton(onPressed: () => context.push('/conditions'), child: Text(tr('Conditions d’utilisation'))),
   );
 }
 

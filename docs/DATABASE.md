@@ -36,7 +36,7 @@ erDiagram
 
 ## Conservation (à valider juridiquement)
 
-Sessions expirées : 30 jours. Événements bruts de paiement : durée légale comptable. Vues : agrégées par jour, détail purgé après 90 jours. Messages et comptes supprimés : purge différée, sauf obligation légale.
+Sessions expirées : 30 jours. Événements bruts de paiement : durée légale comptable. Vues : agrégées par jour, détail purgé après 90 jours. Compte supprimé : effacement immédiat par la personne (D79) ; les copies de sauvegarde disparaissent ensuite.
 
 ## 0012 : paiement des créateurs
 

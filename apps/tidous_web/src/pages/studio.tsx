@@ -79,7 +79,7 @@ export function StudioPage() {
                   {tr('Mon adresse')}
                 </Button>
               </div>
-              <h3 class="section">{tr('Mes publications')}</h3>
+              <h2 class="section sub">{tr('Mes publications')}</h2>
               {videos.length === 0 && <Center>{tr('Aucune publication pour le moment.')}</Center>}
               {videos.map((v) => (
                 <div key={v.id} class="managed">

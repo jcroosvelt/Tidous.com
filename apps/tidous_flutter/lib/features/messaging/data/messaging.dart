@@ -12,7 +12,7 @@ import 'e2ee.dart';
 
 typedef Conversation = ({String id, String username, String displayName, String last, DateTime lastAt, int unread});
 typedef Message = ({String id, bool mine, MessageContent? content, DateTime at, bool read});
-typedef Thread = ({String userId, String username, String displayName, bool blocked, bool iBlocked, bool canWrite, List<DeviceKey> devices, List<Message> items});
+typedef Thread = ({String userId, String username, String displayName, bool blocked, bool iBlocked, bool canWrite, bool gone, List<DeviceKey> devices, List<Message> items});
 
 /// Ce qui lie un message chiffré à sa conversation et à son expéditeur.
 String messageContext(String conversationId, String senderId) => '$conversationId|$senderId';
@@ -55,6 +55,7 @@ class MessagingRepository {
       blocked: j['blocked'] as bool,
       iBlocked: j['iBlocked'] as bool,
       canWrite: j['canWrite'] as bool? ?? true,
+      gone: j['gone'] as bool? ?? false,
       devices: [for (final d in j['devices'] as List) (userId: d['userId'] as String, deviceId: d['deviceId'] as String, publicKey: d['publicKey'] as String)],
       items: [
         for (final m in (j['items'] as List).cast<Map<String, dynamic>>())

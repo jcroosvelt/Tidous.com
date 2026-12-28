@@ -216,6 +216,11 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                       padding: EdgeInsets.all(16),
                       child: Text(tr('Vous ne pouvez plus vous écrire.'), style: TextStyle(color: TidousColors.muted)),
                     )
+                  else if (thread.gone)
+                    Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Text(tr('Ce compte n’est plus disponible.'), style: const TextStyle(color: TidousColors.muted)),
+                    )
                   else if (!thread.canWrite)
                     Padding(
                       padding: const EdgeInsets.all(16),

@@ -1,6 +1,6 @@
 # État du projet
 
-Dernière mise à jour : 2026-12-26
+Dernière mise à jour : 2026-12-28
 
 ## Audit initial (Phase 0)
 
@@ -47,22 +47,22 @@ Statuts : NOT_STARTED, IN_PROGRESS, BLOCKED, TESTING, DONE.
 | 3 | Taux de change, commission de la plateforme (réglages) | TESTING | la commission ne sera prélevée qu'avec les paiements |
 | 2 | Protection : téléchargement, captures, partage d'une heure, icônes discrètes | TESTING | essai sur un appareil Android ; DRM chez l'hébergeur vidéo |
 | 5 | Directs et appels vidéo payants (LiveKit) | TESTING | projet ou serveur LiveKit et clés (BLOCKED en production) ; essai sur téléphone et réseau mobile ; sonnerie application fermée ; paiement réel |
-| 6 | Production | IN_PROGRESS | configuration Vercel prête ; créer les projets Vercel (BLOCKED : droit de création), Bunny, clés LiveKit, comptes marchands, domaine |
+| 6 | Production : surveillance, sauvegarde, CI, accessibilité, conditions, suppression de compte | TESTING | liste de [PRODUCTION.md](PRODUCTION.md) : plan Vercel, juriste, Bunny, clés LiveKit, comptes marchands, e-mail, domaine |
 
 ## Limites connues
 
 - La date de naissance est déclarée par l'utilisateur : ce n'est pas une vérification d'identité.
 - Limites contre les robots comptées en base pour les routes sensibles (20 essais ou moins) ; la limite générale reste en mémoire, propre à chaque instance. Pas de CAPTCHA.
 - Pas de vérification d'e-mail active : l'inscription révèle qu'une adresse est déjà utilisée.
-- La politique de confidentialité est rédigée (à faire relire par un juriste ; adresse de contact à ajouter). Les conditions d'utilisation, pourtant demandées à l'inscription, ne sont pas rédigées.
-- La suppression d'un compte par son titulaire n'existe pas encore dans l'application.
+- La politique de confidentialité est rédigée (à faire relire par un juriste ; adresse de contact à ajouter). Les conditions d'utilisation sont rédigées (à faire relire par un juriste).
+- Supprimer un compte n'efface pas encore les fichiers envoyés du stockage (à faire avec Bunny).
 - L'envoi depuis le Web charge le fichier en mémoire : à remplacer par l'envoi reprenable de Bunny.
-- La base Neon « tidous » a les migrations `0001` à `0022`.
+- La base Neon « tidous » a les migrations `0001` à `0023`.
 - Appels et directs affichent « pas encore disponible » tant que LiveKit n'est pas configuré. Pas de cadeaux ni de page d'aide.
 - Un appel acheté et jamais fait n'est pas remboursé automatiquement. Les appels et directs ne sont pas enregistrés : la modération d'un direct se fait pendant le direct.
 - Messagerie : sans le mot de passe de messagerie, un nouveau téléphone ne lit pas les anciens messages ; un mot de passe faible pourrait être deviné par qui détient la base. L'équipe ne lit que le texte qu'une personne joint à un signalement, sans pouvoir le vérifier. L'interdiction des liens est appliquée par l'application, le serveur ne pouvant pas lire les messages. Sur le Web, le chiffrement dépend du code servi par le site.
 - Captures d'écran : un navigateur ne permet pas de les interdire ; filmer l'écran reste toujours possible.
 - Téléchargement : un utilisateur outillé peut encore enregistrer un contenu qu'il a le droit de voir ; seul un DRM le bloquerait.
-- L'APK pointe sur `http://localhost:3000` tant qu'aucune API n'est déployée.
+- L'APK doit être compilé avec `--dart-define=API_URL=…` pour atteindre le serveur en ligne.
 - Contrôle en 12 points (27/12/2026) : secrets, sécurité, isolation entre comptes, formulaires, robots, HTTPS, confidentialité, téléphone, vitesse, boutons et liens, page 404, Google. 89 tests API, 25 tests Flutter. 
 - Adresses des créateurs (27/12/2026) : `pseudo.tidous.com` et domaine personnel pour les créateurs vérifiés d'au moins 1000 abonnés. Codé et testé en local (93 tests API, 26 tests Flutter, ouverture par l'adresse simulée dans Chromium). BLOCKED pour la mise en service : tidous.com n'est pas acheté.

@@ -7,6 +7,8 @@ import { CONFIG, type Config } from './config/env.js';
 import { createDb, DB, type Db } from './database/db.js';
 import { ConsoleEmailSender, EMAIL, UnconfiguredEmailSender, type EmailSender } from './integrations/email/email.sender.js';
 import { AdminController } from './modules/admin/admin.controller.js';
+import { AccountController } from './modules/account/account.controller.js';
+import { AccountService } from './modules/account/account.service.js';
 import { AuthController } from './modules/auth/auth.controller.js';
 import { AuthService } from './modules/auth/auth.service.js';
 import { ConsentsController } from './modules/consents/consents.controller.js';
@@ -49,8 +51,9 @@ export class AppModule implements OnApplicationShutdown {
     return {
       module: AppModule,
       imports: [ThrottlerModule.forRoot({ throttlers: [{ limit: 120, ttl: 60_000 }], storage: new SharedRateLimits(db) })],
-      controllers: [AuthController, ProfilesController, ConsentsController, ContextController, AdminController, HealthController, MediaController, PerformersController, VideosController, ModerationController, BillingController, PayoutsController, PaymentsController, RequestsController, SocialController, LibraryController, CommunicationController, CallsController, LiveController, MessagingController, DevicesController, KeyBackupController, NotificationsController, CronController, AddressesController],
+      controllers: [AuthController, AccountController, ProfilesController, ConsentsController, ContextController, AdminController, HealthController, MediaController, PerformersController, VideosController, ModerationController, BillingController, PayoutsController, PaymentsController, RequestsController, SocialController, LibraryController, CommunicationController, CallsController, LiveController, MessagingController, DevicesController, KeyBackupController, NotificationsController, CronController, AddressesController],
       providers: [
+        AccountService,
         { provide: CONFIG, useValue: config },
         { provide: DB, useValue: db },
         Dns,

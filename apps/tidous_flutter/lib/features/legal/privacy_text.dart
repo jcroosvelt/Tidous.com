@@ -2,7 +2,7 @@
 // (web/confidentialite.html, écrite par `dart run tool/privacy_page.dart`).
 // Sans dépendance à Flutter. Toute nouvelle donnée collectée par le serveur doit être ajoutée ici.
 
-const privacyUpdated = '2026-12-27';
+const privacyUpdated = '2026-12-28';
 
 /// Un titre puis ses paragraphes.
 typedef PrivacySection = (String, List<String>);
@@ -15,10 +15,10 @@ const privacyTitles = {
 };
 
 const privacyDates = {
-  'fr': 'Dernière mise à jour : 27 décembre 2026',
-  'en': 'Last updated: 27 December 2026',
-  'es': 'Última actualización: 27 de diciembre de 2026',
-  'pt': 'Última atualização: 27 de dezembro de 2026',
+  'fr': 'Dernière mise à jour : 28 décembre 2026',
+  'en': 'Last updated: 28 December 2026',
+  'es': 'Última actualización: 28 de diciembre de 2026',
+  'pt': 'Última atualização: 28 de dezembro de 2026',
 };
 
 const Map<String, List<PrivacySection>> privacySections = {
@@ -54,10 +54,12 @@ const Map<String, List<PrivacySection>> privacySections = {
     ('Combien de temps', [
       'Vos données sont gardées tant que votre compte existe. Une publication supprimée est retirée du site ; une copie peut être conservée pour répondre à un signalement ou à la loi.',
       'Les achats et le journal des actions de l’équipe sont gardés pour la comptabilité et la sécurité.',
+      'Quand vous supprimez votre compte, votre nom, votre e-mail, votre date de naissance, vos listes, votre historique, vos clés de messagerie et les messages que vous avez envoyés sont effacés ; vos publications et commentaires ne sont plus montrés.',
+      'Restent alors : les achats et le registre des revenus (comptabilité), les pièces d’identité des créateurs et des personnes filmées, les fichiers publiés et leurs descriptions (obligations légales), les contenus et messages signalés (modération). Des copies de secours de la base peuvent garder les données effacées quelques jours.',
     ]),
     ('Vos choix', [
-      'Vous pouvez modifier votre profil, effacer votre historique, déconnecter vos appareils, bloquer un compte et signaler un contenu.',
-      'Vous pouvez demander une copie de vos données, leur correction ou la suppression de votre compte. L’adresse de contact sera indiquée ici avant l’ouverture au public.',
+      'Vous pouvez modifier votre profil et votre mot de passe, effacer votre historique, déconnecter vos appareils, bloquer un compte, signaler un contenu et supprimer votre compte dans les Paramètres.',
+      'Vous pouvez aussi demander une copie de vos données ou leur correction. L’adresse de contact sera indiquée ici avant l’ouverture au public.',
     ]),
     ('Mineurs', [
       'Tidous est interdit aux moins de 18 ans. Tout contenu montrant un mineur doit être signalé : ces signalements passent en premier.',
@@ -98,10 +100,12 @@ const Map<String, List<PrivacySection>> privacySections = {
     ('How long', [
       'Your data is kept as long as your account exists. A deleted publication is removed from the site; a copy may be kept to answer a report or the law.',
       'Purchases and the log of team actions are kept for accounting and security.',
+      'When you delete your account, your name, email address, date of birth, playlists, history, messaging keys and the messages you sent are erased; your publications and comments are no longer shown.',
+      'What remains: purchases and the earnings ledger (accounting), ID documents of creators and people filmed, published files and their descriptions (legal duties), reported content and messages (moderation). Backup copies of the database may keep erased data for a few days.',
     ]),
     ('Your choices', [
-      'You can edit your profile, clear your history, sign your devices out, block an account and report content.',
-      'You can ask for a copy of your data, its correction or the deletion of your account. The contact address will be shown here before the public opening.',
+      'You can edit your profile and password, clear your history, sign your devices out, block an account, report content and delete your account in Settings.',
+      'You can also ask for a copy of your data or its correction. The contact address will be shown here before the public opening.',
     ]),
     ('Minors', [
       'Tidous is forbidden to people under 18. Any content showing a minor must be reported: these reports are handled first.',
@@ -142,10 +146,12 @@ const Map<String, List<PrivacySection>> privacySections = {
     ('Cuánto tiempo', [
       'Sus datos se guardan mientras exista su cuenta. Una publicación eliminada se retira del sitio; puede conservarse una copia para responder a una denuncia o a la ley.',
       'Las compras y el registro de acciones del equipo se guardan por contabilidad y seguridad.',
+      'Cuando elimina su cuenta, se borran su nombre, correo, fecha de nacimiento, listas, historial, claves de mensajería y los mensajes que envió; sus publicaciones y comentarios dejan de mostrarse.',
+      'Se conservan: las compras y el registro de ingresos (contabilidad), los documentos de identidad de los creadores y de las personas filmadas, los archivos publicados y sus descripciones (obligaciones legales), los contenidos y mensajes denunciados (moderación). Las copias de seguridad de la base pueden conservar los datos borrados unos días.',
     ]),
     ('Sus opciones', [
-      'Puede modificar su perfil, borrar su historial, desconectar sus dispositivos, bloquear una cuenta y denunciar un contenido.',
-      'Puede pedir una copia de sus datos, su corrección o la eliminación de su cuenta. La dirección de contacto se indicará aquí antes de la apertura al público.',
+      'Puede modificar su perfil y su contraseña, borrar su historial, desconectar sus dispositivos, bloquear una cuenta, denunciar un contenido y eliminar su cuenta en Ajustes.',
+      'También puede pedir una copia de sus datos o su corrección. La dirección de contacto se indicará aquí antes de la apertura al público.',
     ]),
     ('Menores', [
       'Tidous está prohibido a menores de 18 años. Todo contenido que muestre a un menor debe denunciarse: esas denuncias se tratan primero.',
@@ -186,10 +192,12 @@ const Map<String, List<PrivacySection>> privacySections = {
     ('Por quanto tempo', [
       'Seus dados são guardados enquanto a sua conta existir. Uma publicação apagada é retirada do site; uma cópia pode ser conservada para responder a uma denúncia ou à lei.',
       'As compras e o registro das ações da equipe são guardados para contabilidade e segurança.',
+      'Quando você exclui a conta, são apagados o seu nome, e-mail, data de nascimento, listas, histórico, chaves de mensagens e as mensagens que você enviou; suas publicações e comentários deixam de ser mostrados.',
+      'Permanecem: as compras e o registro de ganhos (contabilidade), os documentos de identidade dos criadores e das pessoas filmadas, os arquivos publicados e suas descrições (obrigações legais), os conteúdos e mensagens denunciados (moderação). Cópias de segurança do banco podem conservar os dados apagados por alguns dias.',
     ]),
     ('Suas escolhas', [
-      'Você pode editar o perfil, apagar o histórico, desconectar os aparelhos, bloquear uma conta e denunciar um conteúdo.',
-      'Você pode pedir uma cópia dos seus dados, a correção ou a exclusão da sua conta. O endereço de contato será indicado aqui antes da abertura ao público.',
+      'Você pode editar o perfil e a senha, apagar o histórico, desconectar os aparelhos, bloquear uma conta, denunciar um conteúdo e excluir a sua conta nas Configurações.',
+      'Você também pode pedir uma cópia dos seus dados ou a correção deles. O endereço de contato será indicado aqui antes da abertura ao público.',
     ]),
     ('Menores', [
       'O Tidous é proibido a menores de 18 anos. Todo conteúdo que mostre um menor deve ser denunciado: essas denúncias são tratadas primeiro.',

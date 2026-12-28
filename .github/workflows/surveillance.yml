@@ -1,0 +1,37 @@
+# Vérifie toutes les 30 minutes que le site et le serveur en ligne répondent. Un échec apparaît dans
+# l'onglet Actions et GitHub prévient par e-mail selon les réglages de notification du compte.
+# GitHub peut retarder ces passages, et les arrête après 60 jours sans activité sur un dépôt public.
+name: Surveillance du site
+on:
+  schedule:
+    - cron: '17,47 * * * *'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  en-ligne:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Serveur, base, site et relais
+        env:
+          SITE: https://tidous-web.vercel.app
+          API: https://tidous-api.vercel.app
+        run: |
+          set -uo pipefail
+          failed=0
+          check() { # adresse, texte attendu, nom
+            page=$(mktemp)
+            code=$(curl -sS --max-time 30 --retry 3 --retry-delay 20 --retry-all-errors -o "$page" -w '%{http_code}' "$1") || code=000
+            if [ "$code" = 200 ] && grep -qF "$2" "$page"; then echo "$3 : ok"
+            # La protection de Vercel arrête parfois les robots : le site répond, mais rien n'est vérifié.
+            elif grep -qF 'Vercel Security Checkpoint' "$page"; then echo "::warning::$3 non vérifié (protection anti-robots de Vercel) : $1"
+            else echo "::error::$3 en panne (réponse $code) : $1"; failed=1; fi
+            rm -f "$page"
+          }
+          check "$API/health" '"status":"ok"' 'Serveur et base'
+          check "$API/v1/context" '"currency"' 'API'
+          check "$SITE/" 'Tidous' 'Site'
+          check "$SITE/v1/context" '"currency"' 'Relais du site vers le serveur'
+          check "$SITE/confidentialite" 'Politique de confidentialité' 'Confidentialité'
+          check "$SITE/conditions" 'Conditions d’utilisation' 'Conditions'
+          exit $failed

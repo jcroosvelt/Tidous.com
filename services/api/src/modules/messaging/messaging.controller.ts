@@ -128,7 +128,7 @@ export class MessagingController {
     const all = await this.db.selectFrom('device_keys').selectAll().where('user_id', 'in', [user.id, other]).execute();
     const keys = new Map(all.map((k) => [`${k.user_id}:${k.device_id}`, k.public_key]));
     return {
-      userId: other, ...profile, canWrite: await this.canWrite(user.id, other), iBlocked: Boolean(blocks), blocked: await this.videos.blocked(user.id, other),
+      userId: other, ...profile, gone: !(await this.active(other)), canWrite: (await this.active(other)) && (await this.canWrite(user.id, other)), iBlocked: Boolean(blocks), blocked: await this.videos.blocked(user.id, other),
       devices: await this.devices(user.id, other),
       items: rows.reverse().map((m) => {
         const envelope = JSON.parse(m.body) as EnvelopeDto;
@@ -141,6 +141,7 @@ export class MessagingController {
   async send(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: MessageDto) {
     const other = await this.other(user, id);
     if (await this.videos.blocked(user.id, other)) throw new Problem(403, 'blocked', 'Vous ne pouvez plus vous écrire.');
+    await this.requireActive(other);
     await this.requireSubscription(user.id, other);
     const { envelope } = dto;
     const devices = await this.devices(user.id, other);
@@ -167,6 +168,7 @@ export class MessagingController {
   async upload(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: AudioDto) {
     const other = await this.other(user, id);
     if (await this.videos.blocked(user.id, other)) throw new Problem(403, 'blocked', 'Vous ne pouvez plus vous écrire.');
+    await this.requireActive(other);
     await this.requireSubscription(user.id, other);
     return this.db.insertInto('message_audio').values({ conversation_id: id, sender_id: user.id, data: dto.data }).returning('id').executeTakeFirstOrThrow();
   }
@@ -177,6 +179,15 @@ export class MessagingController {
     const row = await this.db.selectFrom('message_audio').select('data').where('id', '=', audioId).where('conversation_id', '=', id).executeTakeFirst();
     if (!row) throw new Problem(404, 'not_found', 'Message vocal introuvable.');
     return row;
+  }
+
+  /** Faux quand le compte a été supprimé ou suspendu. */
+  private async active(userId: string) {
+    return Boolean(await this.db.selectFrom('users').select('id').where('id', '=', userId).where('status', '=', 'active').executeTakeFirst());
+  }
+
+  private async requireActive(userId: string) {
+    if (!(await this.active(userId))) throw new Problem(403, 'account_gone', 'Ce compte n’est plus disponible.');
   }
 
   /** Un créateur reçoit les messages de ses abonnés et des autres créateurs ; un compte ordinaire les reçoit de tous. */

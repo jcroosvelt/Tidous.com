@@ -17,6 +17,7 @@ import 'package:tidous_flutter/features/auth/domain/profile.dart';
 import 'package:tidous_flutter/features/auth/presentation/register_page.dart';
 import 'package:tidous_flutter/features/billing/data/billing.dart';
 import 'package:tidous_flutter/features/legal/privacy_text.dart';
+import 'package:tidous_flutter/features/legal/terms_text.dart';
 import 'package:tidous_flutter/features/video/data/video_repository.dart';
 import 'package:tidous_flutter/features/video/presentation/suggestions.dart';
 
@@ -117,6 +118,11 @@ void main() {
       expect(sections.length, privacySections['fr']!.length);
     }
     expect(File('web/confidentialite.html').readAsStringSync(), privacyPage(), reason: 'relancer : dart run tool/privacy_page.dart');
+    expect(File('web/conditions.html').readAsStringSync(), termsPage(), reason: 'relancer : dart run tool/privacy_page.dart');
+    expect(termsSections.keys, privacySections.keys);
+    for (final sections in termsSections.values) {
+      expect(sections.length, termsSections['fr']!.length);
+    }
   });
 
   test('gardes de navigation', () {

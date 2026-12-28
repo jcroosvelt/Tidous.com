@@ -74,7 +74,7 @@ export function HomePage({ user }: { user: Profile | null }) {
             ))}
           </div>
         )}
-        <button type="button" class="hero" aria-label={tr('Regarder {0}', [hero!.title])} onClick={() => go(`/video/${hero!.id}`)}>
+        <button type="button" class="hero" onClick={() => go(`/video/${hero!.id}`)}>
           <DemoArt seed={hero!.id} icon="favorite_border" radius={20}>
             <span class="caption">
               <span>

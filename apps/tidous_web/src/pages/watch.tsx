@@ -97,7 +97,7 @@ function Publication({ video, playlist, user }: { video: Video; playlist: string
   const src = video.playbackUrl ?? (signedIn && !video.locked ? null : video.previewUrl);
   const photoSrc = video.playbackUrl ?? video.previewUrl;
   const counted = (icon: IconName, count: number, label: string, value: number) => (
-    <Button small icon={icon} class={video.myReaction === value ? 'active' : ''} aria-label={`${label} (${count})`} aria-pressed={video.myReaction === value} title={label} onClick={() => void act(() => api('PUT', `/v1/videos/${video.id}/reaction`, { value: video.myReaction === value ? 0 : value }))}>
+    <Button small icon={icon} class={video.myReaction === value ? 'active' : ''} aria-label={`${count} ${label}`} aria-pressed={video.myReaction === value} title={label} onClick={() => void act(() => api('PUT', `/v1/videos/${video.id}/reaction`, { value: video.myReaction === value ? 0 : value }))}>
       {count}
     </Button>
   );
@@ -139,7 +139,7 @@ function Publication({ video, playlist, user }: { video: Video; playlist: string
         </div>
       )}
       {playlist && signedIn && <PlaylistBar playlist={playlist} video={video.id} />}
-      <h2>{video.title}</h2>
+      <h1>{video.title}</h1>
       <p class="muted" style={{ marginTop: '10px' }}>{tr(video.views > 1 ? '{0} vues' : '{0} vue', [video.views])}</p>
       <div class="author-row">
         <button type="button" class="author" onClick={() => go(`/c/${video.author}`)}>

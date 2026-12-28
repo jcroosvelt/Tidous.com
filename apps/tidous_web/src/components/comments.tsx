@@ -88,7 +88,7 @@ export function Comments({ videoId, signedIn, locked, owner }: { videoId: string
   return (
     <section class="comments">
       <div class="section-head">
-        <h3>{tr('Commentaires') + (items ? ` (${items.length})` : '')}</h3>
+        <h2>{tr('Commentaires') + (items ? ` (${items.length})` : '')}</h2>
         <Menu
           label={tr('Options des commentaires')}
           trigger={<Icon name="tune" />}

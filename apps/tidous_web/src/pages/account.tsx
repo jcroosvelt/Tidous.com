@@ -4,7 +4,7 @@ import { appIcon, appIcons, chooseAppIcon, iconName, type AppIcon } from '../lib
 import { language, tr } from '../lib/i18n';
 import { invalidate, useQuery } from '../lib/query';
 import { go } from '../lib/router';
-import { updated, type Profile } from '../lib/session';
+import { changePassword, deleteAccount, updated, type Profile } from '../lib/session';
 import { useSignal } from '../lib/store';
 import { useCurrency } from '../lib/video';
 import { useSubscribed } from '../components/shield';
@@ -65,8 +65,94 @@ export function SettingsPage({ user }: { user: Profile }) {
           <LanguagePicker />
         </div>
         <Tile leading={<Icon name="devices" />} title={tr('Mes appareils connectés')} onClick={() => go('/appareils')} />
+        <Tile leading={<Icon name="lock_outline" />} title={tr('Changer mon mot de passe')} onClick={() => go('/securite')} />
         <Tile leading={<Icon name="privacy_tip_outlined" />} title={tr('Politique de confidentialité')} onClick={() => window.location.assign(`/confidentialite#${language.get()}`)} />
+        <Tile leading={<Icon name="gavel" />} title={tr('Conditions d’utilisation')} onClick={() => window.location.assign(`/conditions#${language.get()}`)} />
         <Tile leading={<Icon name="payments_outlined" />} title={currency === 'HTG' ? tr('Devises : gourdes (HTG) et dollars (USD)') : tr('Devise : dollars américains (USD)')} />
+        <Tile leading={<Icon name="delete_outline" color="#ff5c7a" />} title={tr('Supprimer mon compte')} onClick={() => go('/supprimer-compte')} />
+      </main>
+    </div>
+  );
+}
+
+export function PasswordPage() {
+  const [current, setCurrent] = useState('');
+  const [password, setPassword] = useState('');
+  const [asked, setAsked] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const save = async () => {
+    setAsked(true);
+    if (!current || password.length < 10) return;
+    setBusy(true);
+    if (await run(() => changePassword(current, password))) {
+      toast(tr('Mot de passe changé. Vos autres appareils ont été déconnectés.'));
+      go('/parametres');
+    }
+    setBusy(false);
+  };
+  return (
+    <div class="screen">
+      <AppBar leading={<BackButton />} title={tr('Mot de passe')} />
+      <main class="content">
+        <form
+          class="auth-box"
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault();
+            void save();
+          }}
+        >
+          <Field label={tr('Mot de passe actuel')} type="password" autoComplete="current-password" value={current} error={asked && !current ? tr('Entrez votre mot de passe.') : null} onInput={(e) => setCurrent(e.currentTarget.value)} />
+          <Field label={tr('Nouveau mot de passe')} type="password" autoComplete="new-password" value={password} helper={tr('10 caractères minimum.')} error={asked && password.length < 10 ? tr('10 caractères minimum.') : null} onInput={(e) => setPassword(e.currentTarget.value)} />
+          <Button type="submit" disabled={busy}>
+            {busy ? tr('Patientez…') : tr('Changer le mot de passe')}
+          </Button>
+        </form>
+      </main>
+    </div>
+  );
+}
+
+export function DeleteAccountPage({ user }: { user: Profile }) {
+  const [password, setPassword] = useState('');
+  const [asked, setAsked] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const remove = async () => {
+    setAsked(true);
+    if (!password) return;
+    setBusy(true);
+    if (await run(() => deleteAccount(password))) {
+      toast(tr('Votre compte est supprimé.'));
+      go('/connexion');
+    } else setBusy(false);
+  };
+  return (
+    <div class="screen">
+      <AppBar leading={<BackButton />} title={tr('Supprimer mon compte')} />
+      <main class="content watch">
+        <p>
+          <strong>{tr('Cette action est définitive.')}</strong>
+        </p>
+        <ul class="consequences">
+          <li>{tr('Votre nom, votre e-mail et votre date de naissance sont effacés.')}</li>
+          <li>{tr('Vos publications et commentaires disparaissent et vos messages envoyés sont effacés.')}</li>
+          <li>{tr('Vos abonnements s’arrêtent, sans remboursement de la période en cours.')}</li>
+          {user.roles?.includes('creator') && <li>{tr('Vos abonnés n’auront plus accès à vos publications.')}</li>}
+          <li>{tr('Les achats et ce que la loi oblige à garder sont conservés.')}</li>
+        </ul>
+        <form
+          class="auth-box"
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault();
+            void remove();
+          }}
+        >
+          <Field label={tr('Mot de passe')} type="password" autoComplete="current-password" value={password} error={asked && !password ? tr('Entrez votre mot de passe.') : null} onInput={(e) => setPassword(e.currentTarget.value)} />
+          <Button type="submit" class="danger" disabled={busy}>
+            {busy ? tr('Patientez…') : tr('Supprimer mon compte')}
+          </Button>
+        </form>
       </main>
     </div>
   );

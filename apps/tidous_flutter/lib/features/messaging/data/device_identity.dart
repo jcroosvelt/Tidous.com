@@ -19,6 +19,12 @@ String _keyName(String userId) => 'tidous.e2ee.$userId';
 /// Sel de la sauvegarde connue de cet appareil ; il change si la clé est refaite ailleurs.
 String _markName(String userId) => 'tidous.e2ee.backup.$userId';
 
+/// Compte supprimé : ses clés quittent aussi ce téléphone.
+Future<void> forgetMessagingKey(String userId) async {
+  await _storage.delete(key: _keyName(userId));
+  await _storage.delete(key: _markName(userId));
+}
+
 /// La clé de messagerie du compte, la même sur tous ses téléphones.
 /// Elle reste après la déconnexion, sinon les anciens messages deviendraient illisibles.
 final messagingKeyProvider = FutureProvider<MessagingKey?>((ref) async {

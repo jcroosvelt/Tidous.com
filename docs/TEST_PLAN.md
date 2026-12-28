@@ -1,6 +1,17 @@
 # Plan de test
 
-Aucun test n'existe encore.
+## Aujourd'hui
+
+| Quoi | Commande | Où |
+|---|---|---|
+| Serveur (base réelle, **vidée** à chaque fois) | `cd services/api && TEST_DATABASE_URL=… npm test` | CI |
+| Site | `cd apps/tidous_web && npm run typecheck && npm test && npm run build` | CI |
+| Application | `cd apps/tidous_flutter && flutter analyze && flutter test` | CI |
+| Site en ligne | GitHub Actions « Surveillance du site » | toutes les 30 minutes |
+
+Les parcours dans un navigateur et le contrôle d'accessibilité sont faits à la main pendant le développement. Pas d'essai sur un vrai téléphone ni d'essai de charge.
+
+## Stratégie
 
 | Niveau | Outil proposé | Couvre |
 |---|---|---|

@@ -1,8 +1,12 @@
 # Déploiement
 
-Rien n'est déployé.
+Site et serveur en ligne sur Vercel, pour des essais. Avant l'ouverture au public : [PRODUCTION.md](PRODUCTION.md).
 
 ## Démarrage local
+
+Avec Node 22, PostgreSQL déjà lancé et ffmpeg : `scripts/dev.sh`. Au premier lancement il crée `services/api/.env` et demande l'adresse d'une base vide ; ensuite il démarre le serveur, le site (http://localhost:5173) et, à sa création, affiche le mot de passe d'un compte d'essai (développement seulement).
+
+À la main :
 
 ```sh
 cd services/api && cp .env.example .env    # renseigner DATABASE_URL et JWT_SECRET
@@ -30,7 +34,7 @@ Création de la clé, sur votre ordinateur : `keytool -genkeypair -v -keystore t
 | staging | branche Neon dédiée | comptes de test |
 | production | branche Neon principale protégée | comptes réels |
 
-Secrets : variables d'environnement côté serveur, jamais dans Git. `.env.example` et la commande de démarrage unique arriveront avec l'API (Phase 1). Hébergeur de l'API : à choisir après D2 et D3, de préférence près de la région Neon.
+Secrets : variables d'environnement côté serveur, jamais dans Git. Les réglages sont décrits dans `services/api/.env.example`.
 
 ## Ouvrir les liens partagés dans l'application Android (BLOCKED : domaine et clé de signature)
 
@@ -50,7 +54,7 @@ Sans cette vérification, Android ouvre le lien dans le navigateur.
 
 ## Vercel
 
-État : configuration prête, **aucun déploiement fait ni vérifié**. La connexion Vercel utilisée ne permet pas de créer un projet (403).
+État : deux projets en ligne ; `main` se publie seul.
 
 À savoir avant la mise en ligne :
 - Le plan Hobby est réservé à un usage non commercial : Tidous vend des abonnements et demande le plan Pro.
@@ -68,11 +72,10 @@ Depuis le 28/12/2026, `tidous-web` publie le site `apps/tidous_web` (sans Flutte
 
 Les secrets se saisissent dans Vercel, jamais dans le dépôt ni dans une discussion.
 
-Reste à faire après création :
-1. Ajouter dans `apps/tidous_flutter/vercel.json` la réécriture `/v1/(.*)` vers l'API : le cookie de session exige que le site et l'API partagent la même adresse tant que le domaine n'est pas acheté.
-2. Vérifier un premier déploiement : compilation NestJS et Flutter, temps réel, détection du pays (gourdes en Haïti) derrière la réécriture, tâche quotidienne.
-3. La tâche programmée tourne une fois par jour ; avec le plan Pro, la passer à toutes les 10 minutes. Les appels à durée dépassée sont aussi fermés quand un appareil interroge l'API.
-4. La limite de débit est tenue en mémoire, donc par instance : à compléter par le pare-feu Vercel.
+Reste à faire :
+1. Vérifier en ligne les messages en direct entre deux comptes, la détection du pays (gourdes en Haïti) et la tâche quotidienne.
+2. La tâche programmée tourne une fois par jour ; avec le plan Pro, la passer à toutes les 10 minutes. Les appels à durée dépassée sont aussi fermés quand un appareil interroge l'API.
+3. La limite de débit générale est tenue en mémoire, donc par instance : à compléter par le pare-feu Vercel.
 
 ### Vérifier après un déploiement
 

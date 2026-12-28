@@ -27,7 +27,9 @@ export function AgeGate() {
   return (
     <main class="content screen">
       <div class="gate">
-        <Brand />
+        <h1>
+          <Brand />
+        </h1>
         <p>{tr('Tidous est réservé aux personnes de 18 ans et plus.')}</p>
         {/* Grisé une fois choisi ; les suites ne s'ouvrent qu'à ce moment. */}
         <Button disabled={adult} onClick={() => adultConfirmed.set(true)}>

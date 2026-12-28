@@ -7,7 +7,9 @@ import '../../../core/widgets/brand.dart';
 
 /// Cadre commun aux formulaires : logo, validation, envoi unique et message d'erreur.
 class AuthForm extends StatefulWidget {
-  const AuthForm({super.key, required this.title, required this.action, required this.onSubmit, required this.children, required this.footer});
+  const AuthForm({super.key, this.appBar, required this.title, required this.action, required this.onSubmit, required this.children, required this.footer});
+
+  final PreferredSizeWidget? appBar;
 
   final String title;
   final String action;
@@ -41,6 +43,7 @@ class _AuthFormState extends State<AuthForm> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
+    appBar: widget.appBar,
     body: SafeArea(
       child: Center(
         child: SingleChildScrollView(

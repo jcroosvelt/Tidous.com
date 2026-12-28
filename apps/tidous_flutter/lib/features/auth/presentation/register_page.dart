@@ -83,6 +83,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
       ),
       _accept(tr('J’accepte les conditions d’utilisation'), _terms, (v) => _terms = v),
       _accept(tr('J’ai 18 ans ou plus et j’accepte de voir des contenus adultes'), _adult, (v) => _adult = v),
+      const TermsLink(),
       const PrivacyLink(),
     ],
   );

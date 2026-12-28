@@ -81,7 +81,7 @@ export function ModerationPage({ user }: { user: Profile }) {
     setDocument(null);
   };
 
-  const heading = (label: string, n: number) => <h3 class="section">{`${label} (${n})`}</h3>;
+  const heading = (label: string, n: number) => <h2 class="section sub">{`${label} (${n})`}</h2>;
   return (
     <div class="screen">
       <AppBar leading={<BackButton />} title={admin ? tr('Administration') : tr('Modération')} />
@@ -198,7 +198,7 @@ function MessageReports({ reports, admin, act }: { reports: Queue['messageReport
   const decide = (id: string, approve: boolean, suspend = false) => act(() => api('POST', `/v1/moderation/message-reports/${id}`, { approve, ...(suspend && { suspend: true }) }));
   return (
     <>
-      {reports.length > 0 && <h3 class="section">{`${tr('Messages signalés')} (${reports.length})`}</h3>}
+      {reports.length > 0 && <h2 class="section sub">{`${tr('Messages signalés')} (${reports.length})`}</h2>}
       {reports.map((r) => (
         <Item
           key={r.id}
@@ -563,7 +563,7 @@ export function FinancePage({ user }: { user: Profile }) {
                 </div>
                 {f.testUsd > 0 && <p class="pink">{tr('Dont paiements de test : {0}', [money(null, f.testUsd, 'USD')])}</p>}
                 {f.errors > 0 && <p class="pink">{tr('Confirmations de paiement à vérifier : {0}', [f.errors])}</p>}
-                <h3 class="section">{tr('Commandes')}</h3>
+                <h2 class="section sub">{tr('Commandes')}</h2>
                 {orders.length === 0 && <p style={{ padding: '16px' }}>{tr('Aucune vente pour le moment.')}</p>}
                 {orders.map((o) => (
                   <OrderTile

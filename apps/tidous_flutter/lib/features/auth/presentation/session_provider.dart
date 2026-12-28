@@ -22,6 +22,12 @@ class SessionNotifier extends AsyncNotifier<Profile?> {
     state = AsyncData(profile);
   }
 
+  Future<void> deleteAccount(String password) async {
+    await ref.read(authRepositoryProvider).deleteAccount(password);
+    rememberSignedIn(false);
+    state = const AsyncData(null);
+  }
+
   Future<void> logout() async {
     try {
       await ref.read(authRepositoryProvider).logout();

@@ -28,7 +28,7 @@ export function CookieBanner() {
     }
   };
   return (
-    <div ref={box} class="cookies">
+    <div ref={box} class="cookies" role="region" aria-label="Cookies">
       <p>{tr('Tidous utilise des cookies nécessaires à la connexion. Les autres sont facultatifs.')}</p>
       {/* Refuser et accepter ont la même importance visuelle. */}
       <Button variant="outlined" onClick={() => void choose(false)}>

@@ -1,4 +1,5 @@
 import { accept, api, forget, restore } from './api';
+import { forgetKey } from './messaging';
 import { storedValue, storeValue } from './i18n';
 import { resetQueries } from './query';
 import { signal } from './store';
@@ -52,6 +53,16 @@ export async function logout(): Promise<void> {
   } catch {
     // La session locale est effacée de toute façon.
   }
+  forget();
+  set(null);
+}
+
+export const changePassword = (current: string, password: string) => api('POST', '/v1/account/password', { current, password });
+
+export async function deleteAccount(password: string): Promise<void> {
+  await api('POST', '/v1/account/delete', { password });
+  const id = session.get().user?.id;
+  if (id) forgetKey(id);
   forget();
   set(null);
 }

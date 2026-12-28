@@ -1,15 +1,21 @@
-// Écrit web/confidentialite.html à partir du texte de l'application : `dart run tool/privacy_page.dart`.
+// Écrit web/confidentialite.html et web/conditions.html à partir des textes de l'application :
+// `dart run tool/privacy_page.dart`.
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:tidous_flutter/features/legal/privacy_text.dart';
+import 'package:tidous_flutter/features/legal/terms_text.dart';
 
-String privacyPage() {
+String privacyPage() => _page('confidentialite', privacyTitles, privacyDates, privacySections, 'Quelles données Tidous garde, pourquoi, et comment les contrôler.');
+
+String termsPage() => _page('conditions', termsTitles, termsDates, termsSections, 'Les règles de Tidous : âge, contenus, achats, créateurs et suppression du compte.');
+
+String _page(String name, Map<String, String> titles, Map<String, String> dates, Map<String, List<PrivacySection>> all, String description) {
   const escape = HtmlEscape(HtmlEscapeMode.element);
   final blocks = StringBuffer();
-  for (final MapEntry(key: code, value: sections) in privacySections.entries) {
+  for (final MapEntry(key: code, value: sections) in all.entries) {
     blocks.writeln('<section lang="$code" id="$code">');
-    blocks.writeln('<h1>${escape.convert(privacyTitles[code]!)}</h1>\n<p class="date">${escape.convert(privacyDates[code]!)}</p>');
+    blocks.writeln('<h1>${escape.convert(titles[code]!)}</h1>\n<p class="date">${escape.convert(dates[code]!)}</p>');
     for (final (title, paragraphs) in sections) {
       blocks.writeln('<h2>${escape.convert(title)}</h2>');
       for (final text in paragraphs) {
@@ -24,10 +30,10 @@ String privacyPage() {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Politique de confidentialité — Tidous</title>
-<meta name="description" content="Quelles données Tidous garde, pourquoi, et comment les contrôler.">
+<title>${titles['fr']} — Tidous</title>
+<meta name="description" content="$description">
 <meta name="rating" content="adult">
-<link rel="canonical" href="https://tidous-web.vercel.app/confidentialite">
+<link rel="canonical" href="https://tidous-web.vercel.app/$name">
 <link rel="icon" type="image/png" href="/favicon.png">
 <link rel="stylesheet" href="/page.css">
 </head>
@@ -57,4 +63,7 @@ ${blocks.toString().trimRight()}
 ''';
 }
 
-void main() => File('web/confidentialite.html').writeAsStringSync(privacyPage());
+void main() {
+  File('web/confidentialite.html').writeAsStringSync(privacyPage());
+  File('web/conditions.html').writeAsStringSync(termsPage());
+}

@@ -6,7 +6,7 @@ import { tr } from '../lib/i18n';
 import { go } from '../lib/router';
 import { login, register } from '../lib/session';
 import { Brand, Button, Field, toast } from '../ui/ui';
-import { PrivacyLink } from '../ui/ui';
+import { PrivacyLink, TermsLink } from '../ui/ui';
 
 /** Cadre commun aux formulaires : logo, validation, envoi unique et message d'erreur. */
 function AuthForm({ title, action, check, onSubmit, footer, children }: { title: string; action: string; check: () => boolean; onSubmit: () => Promise<void>; footer: ComponentChildren; children: ComponentChildren }) {
@@ -28,7 +28,7 @@ function AuthForm({ title, action, check, onSubmit, footer, children }: { title:
     <main class="content screen">
       <form class="auth-box" noValidate onSubmit={(e) => void submit(e)}>
         <Brand height={56} />
-        <h2>{title}</h2>
+        <h1>{title}</h1>
         {children}
         {error && (
           <p class="error" role="alert">
@@ -129,6 +129,7 @@ export function RegisterPage() {
       <Field label={tr('Mot de passe')} helper={tr('10 caractères minimum.')} type="password" autoComplete="new-password" {...form.bind('password')} />
       {accept(tr('J’accepte les conditions d’utilisation'), terms, setTerms)}
       {accept(tr('J’ai 18 ans ou plus et j’accepte de voir des contenus adultes'), adult, setAdult)}
+      <TermsLink />
       <PrivacyLink />
     </AuthForm>
   );

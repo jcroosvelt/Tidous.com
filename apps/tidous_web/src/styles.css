@@ -37,11 +37,13 @@ button:disabled { cursor: default; }
 
 .appbar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 4px; min-height: 56px; padding: 0 8px; background: var(--bg); }
 .appbar h1 { flex: 1; min-width: 0; font-size: 22px; font-weight: 400; padding-left: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; }
+.appbar .grow { flex: 1; }
 .appbar .actions { display: flex; align-items: center; }
 .brand { display: block; width: auto; }
 
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 64px; min-height: 40px; padding: 8px 24px; border: 1px solid transparent; border-radius: 999px; background: none; font-weight: 500; text-align: center; }
 .btn.filled { background: var(--pink-deep); color: #fff; min-height: 48px; }
+.btn.filled.danger { background: #c62847; }
 .btn.tonal { background: var(--surface-high); color: #fff; min-height: 46px; }
 .btn.text { color: var(--pink); padding: 8px 12px; }
 .btn.outlined { border-color: #9d8c94; color: var(--pink); }
@@ -121,9 +123,10 @@ dialog.dialog { width: min(360px, calc(100% - 48px)); border-radius: 28px; backg
 .gate, .auth-box { width: 100%; max-width: 360px; margin: auto; display: flex; flex-direction: column; gap: 14px; text-align: center; }
 .auth-box { max-width: 420px; }
 .gate .brand, .auth-box > .brand { margin: 0 auto; max-width: 100%; object-fit: contain; }
+.gate h1 { display: flex; justify-content: center; margin: 0; }
 .gate .brand { height: auto !important; width: min(300px, 75vw); margin-bottom: 8px; }
 .gate p { font-size: 17px; }
-.auth-box h2 { font-size: 24px; font-weight: 400; }
+.auth-box h1 { font-size: 24px; font-weight: 400; }
 .languages { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
 .chip { padding: 7px 16px; border: 0; border-radius: 999px; background: var(--surface); }
 .chip[aria-pressed='true'] { background: var(--pink-deep); color: #fff; }
@@ -182,7 +185,7 @@ dialog.dialog { width: min(360px, calc(100% - 48px)); border-radius: 28px; backg
 
 /* Page de lecture */
 .watch { max-width: 1100px; margin: 0 auto; }
-.watch h2 { font-size: 20px; font-weight: 800; margin-top: 14px; }
+.watch h1, .watch h2 { font-size: 20px; font-weight: 800; margin-top: 14px; }
 .photo { display: block; width: 100%; max-height: 480px; object-fit: contain; border-radius: 16px; }
 .media-strip { display: flex; gap: 8px; overflow-x: auto; padding-top: 10px; }
 .media-strip button { flex: none; width: 64px; height: 64px; padding: 0; border: 2px solid transparent; border-radius: 12px; background: var(--surface); overflow: hidden; display: flex; align-items: center; justify-content: center; }
@@ -225,7 +228,7 @@ dialog.dialog { width: min(360px, calc(100% - 48px)); border-radius: 28px; backg
 
 /* Commentaires */
 .comments { margin-top: 20px; display: flex; flex-direction: column; gap: 10px; }
-.comments .section-head h3 { font-size: 16px; font-weight: 800; }
+.comments .section-head h2 { font-size: 16px; font-weight: 800; }
 .composer { display: flex; align-items: flex-end; gap: 4px; background: var(--surface); border: 1px solid transparent; border-radius: 16px; padding-right: 6px; }
 .composer:focus-within { border-color: var(--pink); }
 .composer textarea { flex: 1; resize: none; border: 0; outline: none; background: none; padding: 16px; min-height: 52px; max-height: 120px; field-sizing: content; }
@@ -317,7 +320,7 @@ textarea.input { resize: vertical; }
 
 /* Publication, Studio */
 .form { display: flex; flex-direction: column; gap: 14px; padding-bottom: 32px; text-align: left; }
-.form h3, h3.section { font-size: 16px; font-weight: 800; margin-top: 10px; }
+.form h3, h3.section, h2.section.sub { font-size: 16px; font-weight: 800; margin-top: 10px; }
 .form > .btn:not(.block) { align-self: flex-start; }
 .form progress { width: 100%; accent-color: var(--pink); }
 .gallery { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
@@ -437,3 +440,5 @@ textarea.input { resize: vertical; }
 .room-input .input { min-height: 44px; padding: 10px 16px; background: #19152fcc; text-shadow: none; }
 .incoming { position: fixed; z-index: 30; top: 12px; left: 12px; right: 12px; max-width: 520px; margin: 0 auto; display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 18px; background: var(--surface); box-shadow: 0 8px 24px #000a; color: #fff; }
 .btn.fab.above-nav { bottom: calc(82px + var(--banner, 0px)); z-index: 6; }
+.consequences { padding-left: 20px; margin: 0 0 16px; }
+.consequences li { margin-bottom: 8px; line-height: 1.45; }

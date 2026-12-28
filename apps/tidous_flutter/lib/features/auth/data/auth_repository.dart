@@ -28,6 +28,13 @@ class AuthRepository {
 
   Future<void> resetPassword(String code, String password) => api.dio.post<void>('/v1/auth/password/reset', data: {'token': code, 'password': password});
 
+  Future<void> changePassword(String current, String password) => api.dio.post<void>('/v1/account/password', data: {'current': current, 'password': password});
+
+  Future<void> deleteAccount(String password) async {
+    await api.dio.post<void>('/v1/account/delete', data: {'password': password});
+    await api.clear();
+  }
+
   Future<void> logout() async {
     try {
       await api.dio.post<void>('/v1/auth/logout');

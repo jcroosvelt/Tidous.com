@@ -2,7 +2,9 @@
 
 Plateforme vidéo et sociale (vidéos longues, contenus courts, stories, lives, chat, appels, abonnements).
 
-**État : Phase 1 en cours (comptes, profils, cookies, devise). Rien n'est déployé ; pas encore de vidéos.**
+**État : site et serveur en ligne pour des essais ; pas encore ouvert au public (voir [Mise en production](docs/PRODUCTION.md)).**
+
+Démarrage local : `scripts/dev.sh`.
 
 | Document | Contenu |
 |---|---|
@@ -12,6 +14,7 @@ Plateforme vidéo et sociale (vidéos longues, contenus courts, stories, lives, 
 | [Base de données](docs/DATABASE.md) | Modèle, conventions, corrections proposées |
 | [Intégrations](docs/INTEGRATIONS.md) | Fournisseurs, coûts, risques |
 | [Déploiement](docs/DEPLOYMENT.md) | Environnements et configuration |
+| [Mise en production](docs/PRODUCTION.md) | Liste avant ouverture, sauvegarde, pannes |
 | [Plan de test](docs/TEST_PLAN.md) | Stratégie et critères de sortie |
 | [Reprise de session](docs/SESSION_HANDOFF.md) | Prochaine action |
 
