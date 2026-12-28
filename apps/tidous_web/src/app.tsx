@@ -84,7 +84,7 @@ function Page({ path, query, user }: { path: string; query: URLSearchParams; use
       case 'appareils':
         return <SessionsPage />;
       case 'securite':
-        return <PasswordPage />;
+        return <PasswordPage user={user} />;
       case 'supprimer-compte':
         return <DeleteAccountPage user={user} />;
       case 'icone':

@@ -10,7 +10,8 @@ import { CONFIG, type Config } from '../../config/env.js';
 import { DB, type Db } from '../../database/db.js';
 import { EMAIL, type EmailSender } from '../../integrations/email/email.sender.js';
 import { isAdult } from './age.js';
-import type { LoginDto, RegisterDto } from './auth.dto.js';
+import type { GoogleDto, LoginDto, RegisterDto } from './auth.dto.js';
+import { verifyGoogle } from './google.js';
 
 export const REFRESH_DAYS = 30;
 /** Mots de passe faux acceptés pour un compte en 15 minutes. */
@@ -26,40 +27,83 @@ export class AuthService {
   constructor(@Inject(DB) private readonly db: Db, @Inject(CONFIG) private readonly config: Config, @Inject(EMAIL) private readonly email: EmailSender) {}
 
   async register(dto: RegisterDto, client: Client): Promise<Tokens> {
-    // La plateforme contient des contenus adultes : inscription réservée aux majeurs.
-    if (!isAdult(dto.dateOfBirth)) throw new Problem(403, 'underage', 'Tidous est réservé aux personnes de 18 ans et plus.');
     const passwordHash = await hash(dto.password);
+    const account = { email: dto.email.trim().toLowerCase(), username: dto.username, displayName: dto.displayName, dateOfBirth: dto.dateOfBirth, passwordHash, passwordSet: true, verified: null };
+    return this.openSession(await this.createAccount(account, client), client);
+  }
+
+  async login(dto: LoginDto, client: Client): Promise<Tokens> {
+    return this.openSession(await this.checkPassword(dto.email, dto.password), client);
+  }
+
+  private async checkPassword(email: string, password: string): Promise<string> {
+    // Compte par compte aussi : un robot qui change d'adresse ne peut pas essayer des milliers de mots de passe.
+    const key = `login:${createHmac('sha256', this.config.jwtSecret).update(email.trim().toLowerCase()).digest('hex')}`;
+    if ((await hits(this.db, key)) >= LOGIN_TRIES) throw new Problem(429, 'too_many_attempts', 'Trop d’essais pour ce compte. Réessayez dans 15 minutes.');
+    const user = await this.db.selectFrom('users').select(['id', 'password_hash', 'status']).where(sql<string>`lower(email)`, '=', email.trim().toLowerCase()).executeTakeFirst();
+    // Même travail si le compte n'existe pas, pour ne pas le révéler par le temps de réponse.
+    const valid = await verify(user?.password_hash ?? (await this.dummyHash), password);
+    if (!user || !valid || user.status !== 'active') {
+      await hit(this.db, key, 15 * 60_000);
+      throw new Problem(401, 'invalid_credentials', 'E-mail ou mot de passe incorrect.');
+    }
+    await forget(this.db, key);
+    return user.id;
+  }
+
+  /**
+   * Connexion avec Google. Un compte déjà créé avec la même adresse n'est relié qu'avec son mot de passe :
+   * sans e-mail de confirmation, n'importe qui aurait pu l'ouvrir d'avance avec l'adresse d'un autre.
+   */
+  async google(dto: GoogleDto, client: Client): Promise<Tokens> {
+    const google = await verifyGoogle(this.config, dto.credential);
+    const known = await this.db.selectFrom('user_identities').innerJoin('users', 'users.id', 'user_identities.user_id')
+      .select(['users.id', 'users.status']).where('provider', '=', 'google').where('subject', '=', google.subject).executeTakeFirst();
+    if (known) {
+      if (known.status !== 'active') throw new Problem(401, 'account_unavailable', 'Ce compte n’est pas disponible.');
+      return this.openSession(known.id, client);
+    }
+    const identity = { provider: 'google' as const, subject: google.subject };
+    const existing = await this.db.selectFrom('users').select('id').where(sql<string>`lower(email)`, '=', google.email).executeTakeFirst();
+    if (existing) {
+      if (!dto.password) throw new Problem(409, 'google_link_required', 'Un compte existe déjà avec cette adresse. Entrez son mot de passe pour le relier à Google.');
+      const userId = await this.checkPassword(google.email, dto.password);
+      await this.db.transaction().execute(async (trx) => {
+        // Un autre compte Google relié auparavant est remplacé : le mot de passe vient d'être prouvé.
+        await trx.deleteFrom('user_identities').where('user_id', '=', userId).where('provider', '=', 'google').execute();
+        await trx.insertInto('user_identities').values({ ...identity, user_id: userId }).execute();
+        await trx.updateTable('users').set({ email_verified_at: new Date() }).where('id', '=', userId).execute();
+      });
+      return this.openSession(userId, client);
+    }
+    const { username, dateOfBirth } = dto;
+    if (!username || !dateOfBirth || !dto.acceptTerms || !dto.acceptAdultContent) throw new Problem(409, 'google_signup_required', 'Choisissez un pseudo et donnez votre date de naissance.');
+    const account = { email: google.email, username, displayName: username, dateOfBirth, passwordHash: await hash(randomToken()), passwordSet: false, verified: new Date() };
+    return this.openSession(await this.createAccount(account, client, identity), client);
+  }
+
+  private async createAccount(
+    account: { email: string; username: string; displayName: string; dateOfBirth: string; passwordHash: string; passwordSet: boolean; verified: Date | null },
+    client: Client, identity?: { provider: 'google'; subject: string },
+  ): Promise<string> {
+    // La plateforme contient des contenus adultes : inscription réservée aux majeurs.
+    if (!isAdult(account.dateOfBirth)) throw new Problem(403, 'underage', 'Tidous est réservé aux personnes de 18 ans et plus.');
     try {
-      const userId = await this.db.transaction().execute(async (trx) => {
-        const { id } = await trx.insertInto('users').values({ email: dto.email.trim().toLowerCase(), password_hash: passwordHash, date_of_birth: dto.dateOfBirth }).returning('id').executeTakeFirstOrThrow();
-        await trx.insertInto('user_profiles').values({ user_id: id, username: dto.username, display_name: dto.displayName }).execute();
+      return await this.db.transaction().execute(async (trx) => {
+        const { id } = await trx.insertInto('users').values({ email: account.email, password_hash: account.passwordHash, password_set: account.passwordSet, date_of_birth: account.dateOfBirth, email_verified_at: account.verified }).returning('id').executeTakeFirstOrThrow();
+        await trx.insertInto('user_profiles').values({ user_id: id, username: account.username, display_name: account.displayName }).execute();
         await trx.insertInto('user_roles').values({ user_id: id, role_key: 'member' }).execute();
+        if (identity) await trx.insertInto('user_identities').values({ ...identity, user_id: id }).execute();
         const ip = hashIp(client.ip, this.config.jwtSecret);
         await trx.insertInto('user_consents').values((['terms', 'adult_content'] as const).map((kind) => ({ user_id: id, kind, version: TERMS_VERSION, granted: true, ip_hash: ip }))).execute();
         return id;
       });
-      return this.openSession(userId, client);
     } catch (error) {
       const constraint = (error as { constraint?: string }).constraint;
       if (constraint === 'users_email_key') throw new Problem(409, 'email_taken', 'Cette adresse e-mail est déjà utilisée.');
       if (constraint === 'user_profiles_username_key') throw new Problem(409, 'username_taken', "Ce nom d'utilisateur est déjà pris.");
       throw error;
     }
-  }
-
-  async login(dto: LoginDto, client: Client): Promise<Tokens> {
-    // Compte par compte aussi : un robot qui change d'adresse ne peut pas essayer des milliers de mots de passe.
-    const key = `login:${createHmac('sha256', this.config.jwtSecret).update(dto.email.trim().toLowerCase()).digest('hex')}`;
-    if ((await hits(this.db, key)) >= LOGIN_TRIES) throw new Problem(429, 'too_many_attempts', 'Trop d’essais pour ce compte. Réessayez dans 15 minutes.');
-    const user = await this.db.selectFrom('users').select(['id', 'password_hash', 'status']).where(sql<string>`lower(email)`, '=', dto.email.trim().toLowerCase()).executeTakeFirst();
-    // Même travail si le compte n'existe pas, pour ne pas le révéler par le temps de réponse.
-    const valid = await verify(user?.password_hash ?? (await this.dummyHash), dto.password);
-    if (!user || !valid || user.status !== 'active') {
-      await hit(this.db, key, 15 * 60_000);
-      throw new Problem(401, 'invalid_credentials', 'E-mail ou mot de passe incorrect.');
-    }
-    await forget(this.db, key);
-    return this.openSession(user.id, client);
   }
 
   /** Rotation : chaque jeton ne sert qu'une fois ; sa réutilisation ferme la session. */
@@ -115,7 +159,7 @@ export class AuthService {
   async resetPassword(token: string, password: string) {
     const passwordHash = await hash(password);
     await this.consume(token, 'reset_password', async (trx, userId) => {
-      await trx.updateTable('users').set({ password_hash: passwordHash, updated_at: new Date() }).where('id', '=', userId).execute();
+      await trx.updateTable('users').set({ password_hash: passwordHash, password_set: true, updated_at: new Date() }).where('id', '=', userId).execute();
       await trx.updateTable('sessions').set({ revoked_at: new Date() }).where('user_id', '=', userId).where('revoked_at', 'is', null).execute();
     });
   }

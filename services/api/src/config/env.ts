@@ -22,6 +22,8 @@ export interface Config {
   bunnyAccount?: { apiUrl: string; streamUrl: string; storageUrl?: string; apiKey: string; libraryId?: string; webhookUrl?: string };
   /** Résultat du réglage automatique, sans secret ; montré par /health. */
   bunnyStatus?: string;
+  /** Connexion Google : l'identifiant client est public, aucun secret n'est nécessaire. */
+  google?: { clientId: string; certsUrl: string };
   /** Serveur LiveKit ; absent, les appels et les directs sont désactivés. */
   livekit?: { url: string; key: string; secret: string };
   /** Active le paiement de test, sans argent réel. Refusé en production. */
@@ -67,8 +69,10 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
   if (!/^([a-z]{2,3}\.)?storage\.bunnycdn\.com$/.test(storageHost)) throw new Error('BUNNY_STORAGE_HOSTNAME invalide');
   // Bunny prévient cette adresse quand une vidéo est prête ; Vercel donne le nom public du projet.
   const publicHost = source.VERCEL_ENV === 'preview' ? undefined : source.VERCEL_PROJECT_PRODUCTION_URL?.trim() || undefined;
+  const googleId = source.GOOGLE_CLIENT_ID?.trim() || undefined;
   return {
     env,
+    google: googleId ? { clientId: googleId, certsUrl: (local && source.GOOGLE_CERTS_URL) || 'https://www.googleapis.com/oauth2/v3/certs' } : undefined,
     bunnyAccount: accountKey ? {
       apiUrl: (local && source.BUNNY_ACCOUNT_API_URL) || 'https://api.bunny.net',
       streamUrl: (local && source.BUNNY_STREAM_API_URL) || 'https://video.bunnycdn.com',

@@ -5,21 +5,26 @@ import type { AuthUser } from '../../common/auth.guard.js';
 import { randomToken } from '../../common/crypto.js';
 import { Problem } from '../../common/problem.js';
 import { forget, hit, hits } from '../../common/rate-limit.js';
+import { CONFIG, type Config } from '../../config/env.js';
 import { DB, type Database, type Db } from '../../database/db.js';
+import { verifyGoogle } from '../auth/google.js';
 import { payoutLines } from '../billing/payouts.controller.js';
 
 /** Mots de passe faux acceptés pour un compte en 15 minutes. */
 const TRIES = 10;
 
+/** Ce que la personne présente pour prouver que c'est bien elle. */
+export type Proof = { password?: string; google?: string };
+
 @Injectable()
 export class AccountService {
-  constructor(@Inject(DB) private readonly db: Db) {}
+  constructor(@Inject(DB) private readonly db: Db, @Inject(CONFIG) private readonly config: Config) {}
 
-  async changePassword(user: AuthUser, current: string, password: string) {
-    await this.check(user.id, current);
+  async changePassword(user: AuthUser, proof: Proof, password: string) {
+    await this.check(user.id, proof);
     const passwordHash = await hash(password);
     await this.db.transaction().execute(async (trx) => {
-      await trx.updateTable('users').set({ password_hash: passwordHash, updated_at: new Date() }).where('id', '=', user.id).execute();
+      await trx.updateTable('users').set({ password_hash: passwordHash, password_set: true, updated_at: new Date() }).where('id', '=', user.id).execute();
       // Les autres appareils doivent se reconnecter ; celui-ci reste ouvert.
       await trx.updateTable('sessions').set({ revoked_at: new Date() }).where('user_id', '=', user.id).where('id', '<>', user.sessionId).where('revoked_at', 'is', null).execute();
     });
@@ -30,8 +35,8 @@ export class AccountService {
    * (comptabilité), les pièces d'identité des créateurs et les fichiers publiés (obligations légales),
    * les messages signalés (modération). Voir la politique de confidentialité.
    */
-  async delete(user: AuthUser, password: string) {
-    await this.check(user.id, password);
+  async delete(user: AuthUser, proof: Proof) {
+    await this.check(user.id, proof);
     if (user.roles.some((r) => r === 'admin' || r === 'moderator')) throw new Problem(403, 'cannot_delete_staff', 'Un compte de l’équipe ne se supprime pas. Faites d’abord retirer son rôle.');
     const owed = (await payoutLines(this.db, user.id)).some((l) => l.status !== 'paid' && l.netUsd > 0);
     if (owed) throw new Problem(409, 'payout_pending', 'Il vous reste des revenus à toucher. Supprimez le compte après leur paiement.');
@@ -62,7 +67,7 @@ export class AccountService {
     // Messages envoyés, sauf ceux qu'une personne a signalés.
     await sql`DELETE FROM messages WHERE sender_id = ${id} AND id NOT IN (SELECT message_id FROM message_reports)`.execute(trx);
     for (const table of ['message_audio'] as const) await trx.deleteFrom(table).where('sender_id', '=', id).execute();
-    for (const table of ['device_keys', 'key_backups', 'notifications', 'saved_videos', 'watch_history', 'playlists', 'video_reactions', 'comment_likes', 'one_time_tokens', 'sessions', 'user_roles'] as const) {
+    for (const table of ['device_keys', 'key_backups', 'notifications', 'saved_videos', 'watch_history', 'playlists', 'video_reactions', 'comment_likes', 'one_time_tokens', 'sessions', 'user_roles', 'user_identities'] as const) {
       await trx.deleteFrom(table).where('user_id', '=', id).execute();
     }
     await trx.deleteFrom('notifications').where('actor_id', '=', id).execute();
@@ -80,11 +85,19 @@ export class AccountService {
     await trx.insertInto('audit_logs').values({ actor_user_id: id, action: 'account.delete', target_type: 'user', target_id: id }).execute();
   }
 
-  private async check(userId: string, password: string) {
+  private async check(userId: string, proof: Proof) {
     const key = `password:${userId}`;
     if ((await hits(this.db, key)) >= TRIES) throw new Problem(429, 'too_many_attempts', 'Trop d’essais pour ce compte. Réessayez dans 15 minutes.');
-    const { password_hash: stored } = await this.db.selectFrom('users').select('password_hash').where('id', '=', userId).executeTakeFirstOrThrow();
-    if (!(await verify(stored, password))) {
+    const { password_hash: stored, password_set: hasPassword } = await this.db.selectFrom('users').select(['password_hash', 'password_set']).where('id', '=', userId).executeTakeFirstOrThrow();
+    if (!hasPassword) {
+      // Pas de mot de passe à redemander : une connexion Google de moins de cinq minutes en tient lieu.
+      if (!proof.google) throw new Problem(403, 'google_required', 'Confirmez avec votre compte Google.');
+      const { subject } = await verifyGoogle(this.config, proof.google, '5 min');
+      const linked = await this.db.selectFrom('user_identities').select('user_id').where('provider', '=', 'google').where('subject', '=', subject).executeTakeFirst();
+      if (linked?.user_id !== userId) throw new Problem(403, 'google_required', 'Confirmez avec votre compte Google.');
+      return;
+    }
+    if (!proof.password || !(await verify(stored, proof.password))) {
       await hit(this.db, key, 15 * 60_000);
       // 403 et non 401 : la session, elle, reste valable.
       throw new Problem(403, 'wrong_password', 'Mot de passe incorrect.');

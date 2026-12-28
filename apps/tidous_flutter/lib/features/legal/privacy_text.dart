@@ -29,6 +29,7 @@ const Map<String, List<PrivacySection>> privacySections = {
     ]),
     ('Ce que vous nous donnez', [
       'Votre compte : adresse e-mail, pseudo, nom affiché, date de naissance (pour vérifier que vous avez 18 ans) et mot de passe. Le mot de passe est gardé sous une forme qui ne permet pas de le relire.',
+      'Si vous choisissez « Continuer avec Google », Google nous transmet votre adresse e-mail et un identifiant de ce compte Google. Nous ne recevons pas votre mot de passe Google.',
       'Si vous êtes créateur : nom légal, date de naissance et pièce d’identité, la vôtre et celle des personnes filmées. Seuls les administrateurs les consultent et chaque consultation est enregistrée.',
       'Ce que vous faites : publications, stories, commentaires, mentions J’aime, abonnements, listes, enregistrements, historique de visionnage, commandes privées et signalements.',
       'Vos achats : montant, date et objet. Tidous n’enregistre aucun numéro de carte bancaire. Un créateur indique le compte sur lequel il veut être payé (MonCash, NatCash, banque, Western Union ou autre).',
@@ -49,7 +50,7 @@ const Map<String, List<PrivacySection>> privacySections = {
     ('Qui peut voir quoi', [
       'Les autres comptes voient votre pseudo, votre nom affiché, votre présentation, vos publications publiques et vos commentaires. Ils ne voient jamais votre adresse e-mail ni votre date de naissance.',
       'L’équipe de modération voit les contenus signalés.',
-      'Nos prestataires techniques traitent les données pour faire fonctionner le service : Vercel (hébergement) et Neon (base de données, située aux États-Unis). Votre navigateur télécharge certains caractères, comme les émoticônes, chez Google (Google Fonts). Les moyens de paiement et l’hébergeur vidéo seront ajoutés ici quand ils seront activés.',
+      'Nos prestataires techniques traitent les données pour faire fonctionner le service : Vercel (hébergement), Neon (base de données, située aux États-Unis) et Bunny (vidéos et fichiers). Votre navigateur télécharge certains caractères, comme les émoticônes, chez Google (Google Fonts). Les moyens de paiement seront ajoutés ici quand ils seront activés.',
     ]),
     ('Combien de temps', [
       'Vos données sont gardées tant que votre compte existe. Une publication supprimée est retirée du site ; une copie peut être conservée pour répondre à un signalement ou à la loi.',
@@ -75,6 +76,7 @@ const Map<String, List<PrivacySection>> privacySections = {
     ]),
     ('What you give us', [
       'Your account: email address, username, display name, date of birth (to check you are 18) and password. The password is stored in a form that cannot be read back.',
+      'If you choose “Continue with Google”, Google sends us your email address and an identifier for that Google account. We never receive your Google password.',
       'If you are a creator: legal name, date of birth and ID document, yours and those of the people filmed. Only administrators view them and each view is recorded.',
       'What you do: publications, stories, comments, likes, subscriptions, playlists, saved items, watch history, private orders and reports.',
       'Your purchases: amount, date and item. Tidous never stores a bank card number. A creator gives the account they want to be paid on (MonCash, NatCash, bank, Western Union or other).',
@@ -95,7 +97,7 @@ const Map<String, List<PrivacySection>> privacySections = {
     ('Who can see what', [
       'Other accounts see your username, display name, bio, public publications and comments. They never see your email address or date of birth.',
       'The moderation team sees reported content.',
-      'Our technical providers process data to run the service: Vercel (hosting) and Neon (database, located in the United States). Your browser downloads some characters, such as emoji, from Google (Google Fonts). Payment methods and the video host will be added here when they are turned on.',
+      'Our technical providers process data to run the service: Vercel (hosting), Neon (database, located in the United States) and Bunny (videos and files). Your browser downloads some characters, such as emoji, from Google (Google Fonts). Payment methods will be added here when they are turned on.',
     ]),
     ('How long', [
       'Your data is kept as long as your account exists. A deleted publication is removed from the site; a copy may be kept to answer a report or the law.',
@@ -121,6 +123,7 @@ const Map<String, List<PrivacySection>> privacySections = {
     ]),
     ('Lo que usted nos da', [
       'Su cuenta: correo electrónico, seudónimo, nombre visible, fecha de nacimiento (para comprobar que tiene 18 años) y contraseña. La contraseña se guarda de forma que no puede volver a leerse.',
+      'Si elige «Continuar con Google», Google nos envía su correo electrónico y un identificador de esa cuenta de Google. Nunca recibimos su contraseña de Google.',
       'Si es creador: nombre legal, fecha de nacimiento y documento de identidad, el suyo y el de las personas filmadas. Solo los administradores los consultan y cada consulta queda registrada.',
       'Lo que usted hace: publicaciones, historias, comentarios, «me gusta», suscripciones, listas, guardados, historial, pedidos privados y denuncias.',
       'Sus compras: importe, fecha y objeto. Tidous no guarda ningún número de tarjeta bancaria. Un creador indica la cuenta en la que quiere cobrar (MonCash, NatCash, banco, Western Union u otro).',
@@ -141,7 +144,7 @@ const Map<String, List<PrivacySection>> privacySections = {
     ('Quién puede ver qué', [
       'Las otras cuentas ven su seudónimo, su nombre visible, su presentación, sus publicaciones públicas y sus comentarios. Nunca ven su correo ni su fecha de nacimiento.',
       'El equipo de moderación ve los contenidos denunciados.',
-      'Nuestros proveedores técnicos tratan los datos para que el servicio funcione: Vercel (alojamiento) y Neon (base de datos, en Estados Unidos). Su navegador descarga algunos caracteres, como los emojis, desde Google (Google Fonts). Los medios de pago y el alojamiento de video se añadirán aquí cuando se activen.',
+      'Nuestros proveedores técnicos tratan los datos para que el servicio funcione: Vercel (alojamiento), Neon (base de datos, en Estados Unidos) y Bunny (videos y archivos). Su navegador descarga algunos caracteres, como los emojis, desde Google (Google Fonts). Los medios de pago se añadirán aquí cuando se activen.',
     ]),
     ('Cuánto tiempo', [
       'Sus datos se guardan mientras exista su cuenta. Una publicación eliminada se retira del sitio; puede conservarse una copia para responder a una denuncia o a la ley.',
@@ -167,6 +170,7 @@ const Map<String, List<PrivacySection>> privacySections = {
     ]),
     ('O que você nos fornece', [
       'Sua conta: e-mail, nome de usuário, nome exibido, data de nascimento (para verificar que tem 18 anos) e senha. A senha é guardada de forma que não pode ser lida de volta.',
+      'Se você escolher “Continuar com o Google”, o Google nos envia seu e-mail e um identificador dessa conta do Google. Nunca recebemos sua senha do Google.',
       'Se você é criador: nome legal, data de nascimento e documento de identidade, o seu e o das pessoas filmadas. Só os administradores os consultam e cada consulta é registrada.',
       'O que você faz: publicações, stories, comentários, curtidas, assinaturas, listas, itens salvos, histórico, pedidos privados e denúncias.',
       'Suas compras: valor, data e objeto. O Tidous não guarda nenhum número de cartão bancário. O criador indica a conta em que quer receber (MonCash, NatCash, banco, Western Union ou outro).',
@@ -187,7 +191,7 @@ const Map<String, List<PrivacySection>> privacySections = {
     ('Quem pode ver o quê', [
       'As outras contas veem o seu nome de usuário, nome exibido, apresentação, publicações públicas e comentários. Nunca veem o seu e-mail nem a sua data de nascimento.',
       'A equipe de moderação vê os conteúdos denunciados.',
-      'Nossos fornecedores técnicos tratam os dados para o serviço funcionar: Vercel (hospedagem) e Neon (banco de dados, nos Estados Unidos). Seu navegador baixa alguns caracteres, como os emojis, do Google (Google Fonts). Os meios de pagamento e a hospedagem de vídeo serão acrescentados aqui quando forem ativados.',
+      'Nossos fornecedores técnicos tratam os dados para o serviço funcionar: Vercel (hospedagem), Neon (banco de dados, nos Estados Unidos) e Bunny (vídeos e arquivos). Seu navegador baixa alguns caracteres, como os emojis, do Google (Google Fonts). Os meios de pagamento serão acrescentados aqui quando forem ativados.',
     ]),
     ('Por quanto tempo', [
       'Seus dados são guardados enquanto a sua conta existir. Uma publicação apagada é retirada do site; uma cópia pode ser conservada para responder a uma denúncia ou à lei.',

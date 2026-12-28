@@ -137,3 +137,4 @@ Le moteur de Flutter Web pèse environ 3 Mo compressés. La porte d'âge est don
 | D82 | Vidéos : envoi direct et reprenable (TUS) de l'appareil vers Bunny Stream ; le serveur ne reçoit que la demande et la confirmation. Liens de lecture signés et datés. Le webhook de Bunny n'est pas cru sur parole : le serveur redemande l'état à Bunny. |
 | D83 | Photos, messages vocaux et pièces d'identité : zone Bunny Storage sans accès public, servie par le serveur. Une photo reçoit le logo et le pseudo sur le serveur. |
 | D84 | Le filigrane Bunny porte le logo seul ; le pseudo des vidéos est affiché par le lecteur, sur l'image, au milieu à droite. |
+| D85 | Connexion Google par jeton d'identité, sans secret. Un compte existant n'est relié qu'avec son mot de passe ; un nouveau choisit pseudo et date de naissance |

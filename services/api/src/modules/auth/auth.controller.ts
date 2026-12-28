@@ -5,7 +5,7 @@ import { CurrentUser, Public, type AuthUser } from '../../common/auth.guard.js';
 import { Problem } from '../../common/problem.js';
 import { sharedCookieDomain } from '../addresses/hosts.js';
 import { CONFIG, type Config } from '../../config/env.js';
-import { EmailDto, LoginDto, RefreshDto, RegisterDto, ResetPasswordDto, TokenDto } from './auth.dto.js';
+import { EmailDto, GoogleDto, LoginDto, RefreshDto, RegisterDto, ResetPasswordDto, TokenDto } from './auth.dto.js';
 import { AuthService, REFRESH_DAYS, type Tokens } from './auth.service.js';
 
 const COOKIE = 'tidous_rt';
@@ -28,6 +28,11 @@ export class AuthController {
   @Public() @Throttle(strict) @Post('login') @HttpCode(200)
   async login(@Body() dto: LoginDto, @Req() req: FastifyRequest, @Res({ passthrough: true }) res: FastifyReply) {
     return this.deliver(await this.auth.login(dto, client(req)), req, res);
+  }
+
+  @Public() @Throttle(strict) @Post('google') @HttpCode(200)
+  async google(@Body() dto: GoogleDto, @Req() req: FastifyRequest, @Res({ passthrough: true }) res: FastifyReply) {
+    return this.deliver(await this.auth.google(dto, client(req)), req, res);
   }
 
   @Public() @Post('refresh') @HttpCode(200)

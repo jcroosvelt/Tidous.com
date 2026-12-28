@@ -21,9 +21,9 @@ export class ProfilesController {
   @Get('profiles/me')
   async me(@CurrentUser() user: AuthUser) {
     const row = await this.db.selectFrom('user_profiles').innerJoin('users', 'users.id', 'user_profiles.user_id')
-      .select(['users.id', 'email', 'email_verified_at', 'username', 'display_name', 'bio', 'visibility'])
+      .select(['users.id', 'email', 'email_verified_at', 'password_set', 'username', 'display_name', 'bio', 'visibility'])
       .where('users.id', '=', user.id).executeTakeFirstOrThrow();
-    return { id: row.id, email: row.email, emailVerified: row.email_verified_at !== null, username: row.username, displayName: row.display_name, bio: row.bio, visibility: row.visibility, roles: user.roles };
+    return { id: row.id, email: row.email, emailVerified: row.email_verified_at !== null, username: row.username, displayName: row.display_name, bio: row.bio, visibility: row.visibility, roles: user.roles, hasPassword: row.password_set };
   }
 
   @Patch('profiles/me')

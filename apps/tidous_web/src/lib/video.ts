@@ -89,7 +89,10 @@ export function useCreator(signedIn: boolean): boolean {
   return performers.data?.items.some((p) => p.isSelf && p.status === 'verified') ?? false;
 }
 
+/** Ce que le serveur dit du visiteur et du site. */
+export const useSite = () => useQuery('context', () => api<{ currency: string; googleClientId?: string }>('GET', '/v1/context')).data;
+
 /** Devise décidée par le serveur d'après le pays de connexion. */
 export function useCurrency(): string {
-  return useQuery('context', () => api<{ currency: string }>('GET', '/v1/context')).data?.currency ?? 'USD';
+  return useSite()?.currency ?? 'USD';
 }

@@ -33,3 +33,15 @@ export class TokenDto {
 export class ResetPasswordDto extends TokenDto {
   @IsString() @Length(10, 128) password: string;
 }
+
+export class GoogleDto {
+  /** Jeton d'identité remis par Google. */
+  @IsString() @Length(20, 4096) credential: string;
+  /** Pour relier un compte qui existait déjà. */
+  @IsOptional() @IsString() @Length(1, 128) password?: string;
+  /** Pour créer le compte la première fois. */
+  @IsOptional() @Matches(/^[a-zA-Z0-9_]{3,30}$/) username?: string;
+  @IsOptional() @Matches(/^\d{4}-\d{2}-\d{2}$/) @IsDateString({ strict: true }) dateOfBirth?: string;
+  @IsOptional() @Equals(true) acceptTerms?: boolean;
+  @IsOptional() @Equals(true) acceptAdultContent?: boolean;
+}

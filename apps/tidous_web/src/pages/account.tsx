@@ -4,6 +4,7 @@ import { appIcon, appIcons, chooseAppIcon, iconName, type AppIcon } from '../lib
 import { language, tr } from '../lib/i18n';
 import { invalidate, useQuery } from '../lib/query';
 import { go } from '../lib/router';
+import { GoogleButton, useGoogleClientId } from '../components/google';
 import { changePassword, deleteAccount, updated, type Profile } from '../lib/session';
 import { useSignal } from '../lib/store';
 import { useCurrency } from '../lib/video';
@@ -75,16 +76,41 @@ export function SettingsPage({ user }: { user: Profile }) {
   );
 }
 
-export function PasswordPage() {
-  const [current, setCurrent] = useState('');
+/**
+ * Preuve que c'est bien la personne : son mot de passe actuel, ou pour un compte Google qui n'en a pas,
+ * une nouvelle confirmation Google.
+ */
+function useProof(user: Profile, label: string, asked: boolean) {
+  const [password, setPassword] = useState('');
+  const [google, setGoogle] = useState('');
+  const clientId = useGoogleClientId();
+  if (user.hasPassword !== false) {
+    return {
+      value: password ? { password } : null,
+      field: <Field label={label} type="password" autoComplete="current-password" value={password} error={asked && !password ? tr('Entrez votre mot de passe.') : null} onInput={(e) => setPassword(e.currentTarget.value)} />,
+    };
+  }
+  return {
+    value: google ? { google } : null,
+    field: (
+      <>
+        <p>{google ? tr('Compte Google confirmé.') : tr('Confirmez avec votre compte Google.')}</p>
+        {!google && clientId && <GoogleButton clientId={clientId} onCredential={setGoogle} />}
+      </>
+    ),
+  };
+}
+
+export function PasswordPage({ user }: { user: Profile }) {
   const [password, setPassword] = useState('');
   const [asked, setAsked] = useState(false);
   const [busy, setBusy] = useState(false);
+  const proof = useProof(user, tr('Mot de passe actuel'), asked);
   const save = async () => {
     setAsked(true);
-    if (!current || password.length < 10) return;
+    if (!proof.value || password.length < 10) return;
     setBusy(true);
-    if (await run(() => changePassword(current, password))) {
+    if (await run(() => changePassword(proof.value!, password))) {
       toast(tr('Mot de passe changé. Vos autres appareils ont été déconnectés.'));
       go('/parametres');
     }
@@ -102,7 +128,7 @@ export function PasswordPage() {
             void save();
           }}
         >
-          <Field label={tr('Mot de passe actuel')} type="password" autoComplete="current-password" value={current} error={asked && !current ? tr('Entrez votre mot de passe.') : null} onInput={(e) => setCurrent(e.currentTarget.value)} />
+          {proof.field}
           <Field label={tr('Nouveau mot de passe')} type="password" autoComplete="new-password" value={password} helper={tr('10 caractères minimum.')} error={asked && password.length < 10 ? tr('10 caractères minimum.') : null} onInput={(e) => setPassword(e.currentTarget.value)} />
           <Button type="submit" disabled={busy}>
             {busy ? tr('Patientez…') : tr('Changer le mot de passe')}
@@ -114,14 +140,14 @@ export function PasswordPage() {
 }
 
 export function DeleteAccountPage({ user }: { user: Profile }) {
-  const [password, setPassword] = useState('');
   const [asked, setAsked] = useState(false);
   const [busy, setBusy] = useState(false);
+  const proof = useProof(user, tr('Mot de passe'), asked);
   const remove = async () => {
     setAsked(true);
-    if (!password) return;
+    if (!proof.value) return;
     setBusy(true);
-    if (await run(() => deleteAccount(password))) {
+    if (await run(() => deleteAccount(proof.value!))) {
       toast(tr('Votre compte est supprimé.'));
       go('/connexion');
     } else setBusy(false);
@@ -148,7 +174,7 @@ export function DeleteAccountPage({ user }: { user: Profile }) {
             void remove();
           }}
         >
-          <Field label={tr('Mot de passe')} type="password" autoComplete="current-password" value={password} error={asked && !password ? tr('Entrez votre mot de passe.') : null} onInput={(e) => setPassword(e.currentTarget.value)} />
+          {proof.field}
           <Button type="submit" class="danger" disabled={busy}>
             {busy ? tr('Patientez…') : tr('Supprimer mon compte')}
           </Button>

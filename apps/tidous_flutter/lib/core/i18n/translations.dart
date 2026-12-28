@@ -1088,4 +1088,12 @@ const translations = <String, List<String>>{
   'Journal d’administration': ['Administration log', 'Registro de administración', 'Registro de administração'],
   'Aucune action enregistrée.': ['No recorded actions.', 'No hay acciones registradas.', 'Nenhuma ação registrada.'],
   'Les vidéos et photos des créateurs apparaîtront ici.': ['Creators’ videos and photos will appear here.', 'Los videos y fotos de los creadores aparecerán aquí.', 'Os vídeos e fotos dos criadores aparecerão aqui.'],
+  'Relier à Google': ['Link to Google', 'Vincular con Google', 'Vincular ao Google'],
+  'Un compte existe déjà avec cette adresse. Entrez son mot de passe pour le relier à Google.': ['An account already exists with this address. Enter its password to link it to Google.', 'Ya existe una cuenta con esta dirección. Escribe su contraseña para vincularla con Google.', 'Já existe uma conta com este endereço. Digite a senha para vinculá-la ao Google.'],
+  'Compte Google confirmé.': ['Google account confirmed.', 'Cuenta de Google confirmada.', 'Conta do Google confirmada.'],
+  'Confirmez avec votre compte Google.': ['Confirm with your Google account.', 'Confirma con tu cuenta de Google.', 'Confirme com sua conta do Google.'],
+  'Google n’a pas confirmé ce compte. Réessayez.': ['Google did not confirm this account. Try again.', 'Google no confirmó esta cuenta. Inténtalo de nuevo.', 'O Google não confirmou esta conta. Tente novamente.'],
+  'Ce compte n’est pas disponible.': ['This account is not available.', 'Esta cuenta no está disponible.', 'Esta conta não está disponível.'],
+  'Choisissez un pseudo et donnez votre date de naissance.': ['Choose a username and enter your date of birth.', 'Elige un apodo e indica tu fecha de nacimiento.', 'Escolha um apelido e informe sua data de nascimento.'],
+  'La connexion Google n\'est pas encore activée.': ['Google sign-in is not enabled yet.', 'El inicio de sesión con Google aún no está activado.', 'O login com o Google ainda não está ativado.'],
 };

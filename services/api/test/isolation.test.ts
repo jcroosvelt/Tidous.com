@@ -87,7 +87,7 @@ describe('isolation des comptes', () => {
     // Toute nouvelle route ouverte doit être ajoutée ici en connaissance de cause.
     expect(open.sort()).toEqual([
       'GET /health', 'GET /v1/addresses/resolve', 'GET /v1/communication/config', 'GET /v1/consents/cookies', 'GET /v1/context', 'GET /v1/creators', 'GET /v1/creators/:username', 'GET /v1/creators/:username/playlists', 'GET /v1/exchange-rate', 'GET /v1/media', 'GET /v1/payments/config', 'GET /v1/plans', 'GET /v1/playlists/:id', 'GET /v1/profiles/:username',
-      'GET /v1/share/:token', 'GET /v1/videos', 'GET /v1/videos/:id', 'GET /v1/videos/:id/comments', 'POST /v1/auth/login', 'POST /v1/auth/password/forgot', 'POST /v1/auth/password/reset',
+      'GET /v1/share/:token', 'GET /v1/videos', 'GET /v1/videos/:id', 'GET /v1/videos/:id/comments', 'POST /v1/auth/google', 'POST /v1/auth/login', 'POST /v1/auth/password/forgot', 'POST /v1/auth/password/reset',
       'POST /v1/auth/refresh', 'POST /v1/auth/register', 'POST /v1/auth/verify-email/confirm', 'POST /v1/auth/verify-email/request', 'POST /v1/payments/webhooks/:provider', 'POST /v1/videos/:id/reports', 'POST /v1/webhooks/bunny', 'PUT /v1/consents/cookies',
     ]);
   });

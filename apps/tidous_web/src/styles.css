@@ -126,6 +126,7 @@ dialog.dialog { width: min(360px, calc(100% - 48px)); border-radius: 28px; backg
 .gate .brand { height: auto !important; width: min(300px, 75vw); margin-bottom: 8px; }
 .gate p { font-size: 17px; }
 .auth-box h1 { font-size: 24px; font-weight: 400; }
+.google-button { display: flex; justify-content: center; min-height: 44px; color-scheme: light; }
 .languages { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
 .chip { padding: 7px 16px; border: 0; border-radius: 999px; background: var(--surface); }
 .chip[aria-pressed='true'] { background: var(--pink-deep); color: #fff; }

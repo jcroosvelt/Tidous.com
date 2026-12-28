@@ -1,15 +1,16 @@
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
-import { api, errorMessage } from '../lib/api';
+import { api, ApiError, errorMessage } from '../lib/api';
+import { GoogleButton, useGoogleClientId } from '../components/google';
 import { isAdult, parseBirthDate } from '../lib/format';
 import { tr } from '../lib/i18n';
 import { go } from '../lib/router';
-import { login, register } from '../lib/session';
-import { Brand, Button, Field, toast } from '../ui/ui';
+import { googleLogin, login, register } from '../lib/session';
+import { Brand, Button, Field, Spinner, toast } from '../ui/ui';
 import { PrivacyLink, TermsLink } from '../ui/ui';
 
 /** Cadre commun aux formulaires : logo, validation, envoi unique et message d'erreur. */
-function AuthForm({ title, action, check, onSubmit, footer, children }: { title: string; action: string; check: () => boolean; onSubmit: () => Promise<void>; footer: ComponentChildren; children: ComponentChildren }) {
+function AuthForm({ title, action, check, onSubmit, footer, extra, children }: { title: string; action: string; check: () => boolean; onSubmit: () => Promise<void>; footer: ComponentChildren; extra?: ComponentChildren; children: ComponentChildren }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const submit = async (event: Event) => {
@@ -38,6 +39,7 @@ function AuthForm({ title, action, check, onSubmit, footer, children }: { title:
         <Button type="submit" disabled={busy}>
           {busy ? tr('Patientez…') : action}
         </Button>
+        {extra}
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>{footer}</div>
       </form>
     </main>
@@ -61,44 +63,16 @@ function useFields<K extends string>(names: readonly K[], rules: Record<K, (valu
 const emailRule = (v: string) => (v.includes('@') ? null : tr('Entrez une adresse e-mail.'));
 const passwordRule = (v: string) => (v.length >= 10 ? null : tr('10 caractères minimum.'));
 
-const link = (label: string, to: string) => (
-  <Button variant="text" onClick={() => go(to)}>
-    {label}
-  </Button>
-);
+const usernameRule = (v: string) => (/^[a-zA-Z0-9_]{3,30}$/.test(v.trim()) ? null : tr('3 à 30 lettres, chiffres ou _.'));
+const birthRule = (v: string) => {
+  const date = parseBirthDate(v);
+  if (!date) return tr('Format : JJ/MM/AAAA.');
+  return isAdult(date, new Date()) ? null : tr('Tidous est réservé aux 18 ans et plus.');
+};
+const isoDate = (v: string) => parseBirthDate(v)!.toISOString().slice(0, 10);
 
-export function LoginPage() {
-  const form = useFields(['email', 'password'], { email: emailRule, password: (v) => (v ? null : tr('Entrez votre mot de passe.')) });
-  return (
-    <AuthForm
-      title={tr('Connexion')}
-      action={tr('Se connecter')}
-      check={form.check}
-      onSubmit={() => login(form.values.email.trim(), form.values.password)}
-      footer={
-        <>
-          {link(tr('Mot de passe oublié ?'), '/mot-de-passe')}
-          {link(tr('Créer un compte'), '/inscription')}
-        </>
-      }
-    >
-      <Field label={tr('Adresse e-mail')} type="email" autoComplete="email" {...form.bind('email')} />
-      <Field label={tr('Mot de passe')} type="password" autoComplete="current-password" {...form.bind('password')} />
-    </AuthForm>
-  );
-}
-
-export function RegisterPage() {
-  const form = useFields(['username', 'birth', 'email', 'password'], {
-    username: (v) => (/^[a-zA-Z0-9_]{3,30}$/.test(v.trim()) ? null : tr('3 à 30 lettres, chiffres ou _.')),
-    birth: (v) => {
-      const date = parseBirthDate(v);
-      if (!date) return tr('Format : JJ/MM/AAAA.');
-      return isAdult(date, new Date()) ? null : tr('Tidous est réservé aux 18 ans et plus.');
-    },
-    email: emailRule,
-    password: passwordRule,
-  });
+/** Les deux cases à cocher de l'inscription, avec les textes à lire. */
+function useConsents() {
   const [terms, setTerms] = useState(false);
   const [adult, setAdult] = useState(false);
   const [asked, setAsked] = useState(false);
@@ -111,26 +85,133 @@ export function RegisterPage() {
       </span>
     </label>
   );
+  return {
+    check: () => {
+      setAsked(true);
+      return terms && adult;
+    },
+    fields: (
+      <>
+        {accept(tr('J’accepte les conditions d’utilisation'), terms, setTerms)}
+        {accept(tr('J’ai 18 ans ou plus et j’accepte de voir des contenus adultes'), adult, setAdult)}
+        <TermsLink />
+        <PrivacyLink />
+      </>
+    ),
+  };
+}
+
+const link = (label: string, onClick: () => void) => (
+  <Button variant="text" onClick={onClick}>
+    {label}
+  </Button>
+);
+
+type Pending = { credential: string; step: 'link' | 'signup' };
+
+/** Connexion Google : directe si le compte est connu, sinon l'écran qui complète ce qui manque. */
+function useGoogle() {
+  const clientId = useGoogleClientId();
+  const [pending, setPending] = useState<Pending | null>(null);
+  const [busy, setBusy] = useState(false);
+  const enter = async (credential: string) => {
+    setBusy(true);
+    try {
+      await googleLogin({ credential });
+    } catch (e) {
+      const code = e instanceof ApiError ? e.code : undefined;
+      if (code === 'google_link_required') setPending({ credential, step: 'link' });
+      else if (code === 'google_signup_required') setPending({ credential, step: 'signup' });
+      else toast(errorMessage(e));
+    }
+    setBusy(false);
+  };
+  const back = link(tr('Retour à la connexion'), () => setPending(null));
+  return {
+    step: pending && (pending.step === 'link' ? <LinkGoogle credential={pending.credential} footer={back} /> : <GoogleSignup credential={pending.credential} footer={back} />),
+    button: clientId && (busy ? <Spinner /> : <GoogleButton clientId={clientId} onCredential={(credential) => void enter(credential)} />),
+  };
+}
+
+/** Un compte existe déjà avec cette adresse : son mot de passe, une seule fois. */
+function LinkGoogle({ credential, footer }: { credential: string; footer: ComponentChildren }) {
+  const form = useFields(['password'], { password: (v) => (v ? null : tr('Entrez votre mot de passe.')) });
+  return (
+    <AuthForm title={tr('Relier à Google')} action={tr('Se connecter')} check={form.check} onSubmit={() => googleLogin({ credential, password: form.values.password })} footer={footer}>
+      <p>{tr('Un compte existe déjà avec cette adresse. Entrez son mot de passe pour le relier à Google.')}</p>
+      <Field label={tr('Mot de passe')} type="password" autoComplete="current-password" {...form.bind('password')} />
+    </AuthForm>
+  );
+}
+
+/** Première visite avec Google : Google ne dit ni le pseudo ni l'âge. */
+function GoogleSignup({ credential, footer }: { credential: string; footer: ComponentChildren }) {
+  const form = useFields(['username', 'birth'], { username: usernameRule, birth: birthRule });
+  const consents = useConsents();
   return (
     <AuthForm
       title={tr('Créer un compte')}
       action={tr('S’inscrire')}
       check={() => {
-        setAsked(true);
-        const fields = form.check();
-        return fields && terms && adult;
+        const accepted = consents.check();
+        return form.check() && accepted;
       }}
-      onSubmit={() => register({ email: form.values.email.trim(), password: form.values.password, username: form.values.username.trim(), dateOfBirth: parseBirthDate(form.values.birth)!.toISOString().slice(0, 10) })}
-      footer={link(tr('J’ai déjà un compte'), '/connexion')}
+      onSubmit={() => googleLogin({ credential, username: form.values.username.trim(), dateOfBirth: isoDate(form.values.birth), acceptTerms: true, acceptAdultContent: true })}
+      footer={footer}
+    >
+      <Field label={tr('Pseudo')} helper={tr('Visible par les autres : évitez votre vrai nom.')} autoComplete="username" {...form.bind('username')} />
+      <Field label={tr('Date de naissance')} helper={tr('JJ/MM/AAAA')} inputMode="numeric" autoComplete="bday" {...form.bind('birth')} />
+      {consents.fields}
+    </AuthForm>
+  );
+}
+
+export function LoginPage() {
+  const google = useGoogle();
+  const form = useFields(['email', 'password'], { email: emailRule, password: (v) => (v ? null : tr('Entrez votre mot de passe.')) });
+  if (google.step) return google.step;
+  return (
+    <AuthForm
+      extra={google.button}
+      title={tr('Connexion')}
+      action={tr('Se connecter')}
+      check={form.check}
+      onSubmit={() => login(form.values.email.trim(), form.values.password)}
+      footer={
+        <>
+          {link(tr('Mot de passe oublié ?'), () => go('/mot-de-passe'))}
+          {link(tr('Créer un compte'), () => go('/inscription'))}
+        </>
+      }
+    >
+      <Field label={tr('Adresse e-mail')} type="email" autoComplete="email" {...form.bind('email')} />
+      <Field label={tr('Mot de passe')} type="password" autoComplete="current-password" {...form.bind('password')} />
+    </AuthForm>
+  );
+}
+
+export function RegisterPage() {
+  const google = useGoogle();
+  const form = useFields(['username', 'birth', 'email', 'password'], { username: usernameRule, birth: birthRule, email: emailRule, password: passwordRule });
+  const consents = useConsents();
+  if (google.step) return google.step;
+  return (
+    <AuthForm
+      extra={google.button}
+      title={tr('Créer un compte')}
+      action={tr('S’inscrire')}
+      check={() => {
+        const accepted = consents.check();
+        return form.check() && accepted;
+      }}
+      onSubmit={() => register({ email: form.values.email.trim(), password: form.values.password, username: form.values.username.trim(), dateOfBirth: isoDate(form.values.birth) })}
+      footer={link(tr('J’ai déjà un compte'), () => go('/connexion'))}
     >
       <Field label={tr('Pseudo')} helper={tr('Visible par les autres : évitez votre vrai nom.')} autoComplete="username" {...form.bind('username')} />
       <Field label={tr('Date de naissance')} helper={tr('JJ/MM/AAAA')} inputMode="numeric" autoComplete="bday" {...form.bind('birth')} />
       <Field label={tr('Adresse e-mail')} type="email" autoComplete="email" {...form.bind('email')} />
       <Field label={tr('Mot de passe')} helper={tr('10 caractères minimum.')} type="password" autoComplete="new-password" {...form.bind('password')} />
-      {accept(tr('J’accepte les conditions d’utilisation'), terms, setTerms)}
-      {accept(tr('J’ai 18 ans ou plus et j’accepte de voir des contenus adultes'), adult, setAdult)}
-      <TermsLink />
-      <PrivacyLink />
+      {consents.fields}
     </AuthForm>
   );
 }
@@ -141,7 +222,7 @@ export function ForgotPasswordPage() {
   return sent ? <NewPassword /> : <AskCode onSent={() => setSent(true)} />;
 }
 
-const toLogin = () => link(tr('Retour à la connexion'), '/connexion');
+const toLogin = () => link(tr('Retour à la connexion'), () => go('/connexion'));
 
 function AskCode({ onSent }: { onSent: () => void }) {
   const form = useFields(['email'], { email: emailRule });
