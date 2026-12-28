@@ -1,0 +1,38 @@
+{
+  "alice": "{\"id\":\"f1e19911-c1e4-43f6-8866-d3cbe35109d1\",\"seed\":\"cIjKpMhfBEJD+/epP0WmO9rXJrixXPIpBX9mh+b4gWo=\"}",
+  "bob": "{\"id\":\"cd2f8d8b-a3d9-4e96-91fa-77a3aa0970e1\",\"seed\":\"mHwrtVkmQufnJH2OGUGubTFrmaD8Td/z+EGw9nkrbVk=\"}",
+  "alicePublic": "nTivfJGmFY0ghZmZTgVzZTmWB9MyHuW0l6lu7rPljkU=",
+  "devices": [
+    {
+      "userId": "u1",
+      "deviceId": "f1e19911-c1e4-43f6-8866-d3cbe35109d1",
+      "publicKey": "nTivfJGmFY0ghZmZTgVzZTmWB9MyHuW0l6lu7rPljkU="
+    },
+    {
+      "userId": "u2",
+      "deviceId": "cd2f8d8b-a3d9-4e96-91fa-77a3aa0970e1",
+      "publicKey": "orwNZWRUsQ2PwjGp8gb7WHaK0rAfENwou3YAi5lkwUI="
+    }
+  ],
+  "context": "conversation|u1",
+  "text": "Bonjou, sa k ap fèt ? 🌹",
+  "envelope": {
+    "v": 1,
+    "from": "f1e19911-c1e4-43f6-8866-d3cbe35109d1",
+    "eph": "jTxmTAKaaVSAOPUyCIALnGovMixjvEQT3nZ19IHekwQ=",
+    "box": "MFL2ndOgjATkFp1aQoFwWq/0fSdc0kOapoyodwbjJJjrYl3Pvb26UMUbCfvIKTcww60o7IEuog==",
+    "keys": {
+      "f1e19911-c1e4-43f6-8866-d3cbe35109d1": "AVILlaIR4KGOC9vbkHxGB+o6gB+vBECSKHZW4PCT6cA05IFeXxhTCylAY3Bte7Mm8DIoFcIb3m9kVeTm",
+      "cd2f8d8b-a3d9-4e96-91fa-77a3aa0970e1": "06yV/nkJS2RmCL/z3o16rpB/dRQVFkByM/+Uf4HMiAIo0+1RGQk21AeJOc6cU0MRB1txPR+eFBWgg8ZA"
+    }
+  },
+  "safetyCode": "28146 19934 42605 57366 23960 15447",
+  "audio": {
+    "data": "AvFGJP/6YhUSMPTMHSrFYrTPg5YSxekUEAtl65lIvMJbVA==",
+    "key": "e0vOGLIyNEDlHo6JkQgsmeYwIVYoy5HukZvab94LNF4="
+  },
+  "backup": {
+    "salt": "xfyoA8Hn77E5JFSndr/r2w==",
+    "box": "ZtOZ7OaOsLf2ZNkC9NPMfgdsBXAvZjazDPhh20igdLsQx4n7dVXJEMm4lf9OfRNnHTDLo+LwRz8AoypxDQByMwCk13QhM7QOyzXavF8MJYsyq2XRAN1AqVI8hfjGkLwM8ignVmlXzFDiMSeLL3/hDeKN/3BUNGRfVkxPQzdI/w=="
+  }
+}

@@ -5,7 +5,12 @@ import { session, signedBefore, type Profile } from './lib/session';
 import { useSignal } from './lib/store';
 import { Checkout } from './components/checkout';
 import { CookieBanner } from './components/cookie-banner';
+import { IncomingCall } from './components/incoming-call';
 import { Shield } from './components/shield';
+import { listen } from './lib/realtime';
+import { CallPage, CallsPage } from './pages/calls';
+import { LiveListPage, LiveRoomPage } from './pages/live';
+import { ChatPage, ConversationsPage } from './pages/messages';
 import { ForgotPasswordPage, LoginPage, RegisterPage } from './pages/auth';
 import { PublicChannelPage } from './pages/channel';
 import { DemoPage } from './pages/demo';
@@ -102,6 +107,14 @@ function Page({ path, query, user }: { path: string; query: URLSearchParams; use
         return <ModerationPage user={user} />;
       case 'finances':
         return <FinancePage user={user} />;
+      case 'messages':
+        return second ? <ChatPage key={second} id={second} user={user} /> : <ConversationsPage user={user} />;
+      case 'direct':
+        return second ? <LiveRoomPage key={second} id={second} /> : <LiveListPage />;
+      case 'appel':
+        return <CallPage />;
+      case 'appels':
+        return <CallsPage />;
     }
   }
   return (
@@ -120,6 +133,7 @@ export function App() {
   const preview = useSignal(previewOpened);
 
   useEffect(() => void (document.documentElement.lang = current), [current]);
+  useEffect(() => (user ? listen() : undefined), [user?.id]);
   // Tant que la session n'est pas connue, on ne renvoie personne ailleurs.
   const redirect = loading ? null : guard(!!user, path);
   useEffect(() => void (redirect && replace(redirect)), [redirect]);
@@ -137,6 +151,7 @@ export function App() {
       {screen}
       <CookieBanner />
       <Checkout />
+      <IncomingCall signedIn={!!user} />
       <Toasts />
       <Shield signedIn={!!user} />
     </>

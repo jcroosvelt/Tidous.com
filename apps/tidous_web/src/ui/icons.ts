@@ -94,6 +94,26 @@ import i91 from '@material-design-icons/svg/outlined/person_off.svg?raw';
 import i92 from '@material-design-icons/svg/filled/language.svg?raw';
 import i93 from '@material-design-icons/svg/filled/undo.svg?raw';
 import i94 from '@material-design-icons/svg/filled/upload.svg?raw';
+import i95 from '@material-design-icons/svg/filled/videocam.svg?raw';
+import i96 from '@material-design-icons/svg/filled/call_end.svg?raw';
+import i97 from '@material-design-icons/svg/filled/mic.svg?raw';
+import i98 from '@material-design-icons/svg/filled/mic_off.svg?raw';
+import i99 from '@material-design-icons/svg/filled/videocam_off.svg?raw';
+import i100 from '@material-design-icons/svg/filled/cameraswitch.svg?raw';
+import i101 from '@material-design-icons/svg/filled/call_made.svg?raw';
+import i102 from '@material-design-icons/svg/filled/call_received.svg?raw';
+import i103 from '@material-design-icons/svg/filled/lock.svg?raw';
+import i104 from '@material-design-icons/svg/filled/visibility.svg?raw';
+import i105 from '@material-design-icons/svg/filled/group.svg?raw';
+import i106 from '@material-design-icons/svg/filled/stop.svg?raw';
+import i107 from '@material-design-icons/svg/outlined/person_remove.svg?raw';
+import i108 from '@material-design-icons/svg/filled/done.svg?raw';
+import i109 from '@material-design-icons/svg/filled/done_all.svg?raw';
+import i110 from '@material-design-icons/svg/filled/play_circle.svg?raw';
+import i111 from '@material-design-icons/svg/filled/stop_circle.svg?raw';
+import i112 from '@material-design-icons/svg/filled/graphic_eq.svg?raw';
+import i113 from '@material-design-icons/svg/outlined/emoji_emotions.svg?raw';
+import i114 from '@material-design-icons/svg/filled/keyboard.svg?raw';
 
 export const icons = {
   screenshot_outlined: i80,
@@ -191,6 +211,26 @@ export const icons = {
   edit: i77,
   sell_outlined: i78,
   landscape_outlined: i79,
+  videocam: i95,
+  call_end: i96,
+  mic: i97,
+  mic_off: i98,
+  videocam_off: i99,
+  cameraswitch: i100,
+  call_made: i101,
+  call_received: i102,
+  lock: i103,
+  visibility: i104,
+  group: i105,
+  stop: i106,
+  person_remove_outlined: i107,
+  done: i108,
+  done_all: i109,
+  play_circle: i110,
+  stop_circle: i111,
+  graphic_eq: i112,
+  emoji_emotions_outlined: i113,
+  keyboard: i114,
 };
 
 export type IconName = keyof typeof icons;

@@ -5,6 +5,8 @@ import { tr } from '../lib/i18n';
 import { invalidate, useQuery } from '../lib/query';
 import { go } from '../lib/router';
 import { useCommission } from '../components/money';
+import { CallPriceSection } from '../components/call-offer';
+import { useModules } from '../lib/rooms';
 import { PriceFields, readPrices, type Prices } from '../components/price-fields';
 import { AppBar, BackButton, Button, Confirm, Field, IconButton, Loaded, Switch, toast } from '../ui/ui';
 import { run } from './library';
@@ -26,6 +28,7 @@ function PricesForm({ htg, usd }: { htg: number | null; usd: number | null }) {
   const [value, setValue] = useState<Prices>({ htg: amount(htg), usd: amount(usd) });
   const [message, setMessage] = useState<string | null>(null);
   const commission = useCommission().data;
+  const video = useModules()?.video;
   const accepts = useQuery('requests:settings', () => api<{ accepts: boolean }>('GET', '/v1/custom-requests/settings')).data?.accepts ?? false;
   const save = async () => {
     const empty = !value.htg.trim() && !value.usd.trim();
@@ -49,6 +52,7 @@ function PricesForm({ htg, usd }: { htg: number | null; usd: number | null }) {
       <Button block onClick={() => void save()}>
         {tr('Enregistrer')}
       </Button>
+      {video && <CallPriceSection />}
       <hr />
       <Switch
         title={tr('Accepter les commandes privées')}

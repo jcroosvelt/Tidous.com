@@ -7,7 +7,7 @@ import { Avatar, Button, Icon, IconButton, Menu, Modal, Spinner, Tile, toast, ty
 
 type Comment = { id: string; parentId: string | null; authorId: string; author: string; body: string; likes: number; liked: boolean; edited: boolean; mine: boolean; canDelete: boolean; createdAt: string };
 
-const reasons = { minor: 'Concerne une personne mineure', harassment: 'Insulte ou harcèlement', violence: 'Menace ou violence', spam: 'Spam ou arnaque', other: 'Autre problème' };
+export const commentReasons: Record<string, string> = { minor: 'Concerne une personne mineure', harassment: 'Insulte ou harcèlement', violence: 'Menace ou violence', spam: 'Spam ou arnaque', other: 'Autre problème' };
 
 /** Commentaires avec réponses, « j'aime », modification, signalement et blocage. */
 export function Comments({ videoId, signedIn, locked, owner }: { videoId: string; signedIn: boolean; locked: boolean; owner: boolean }) {
@@ -162,7 +162,7 @@ export function Comments({ videoId, signedIn, locked, owner }: { videoId: string
       {reporting && (
         <Modal label={tr('Signaler ce commentaire')} onClose={() => setReporting(null)}>
           <h3 style={{ textAlign: 'center', fontSize: '18px', fontWeight: 800 }}>{tr('Signaler ce commentaire')}</h3>
-          {Object.entries(reasons).map(([key, label]) => (
+          {Object.entries(commentReasons).map(([key, label]) => (
             <Tile
               key={key}
               title={tr(label)}

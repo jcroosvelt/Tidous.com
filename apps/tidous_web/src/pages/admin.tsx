@@ -1,4 +1,6 @@
 import type { ComponentChildren } from 'preact';
+import { commentReasons } from '../components/comments';
+import { liveReasons, useModules } from '../lib/rooms';
 import { useState } from 'preact/hooks';
 import { accessToken, api, apiUrl, errorMessage } from '../lib/api';
 import { money, parsePrice, percentLabel } from '../lib/format';
@@ -16,8 +18,6 @@ import { AppBar, BackButton, Button, Center, Check, Chips, Field, Icon, IconButt
 import type { IconName } from '../ui/icons';
 import { run } from './library';
 
-const commentReasons: Record<string, string> = { minor: 'Concerne une personne mineure', harassment: 'Insulte ou harcèlement', violence: 'Menace ou violence', spam: 'Spam ou arnaque', other: 'Autre problème' };
-const liveReasons: Record<string, string> = { minor: 'Une personne semble mineure', no_consent: 'Filmé sans consentement', violence: 'Violence', spam: 'Spam ou arnaque', copyright: 'Droit d’auteur', other: 'Autre raison' };
 
 type Queue = {
   performers: { id: string; legalName: string; dateOfBirth: string; isSelf: boolean; identity: { id: string; mime: string } | null }[];
@@ -336,6 +336,7 @@ const decimal = (text: string) => Number(text.trim().replace(',', '.') || Number
 function Offers() {
   const rate = useQuery('rate', () => api<{ htgPerUsd: number | string | null }>('GET', '/v1/exchange-rate').then((d) => (d.htgPerUsd == null ? null : Number(d.htgPerUsd)))).data;
   const commission = useCommission().data;
+  const video = useModules()?.video;
   const [newRate, setRate] = useState('');
   const [newCommission, setCommission] = useState('');
   const [prices, setPrices] = useState<Record<string, Prices>>({ monthly: { htg: '', usd: '' }, annual: { htg: '', usd: '' } });
@@ -391,6 +392,16 @@ function Offers() {
             {label}
           </Button>
         ))}
+        {video && (
+          <Button
+            variant="text"
+            icon="videocam_outlined"
+            disabled={!username.trim() || !creator.trim()}
+            onClick={() => void save(tr('Appel vidéo enregistré.'), true, () => api('POST', '/v1/communication/calls/sales', { username: username.trim(), creator: creator.trim(), paid }))}
+          >
+            {paid ? tr('Enregistrer un appel vidéo payé') : tr('Offrir un appel vidéo')}
+          </Button>
+        )}
       </div>
     </>
   );

@@ -1,0 +1,148 @@
+import { api } from './api';
+import {
+  createIdentity, decryptMessage, encryptMessage, openAudio, openBackup, restoreIdentity, sealAudio, sealBackup, serialize,
+  type Backup, type DeviceKey, type Envelope, type Identity,
+} from './e2ee';
+import { storedValue, storeValue, tr } from './i18n';
+import { invalidate } from './query';
+
+/** ready : tout est en place. needsPassword : la clé n'est pas encore sauvegardée.
+ *  locked : des conversations existent, il faut le mot de passe de messagerie. */
+export type MessagingKey = { status: 'ready' | 'needsPassword'; identity: Identity; backup: Backup | null } | { status: 'locked'; identity: null; backup: Backup };
+
+const keyName = (userId: string) => `tidous.e2ee.${userId}`;
+/** Sel de la sauvegarde connue de cet appareil ; il change si la clé est refaite ailleurs. */
+const markName = (userId: string) => `tidous.e2ee.backup.${userId}`;
+
+/** Appareils déjà annoncés au serveur depuis l'ouverture de la page. */
+const registered = new Set<string>();
+
+/** La clé de messagerie du compte, la même sur tous ses appareils.
+ *  Elle reste après la déconnexion, sinon les anciens messages deviendraient illisibles. */
+export async function loadKey(userId: string): Promise<MessagingKey> {
+  const { backup } = await api<{ backup: Backup | null }>('GET', '/v1/key-backup');
+  const stored = storedValue(keyName(userId));
+  const mark = storedValue(markName(userId));
+  if (backup && mark !== 'reset' && (!stored || mark !== backup.salt)) return { status: 'locked', identity: null, backup };
+  const identity = stored ? restoreIdentity(stored) : createIdentity();
+  if (!stored) storeValue(keyName(userId), serialize(identity));
+  if (!registered.has(identity.deviceId)) {
+    await api('PUT', `/v1/devices/${identity.deviceId}`, { publicKey: identity.publicKey });
+    registered.add(identity.deviceId);
+  }
+  return { status: backup && mark === backup.salt ? 'ready' : 'needsPassword', identity, backup };
+}
+
+export async function saveKey(userId: string, identity: Identity, password: string): Promise<void> {
+  const backup = await sealBackup(identity, password);
+  await api('PUT', '/v1/key-backup', backup);
+  storeValue(markName(userId), backup.salt);
+  invalidate('e2ee:');
+}
+
+/** Faux si le mot de passe n'est pas le bon. */
+export async function restoreKey(userId: string, backup: Backup, password: string): Promise<boolean> {
+  const identity = await openBackup(backup, password);
+  if (!identity) return false;
+  storeValue(keyName(userId), serialize(identity));
+  storeValue(markName(userId), backup.salt);
+  invalidate('e2ee:');
+  return true;
+}
+
+/** Mot de passe oublié : une clé neuve. Les anciens messages ne seront plus lisibles. */
+export function resetKey(userId: string): void {
+  storeValue(keyName(userId), serialize(createIdentity()));
+  storeValue(markName(userId), 'reset');
+  invalidate('e2ee:');
+}
+
+/** Contenu d'un message : texte, sticker ou son. Ni photo, ni vidéo, ni fichier, ni lien. */
+export type Content =
+  | { type: 'text'; text: string }
+  | { type: 'sticker'; sticker: string }
+  | { type: 'audio'; id: string; key: string; mime: string; seconds: number };
+
+export function encodeContent(c: Content): string {
+  switch (c.type) {
+    case 'sticker': return JSON.stringify({ t: 'sticker', v: c.sticker });
+    case 'audio': return JSON.stringify({ t: 'audio', id: c.id, k: c.key, m: c.mime, s: c.seconds });
+    default: return JSON.stringify({ t: 'text', v: c.text });
+  }
+}
+
+export function decodeContent(clear: string): Content {
+  try {
+    const j = JSON.parse(clear) as { t?: unknown; v?: unknown; id?: unknown; k?: unknown; m?: unknown; s?: unknown };
+    if (j.t === 'sticker' && typeof j.v === 'string') return { type: 'sticker', sticker: j.v };
+    if (j.t === 'audio' && typeof j.id === 'string' && typeof j.k === 'string') return { type: 'audio', id: j.id, key: j.k, mime: String(j.m), seconds: Number(j.s) || 0 };
+    if (j.t === 'text' && typeof j.v === 'string') return { type: 'text', text: j.v };
+  } catch {
+    // Texte brut.
+  }
+  return { type: 'text', text: clear };
+}
+
+// Le serveur ne peut pas lire les messages : l'interdiction des liens est appliquée par le site,
+// à l'envoi comme à l'affichage.
+const link = /(https?:\/\/|www\.)\S+|\b[a-z0-9][a-z0-9-]*\.(com|net|org|ht|fr|io|info|biz|xyz|tv|site|online|link|gg|ly|app)\b(\/\S*)?|\b[a-z0-9-]+\.(me|co|be|to)\/\S*/gi;
+
+export const containsLink = (text: string) => new RegExp(link.source, 'i').test(text);
+export const maskLinks = (text: string) => text.replace(link, () => tr('[lien masqué]'));
+
+/** Ligne montrée dans la liste des conversations. */
+export function preview(c: Content | null): string {
+  if (!c) return tr('🔒 Message chiffré');
+  return c.type === 'sticker' ? tr('Sticker') : c.type === 'audio' ? tr('🎤 Message vocal') : maskLinks(c.text);
+}
+
+/** Ce qui lie un message chiffré à sa conversation et à son expéditeur. */
+const contextOf = (conversationId: string, senderId: string) => `${conversationId}|${senderId}`;
+
+type Sealed = { envelope: Envelope; senderId: string; senderKey: string | null };
+
+async function read(m: Sealed, conversationId: string, me: Identity): Promise<Content | null> {
+  const clear = await decryptMessage(m.envelope, me, m.senderKey, contextOf(conversationId, m.senderId));
+  return clear === null ? null : decodeContent(clear);
+}
+
+export type Conversation = { id: string; username: string; displayName: string; lastAt: string; unread: number; last: string };
+
+export async function conversations(me: Identity): Promise<Conversation[]> {
+  const { items } = await api<{ items: (Omit<Conversation, 'last'> & Sealed)[] }>('GET', '/v1/conversations');
+  return Promise.all(items.map(async (c) => ({ ...c, last: preview(await read(c, c.id, me)) })));
+}
+
+export type Message = { id: string; mine: boolean; content: Content | null; at: string; read: boolean };
+export type Thread = { userId: string; username: string; displayName: string; blocked: boolean; iBlocked: boolean; canWrite: boolean; devices: DeviceKey[]; items: Message[] };
+
+export async function thread(id: string, me: Identity): Promise<Thread> {
+  const data = await api<Omit<Thread, 'items'> & { items: (Sealed & { id: string; mine: boolean; createdAt: string; read: boolean })[] }>('GET', `/v1/conversations/${id}`);
+  const items = await Promise.all(data.items.map(async (m) => ({ id: m.id, mine: m.mine, content: await read(m, id, me), at: m.createdAt, read: m.read })));
+  return { ...data, items };
+}
+
+export const startConversation = (username: string) => api<{ id: string }>('POST', '/v1/conversations', { username }).then((d) => d.id);
+
+/** L'autre personne n'a pas encore ouvert une version chiffrée de Tidous. */
+export class RecipientNotReady extends Error {}
+
+/** Chiffre sur l'appareil puis envoie : le texte ne part jamais en clair. */
+export async function sendMessage(id: string, to: Thread, myUserId: string, me: Identity, content: Content): Promise<void> {
+  if (!to.devices.some((d) => d.userId === to.userId)) throw new RecipientNotReady();
+  const envelope = await encryptMessage(encodeContent(content), me, to.devices, contextOf(id, myUserId));
+  await api('POST', `/v1/conversations/${id}/messages`, { envelope });
+}
+
+/** Chiffre le son, le dépose, puis envoie le message qui en contient la clé. */
+export async function sendAudio(id: string, to: Thread, myUserId: string, me: Identity, bytes: ArrayBuffer, mime: string, seconds: number): Promise<void> {
+  if (!to.devices.some((d) => d.userId === to.userId)) throw new RecipientNotReady();
+  const sealed = await sealAudio(new Uint8Array(bytes));
+  const audio = await api<{ id: string }>('POST', `/v1/conversations/${id}/audio`, { data: sealed.data });
+  await sendMessage(id, to, myUserId, me, { type: 'audio', id: audio.id, key: sealed.key, mime, seconds });
+}
+
+export async function loadAudio(conversationId: string, content: Content & { type: 'audio' }): Promise<Blob> {
+  const { data } = await api<{ data: string }>('GET', `/v1/conversations/${conversationId}/audio/${content.id}`);
+  return new Blob([await openAudio(data, content.key)], { type: content.mime });
+}

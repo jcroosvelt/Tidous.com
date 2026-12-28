@@ -4,11 +4,14 @@ import { tr } from '../lib/i18n';
 import { useQuery } from '../lib/query';
 import { go } from '../lib/router';
 import { useCurrency, videoList } from '../lib/video';
+import { CallOfferCard } from '../components/call-offer';
+import { startConversation } from '../lib/messaging';
+import { run } from './library';
 import { FollowButton, subscribeTo, useChannel } from '../components/follow';
 import type { Playlist } from '../components/playlists';
 import { VideoTile } from '../components/video-tile';
 import { RequestCard } from './orders';
-import { AppBar, Avatar, BackButton, Center, Icon, Spinner, Tile } from '../ui/ui';
+import { AppBar, Avatar, BackButton, Button, Center, Icon, Spinner, Tile } from '../ui/ui';
 
 /** Chaîne publique d'un créateur. */
 export function PublicChannelPage({ username, signedIn }: { username: string; signedIn: boolean }) {
@@ -32,6 +35,11 @@ export function PublicChannelPage({ username, signedIn }: { username: string; si
             {channel.bio && <p>{channel.bio}</p>}
             <div class="channel-actions">
               <FollowButton username={username} signedIn={signedIn} />
+              {!channel.self && (
+                <Button variant="outlined" icon="mail_outline" onClick={() => (signedIn ? void run(async () => go(`/messages/${await startConversation(username)}`)) : go('/connexion'))}>
+                  {tr('Message')}
+                </Button>
+              )}
             </div>
           </div>
           {channel.subscriptionUsd != null && !channel.self && (
@@ -44,6 +52,7 @@ export function PublicChannelPage({ username, signedIn }: { username: string; si
               />
             </div>
           )}
+          {!channel.self && <CallOfferCard username={username} currency={currency} signedIn={signedIn} />}
           {!channel.self && <RequestCard username={username} signedIn={signedIn} />}
           <div style={{ height: '10px' }} />
           {lists.map((list) => (
