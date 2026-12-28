@@ -81,7 +81,7 @@ class PublicChannelPage extends ConsumerWidget {
                       ),
                   ],
                 ),
-                if (channel.subscriptionHtg != null && !channel.self)
+                if (channel.subscriptionUsd != null && !channel.self)
                   Card(
                     color: TidousColors.surface,
                     child: ListTile(

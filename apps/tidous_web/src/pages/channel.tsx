@@ -7,6 +7,7 @@ import { useCurrency, videoList } from '../lib/video';
 import { FollowButton, subscribeTo, useChannel } from '../components/follow';
 import type { Playlist } from '../components/playlists';
 import { VideoTile } from '../components/video-tile';
+import { RequestCard } from './orders';
 import { AppBar, Avatar, BackButton, Center, Icon, Spinner, Tile } from '../ui/ui';
 
 /** Chaîne publique d'un créateur. */
@@ -33,7 +34,7 @@ export function PublicChannelPage({ username, signedIn }: { username: string; si
               <FollowButton username={username} signedIn={signedIn} />
             </div>
           </div>
-          {channel.subscriptionHtg != null && !channel.self && (
+          {channel.subscriptionUsd != null && !channel.self && (
             <div class="card">
               <Tile
                 leading={<Icon name="lock_outline" color="var(--pink)" />}
@@ -43,6 +44,7 @@ export function PublicChannelPage({ username, signedIn }: { username: string; si
               />
             </div>
           )}
+          {!channel.self && <RequestCard username={username} signedIn={signedIn} />}
           <div style={{ height: '10px' }} />
           {lists.map((list) => (
             <div key={list.id} class="card">

@@ -35,17 +35,42 @@ export async function api<T = void>(method: 'GET' | 'POST' | 'PUT' | 'PATCH' | '
   let response = await send(method, path, body);
   if (response.status === 401 && access && !path.startsWith('/v1/auth/re') && (await restore())) response = await send(method, path, body);
   const text = await response.text();
-  let data: unknown;
+  if (!response.ok) throw problem(response.status, text);
   try {
-    data = text ? JSON.parse(text) : undefined;
+    return (text ? JSON.parse(text) : undefined) as T;
   } catch {
-    data = undefined;
+    return undefined as T;
   }
-  if (!response.ok) {
-    const problem = (data ?? {}) as { code?: unknown; detail?: unknown };
-    throw new ApiError(response.status, typeof problem.code === 'string' ? problem.code : undefined, typeof problem.detail === 'string' ? problem.detail : undefined);
+}
+
+/** Envoie un fichier en disant où en est le transfert. Un jeton périmé est renouvelé une fois. */
+export function sendFile(path: string, file: Blob, onProgress: (part: number) => void, retried = false): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const request = new XMLHttpRequest();
+    request.open('PUT', `${apiUrl}${path}`);
+    request.withCredentials = true;
+    request.setRequestHeader('x-tidous-client', 'web');
+    request.setRequestHeader('content-type', 'application/octet-stream');
+    if (access) request.setRequestHeader('authorization', `Bearer ${access}`);
+    request.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total);
+    request.onerror = () => reject(new TypeError('network'));
+    request.onload = () => {
+      if (request.status >= 200 && request.status < 300) return resolve();
+      if (request.status === 401 && !retried) return void restore().then((ok) => (ok ? sendFile(path, file, onProgress, true).then(resolve, reject) : reject(problem(401, request.responseText))), reject);
+      reject(problem(request.status, request.responseText));
+    };
+    request.send(file);
+  });
+}
+
+function problem(status: number, text: string): ApiError {
+  let data: { code?: unknown; detail?: unknown } = {};
+  try {
+    data = JSON.parse(text) ?? {};
+  } catch {
+    // Réponse sans détail lisible.
   }
-  return data as T;
+  return new ApiError(status, typeof data.code === 'string' ? data.code : undefined, typeof data.detail === 'string' ? data.detail : undefined);
 }
 
 /** Un seul renouvellement à la fois : le serveur ferme la session si un jeton est rejoué. */

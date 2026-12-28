@@ -8,9 +8,29 @@ export function money(htg: number | null | undefined, usd: number | null | undef
   return [gourdes, dollars].filter(Boolean).join(' · ') || '—';
 }
 
+/** « 2,50 » devient 250 ; null si la saisie n'est pas un montant positif. */
+export function parsePrice(input: string): number | null {
+  const match = /^(\d{1,7})([.,](\d{1,2}))?$/.exec(input.trim().replaceAll(' ', ''));
+  if (!match) return null;
+  const cents = Number(match[1]) * 100 + Number((match[3] ?? '').padEnd(2, '0'));
+  return cents > 0 ? cents : null;
+}
+
+/** 250 devient « 2.50 », pour préremplir un champ. */
+export const amount = (cents: number | null | undefined) => (cents == null ? '' : cents % 100 === 0 ? `${cents / 100}` : (cents / 100).toFixed(2));
+
+/** 22.5 donne « 22,5 % ». */
+export const percentLabel = (value: number) => `${String(value).replace('.', ',')} %`;
+
 const two = (n: number) => String(n).padStart(2, '0');
 
 /** « 03:15 » à partir de secondes. */
+/** « 05/08/2026 », à l'heure de l'appareil. */
+export const dayLabel = (iso: string) => {
+  const d = new Date(iso);
+  return `${two(d.getDate())}/${two(d.getMonth() + 1)}/${d.getFullYear()}`;
+};
+
 export const clock = (seconds: number) => {
   const s = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0;
   return `${two(Math.floor(s / 60))}:${two(s % 60)}`;

@@ -8,7 +8,7 @@ import { updated, type Profile } from '../lib/session';
 import { useSignal } from '../lib/store';
 import { useCurrency } from '../lib/video';
 import { useSubscribed } from '../components/shield';
-import { AppBar, BackButton, Button, Center, Field, Icon, Loaded, Tile, toast } from '../ui/ui';
+import { AppBar, BackButton, Button, Center, Field, Icon, Loaded, Switch, TextArea, Tile, toast } from '../ui/ui';
 import { LanguagePicker } from './gate';
 import { run } from './library';
 
@@ -43,18 +43,8 @@ export function EditProfilePage({ user }: { user: Profile }) {
           }}
         >
           <Field label={tr('Pseudo affiché')} maxLength={60} value={name} helper={`${name.length}/60`} error={asked && !name.trim() ? tr('Entrez un nom.') : null} onInput={(e) => setName(e.currentTarget.value)} />
-          <label class="field">
-            <span>{tr('Biographie')}</span>
-            <textarea class="input" rows={4} maxLength={500} value={bio} onInput={(e) => setBio(e.currentTarget.value)} />
-            <small>{`${bio.length}/500`}</small>
-          </label>
-          <label class="switch">
-            <span>
-              <strong>{tr('Profil privé')}</strong>
-              <small>{tr('Les autres ne pourront pas voir votre profil.')}</small>
-            </span>
-            <input type="checkbox" role="switch" checked={hidden} onChange={(e) => setHidden(e.currentTarget.checked)} />
-          </label>
+          <TextArea label={tr('Biographie')} rows={4} maxLength={500} value={bio} onValue={setBio} />
+          <Switch title={tr('Profil privé')} subtitle={tr('Les autres ne pourront pas voir votre profil.')} checked={hidden} onChange={setHidden} />
           <Button type="submit" disabled={busy}>
             {busy ? tr('Enregistrement…') : tr('Enregistrer')}
           </Button>

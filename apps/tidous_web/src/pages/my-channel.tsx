@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useState } from 'preact/hooks';
 import { tr } from '../lib/i18n';
-import { invalidate, useQuery } from '../lib/query';
+import { useQuery } from '../lib/query';
 import { go } from '../lib/router';
 import type { Profile } from '../lib/session';
 import { useCreator, videoList } from '../lib/video';
@@ -8,21 +8,15 @@ import { useChannel } from '../components/follow';
 import { NavBar } from '../components/nav';
 import { VideoTile } from '../components/video-tile';
 import { Avatar, BackButton, Button, Center, DemoArt, Loaded } from '../ui/ui';
+import { useMine } from './studio';
 
 /** Chaîne de la personne connectée : ses publications et les compteurs du serveur. */
 export function MyChannelPage({ user }: { user: Profile }) {
   const creator = useCreator(true);
   const channel = useChannel(user.username).data;
-  const mine = useQuery('videos:mine', () => videoList('/v1/videos/mine'));
+  const mine = useMine();
   const shorts = useQuery(`videos:shorts:${user.username}`, () => videoList(`/v1/videos?shorts=true&author=${encodeURIComponent(user.username)}`)).data ?? [];
   const [tab, setTab] = useState(0);
-  // Tant qu'une vidéo est en traitement, la liste se recharge toute seule.
-  const processing = mine.data?.some((v) => v.status === 'processing');
-  useEffect(() => {
-    if (!processing) return;
-    const timer = setInterval(() => invalidate('videos:mine'), 3000);
-    return () => clearInterval(timer);
-  }, [processing]);
 
   const stat = (value: number, label: string) => (
     <span>

@@ -10,6 +10,12 @@ import { ForgotPasswordPage, LoginPage, RegisterPage } from './pages/auth';
 import { PublicChannelPage } from './pages/channel';
 import { DemoPage } from './pages/demo';
 import { demoVideos } from './pages/demo-data';
+import { FinancePage, ModerationPage } from './pages/admin';
+import { EarningsPage, PlansPage, PurchasesPage } from './pages/billing';
+import { AddressPage, CreatorPricesPage } from './pages/creator';
+import { OrdersPage } from './pages/orders';
+import { PublishPage } from './pages/publish';
+import { EditVideoPage, StudioPage } from './pages/studio';
 import { EditProfilePage, IconPage, SessionsPage, SettingsPage } from './pages/account';
 import { HistoryPage, PlaylistPage, PlaylistsPage, SavedPage } from './pages/library';
 import { MyChannelPage } from './pages/my-channel';
@@ -76,6 +82,26 @@ function Page({ path, query, user }: { path: string; query: URLSearchParams; use
         return <SessionsPage />;
       case 'icone':
         return <IconPage />;
+      case 'publier':
+        return <PublishPage key={query.toString()} story={query.get('story') === '1'} request={query.get('commande')} />;
+      case 'studio':
+        return second ? <EditVideoPage key={second} id={second} /> : <StudioPage />;
+      case 'tarifs':
+        return <CreatorPricesPage />;
+      case 'adresse':
+        return <AddressPage />;
+      case 'abonnement':
+        return <PlansPage />;
+      case 'achats':
+        return <PurchasesPage />;
+      case 'revenus':
+        return <EarningsPage />;
+      case 'commandes':
+        return <OrdersPage />;
+      case 'moderation':
+        return <ModerationPage user={user} />;
+      case 'finances':
+        return <FinancePage user={user} />;
     }
   }
   return (

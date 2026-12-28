@@ -82,6 +82,53 @@ export function Confirm({ question, action, onYes, onClose }: { question: string
   );
 }
 
+/** Choix unique parmi quelques pastilles. */
+export function Chips<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: [T, string][]; onChange: (value: T) => void }) {
+  return (
+    <div class="chips" role="radiogroup" aria-label={label}>
+      {options.map(([key, text]) => (
+        <button type="button" role="radio" aria-checked={key === value} key={key} onClick={() => onChange(key)}>
+          {text}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function Check({ checked, onChange, disabled, title, subtitle }: { checked: boolean; onChange: (checked: boolean) => void; disabled?: boolean; title: ComponentChildren; subtitle?: ComponentChildren }) {
+  return (
+    <label class="check-row">
+      <input type="checkbox" checked={checked} disabled={disabled} onChange={(e) => onChange(e.currentTarget.checked)} />
+      <span>
+        {title}
+        {subtitle && <small>{subtitle}</small>}
+      </span>
+    </label>
+  );
+}
+
+export function Switch({ checked, onChange, title, subtitle }: { checked: boolean; onChange: (checked: boolean) => void; title: string; subtitle: string }) {
+  return (
+    <label class="switch">
+      <span>
+        <strong>{title}</strong>
+        <small>{subtitle}</small>
+      </span>
+      <input type="checkbox" role="switch" checked={checked} onChange={(e) => onChange(e.currentTarget.checked)} />
+    </label>
+  );
+}
+
+export function TextArea({ label, value, onValue, rows = 3, maxLength }: { label: string; value: string; onValue: (value: string) => void; rows?: number; maxLength: number }) {
+  return (
+    <label class="field">
+      <span>{label}</span>
+      <textarea class="input" rows={rows} maxLength={maxLength} value={value} onInput={(e) => onValue(e.currentTarget.value)} />
+      <small>{`${value.length}/${maxLength}`}</small>
+    </label>
+  );
+}
+
 export const Center = ({ children }: { children: ComponentChildren }) => <div class="center">{children}</div>;
 
 /** Couleur et initiale tirées du nom. */

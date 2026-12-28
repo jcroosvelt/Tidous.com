@@ -79,8 +79,38 @@ import i76 from '@material-design-icons/svg/outlined/circle.svg?raw';
 import i77 from '@material-design-icons/svg/filled/edit.svg?raw';
 import i78 from '@material-design-icons/svg/outlined/sell.svg?raw';
 import i79 from '@material-design-icons/svg/outlined/landscape.svg?raw';
+import i80 from '@material-design-icons/svg/outlined/screenshot.svg?raw';
+import i81 from '@material-design-icons/svg/filled/content_copy.svg?raw';
+import i82 from '@material-design-icons/svg/filled/refresh.svg?raw';
+import i83 from '@material-design-icons/svg/outlined/add_photo_alternate.svg?raw';
+import i84 from '@material-design-icons/svg/outlined/photo.svg?raw';
+import i85 from '@material-design-icons/svg/filled/attach_file.svg?raw';
+import i86 from '@material-design-icons/svg/outlined/visibility.svg?raw';
+import i87 from '@material-design-icons/svg/filled/link.svg?raw';
+import i88 from '@material-design-icons/svg/filled/query_stats.svg?raw';
+import i89 from '@material-design-icons/svg/filled/check.svg?raw';
+import i90 from '@material-design-icons/svg/outlined/stop_circle.svg?raw';
+import i91 from '@material-design-icons/svg/outlined/person_off.svg?raw';
+import i92 from '@material-design-icons/svg/filled/language.svg?raw';
+import i93 from '@material-design-icons/svg/filled/undo.svg?raw';
+import i94 from '@material-design-icons/svg/filled/upload.svg?raw';
 
 export const icons = {
+  screenshot_outlined: i80,
+  content_copy: i81,
+  refresh: i82,
+  add_photo_alternate_outlined: i83,
+  photo_outlined: i84,
+  attach_file: i85,
+  visibility_outlined: i86,
+  link: i87,
+  query_stats: i88,
+  check: i89,
+  stop_circle_outlined: i90,
+  person_off_outlined: i91,
+  language: i92,
+  undo: i93,
+  upload: i94,
   arrow_back: i0,
   search: i1,
   menu: i2,

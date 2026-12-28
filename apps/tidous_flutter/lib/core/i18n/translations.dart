@@ -312,6 +312,7 @@ const translations = <String, List<String>>{
   'Répondre': ['Reply', 'Responder', 'Responder'],
   'Options du commentaire': ['Comment options', 'Opciones del comentario', 'Opções do comentário'],
   'Copier': ['Copy', 'Copiar', 'Copiar'],
+  'Copié.': ['Copied.', 'Copiado.', 'Copiado.'],
   'Modifier': ['Edit', 'Editar', 'Editar'],
   'Supprimer': ['Delete', 'Eliminar', 'Excluir'],
   'Bloquer @{0}': ['Block @{0}', 'Bloquear a @{0}', 'Bloquear @{0}'],
