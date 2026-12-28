@@ -14,9 +14,7 @@ import { LiveListPage, LiveRoomPage } from './pages/live';
 import { ChatPage, ConversationsPage } from './pages/messages';
 import { ForgotPasswordPage, LoginPage, RegisterPage } from './pages/auth';
 import { PublicChannelPage } from './pages/channel';
-import { DemoPage } from './pages/demo';
-import { demoVideos } from './pages/demo-data';
-import { FinancePage, ModerationPage } from './pages/admin';
+import { AuditPage, FinancePage, ModerationPage } from './pages/admin';
 import { EarningsPage, PlansPage, PurchasesPage } from './pages/billing';
 import { AddressPage, CreatorPricesPage } from './pages/creator';
 import { OrdersPage } from './pages/orders';
@@ -52,8 +50,7 @@ function Page({ path, query, user }: { path: string; query: URLSearchParams; use
     case 'video': {
       if (!second) break;
       // Les identifiants numériques désignent le contenu de démonstration.
-      const demo = demoVideos.find((v) => String(v.id) === second);
-      return demo ? <DemoPage video={demo} /> : <WatchPage key={second} id={second} playlist={query.get('liste')} user={user} />;
+      return <WatchPage key={second} id={second} playlist={query.get('liste')} user={user} />;
     }
     case 'c':
       if (!second) break;
@@ -112,6 +109,8 @@ function Page({ path, query, user }: { path: string; query: URLSearchParams; use
         return <ModerationPage user={user} />;
       case 'finances':
         return <FinancePage user={user} />;
+      case 'journal':
+        return <AuditPage user={user} />;
       case 'messages':
         return second ? <ChatPage key={second} id={second} user={user} /> : <ConversationsPage user={user} />;
       case 'direct':

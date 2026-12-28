@@ -17,7 +17,6 @@ import '../../features/billing/presentation/finance_page.dart';
 import '../../features/billing/presentation/plans_page.dart';
 import '../../features/billing/presentation/purchases_page.dart';
 import '../../features/creator_channel/presentation/channel_page.dart';
-import '../../features/demo/presentation/demo_data.dart';
 import '../../features/legal/legal_pages.dart';
 import '../../features/discovery/presentation/explore_page.dart';
 import '../../features/home/presentation/home_page.dart';
@@ -41,13 +40,13 @@ import '../../features/settings/presentation/settings_page.dart';
 import '../../features/shell/presentation/splash_page.dart';
 import '../../features/shorts/presentation/shorts_page.dart';
 import '../../features/social/presentation/public_channel_page.dart';
+import '../../features/video/presentation/audit_page.dart';
 import '../../features/video/presentation/moderation_page.dart';
 import '../../features/shield/presentation/icon_page.dart';
 import '../../features/video/presentation/saved_page.dart';
 import '../../features/video/presentation/shared_page.dart';
 import '../../features/video/presentation/upload_page.dart';
 import '../../features/video/presentation/watch_page.dart';
-import '../../features/video_player/presentation/video_page.dart';
 import '../../features/requests/presentation/requests_page.dart';
 
 /// Renvoie la page à afficher à la place de [path], ou null pour la laisser.
@@ -109,11 +108,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/video/:id',
         builder: (_, state) {
-          // Les identifiants numériques désignent le contenu de démonstration.
           final id = state.pathParameters['id']!;
-          final demo = demoVideos.where((v) => '${v.id}' == id).firstOrNull;
           return AgeGate(
-            child: demo == null ? WatchPage(id: id, playlist: state.uri.queryParameters['liste']) : VideoPage(video: demo),
+            child: WatchPage(id: id, playlist: state.uri.queryParameters['liste']),
           );
         },
       ),
@@ -134,6 +131,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/commandes', builder: (_, _) => const RequestsPage()),
       GoRoute(path: '/achats', builder: (_, _) => const PurchasesPage()),
       GoRoute(path: '/finances', builder: (_, _) => const FinancePage()),
+      GoRoute(path: '/journal', builder: (_, _) => const AuditPage()),
       GoRoute(path: '/revenus', builder: (_, _) => const EarningsPage()),
       GoRoute(
         path: '/publier',

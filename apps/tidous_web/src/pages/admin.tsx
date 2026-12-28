@@ -3,7 +3,7 @@ import { commentReasons } from '../components/comments';
 import { liveReasons, useModules } from '../lib/rooms';
 import { useState } from 'preact/hooks';
 import { accessToken, api, apiUrl, errorMessage } from '../lib/api';
-import { money, parsePrice, percentLabel } from '../lib/format';
+import { dayLabel, money, parsePrice, percentLabel } from '../lib/format';
 import { tr } from '../lib/i18n';
 import { invalidate, useQuery } from '../lib/query';
 import { go } from '../lib/router';
@@ -98,6 +98,7 @@ export function ModerationPage({ user }: { user: Profile }) {
                     <AdminPayouts />
                     <AdminDomains />
                     <Tile leading={<Icon name="query_stats" />} title={tr('Finances et remboursements')} trailing={<Icon name="chevron_right" />} onClick={() => go('/finances')} />
+                    <Tile leading={<Icon name="history" />} title={tr('Journal d’administration')} trailing={<Icon name="chevron_right" />} onClick={() => go('/journal')} />
                     <ModerationWords />
                   </>
                 )}
@@ -605,6 +606,119 @@ export function FinancePage({ user }: { user: Profile }) {
           </div>
         </Modal>
       )}
+    </div>
+  );
+}
+
+const auditLabels: Record<string, string> = {
+  'role.grant': 'Rôle ajouté',
+  'account.suspend': 'Compte suspendu',
+  'account.restore': 'Compte rétabli',
+  'account.delete': 'Compte supprimé',
+  'document.view': 'Pièce d’identité consultée',
+  'performer.verify': 'Personne vérifiée',
+  'performer.reject': 'Pièce d’identité refusée',
+  'report.uphold': 'Signalement d’une publication : fondé',
+  'report.dismiss': 'Signalement d’une publication : ignoré',
+  'comment_report.uphold': 'Signalement d’un commentaire : fondé',
+  'comment_report.dismiss': 'Signalement d’un commentaire : ignoré',
+  'message_report.uphold': 'Signalement d’un message : fondé',
+  'message_report.dismiss': 'Signalement d’un message : ignoré',
+  'live_report.uphold': 'Signalement d’un direct : fondé',
+  'live_report.dismiss': 'Signalement d’un direct : ignoré',
+  'live.stop': 'Direct arrêté',
+  'video.download': 'Publication téléchargée',
+  'order.refund': 'Commande remboursée',
+  'payout.account': 'Compte de paiement modifié',
+  'payout.record': 'Paiement à un créateur noté',
+  'commission.set': 'Commission modifiée',
+  'rate.set': 'Taux de change modifié',
+  'plan.price': 'Prix d’une offre modifié',
+  'subscription.grant': 'Abonnement accordé',
+  'call.grant': 'Appel accordé',
+  'domain.activate': 'Nom de domaine activé',
+};
+const roleLabels: Record<string, string> = { creator: 'Créateur', moderator: 'Modérateur', admin: 'Administrateur' };
+
+type AuditEntry = {
+  id: string;
+  action: string;
+  actor: string | null;
+  person: string | null;
+  video: string | null;
+  created_at: string;
+  metadata_json: { reason?: string; role?: string; reference?: string; amountUsd?: number; netUsd?: number; htgPerUsd?: number; percent?: number; plan?: string; code?: string; priceHtg?: number | null; priceUsd?: number | null };
+};
+type AuditList = { items: AuditEntry[]; nextBefore: string | null };
+
+function AuditItem({ entry }: { entry: AuditEntry }) {
+  const { reason, role, reference, amountUsd, netUsd, htgPerUsd, percent, code, priceHtg, priceUsd } = entry.metadata_json;
+  const plan = entry.metadata_json.plan ?? code;
+  const cents = amountUsd ?? netUsd;
+  const at = new Date(entry.created_at);
+  const target = entry.video ?? (entry.person && `@${entry.person}`);
+  const details = [
+    target,
+    role && tr(roleLabels[role] ?? role),
+    plan && tr(plan === 'annual' ? 'Annuel' : 'Mensuel'),
+    cents !== undefined && money(null, cents, 'USD'),
+    priceUsd != null && money(priceHtg, priceUsd, 'HTG'),
+    htgPerUsd !== undefined && `1 $ US = ${String(htgPerUsd).replace('.', ',')} HTG`,
+    percent !== undefined && percentLabel(percent),
+    reference,
+    reason && `${tr('Motif')} : ${reason}`,
+  ].filter(Boolean);
+  return (
+    <div class="card request">
+      <strong>{tr(auditLabels[entry.action] ?? entry.action)}</strong>
+      {details.length > 0 && <span>{details.join(' · ')}</span>}
+      <small class="muted">{`${entry.actor ? `@${entry.actor}` : '—'} · ${dayLabel(entry.created_at)} · ${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`}</small>
+    </div>
+  );
+}
+
+/** Qui a fait quoi, du plus récent au plus ancien. */
+export function AuditPage({ user }: { user: Profile }) {
+  const admin = isAdmin(user);
+  const first = useQuery(admin ? 'audit' : null, () => api<AuditList>('GET', '/v1/admin/audit-logs'));
+  const [older, setOlder] = useState<AuditList | null>(null);
+  const [busy, setBusy] = useState(false);
+  const more = async (before: string) => {
+    setBusy(true);
+    await run(async () => {
+      const page = await api<AuditList>('GET', `/v1/admin/audit-logs?before=${encodeURIComponent(before)}`);
+      setOlder({ items: [...(older?.items ?? []), ...page.items], nextBefore: page.nextBefore });
+    });
+    setBusy(false);
+  };
+  return (
+    <div class="screen">
+      <AppBar leading={<BackButton />} title={tr('Journal d’administration')} />
+      <main class="content screen watch">
+        {!admin ? (
+          <Center>{tr('Pas encore disponible.')}</Center>
+        ) : (
+          <Loaded query={first}>
+            {(data) => {
+              const items = [...data.items, ...(older?.items ?? [])];
+              const next = older ? older.nextBefore : data.nextBefore;
+              return (
+                <>
+                  {items.length === 0 && <p style={{ padding: '16px' }}>{tr('Aucune action enregistrée.')}</p>}
+                  {items.map((entry) => (
+                    <AuditItem key={entry.id} entry={entry} />
+                  ))}
+                  {next && (
+                    <Button variant="text" disabled={busy} onClick={() => void more(next)}>
+                      {tr('Voir plus')}
+                    </Button>
+                  )}
+                </>
+              );
+            }}
+          </Loaded>
+        )}
+      </main>
     </div>
   );
 }

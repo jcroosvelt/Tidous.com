@@ -25,6 +25,8 @@ export class ProblemFilter implements ExceptionFilter {
         code = status === 429 ? 'rate_limited' : status === 400 ? 'invalid_request' : `http_${status}`;
         const message = typeof body === 'string' ? body : (body as { message?: string | string[] }).message;
         detail = Array.isArray(message) ? message.join(' ; ') : (message ?? detail);
+        // Une adresse mal écrite ne doit pas montrer le message technique du contrôle des identifiants.
+        if (detail.includes('uuid is expected')) detail = 'Cette page n’existe pas';
       }
     } else {
       this.logger.error(error instanceof Error ? (error.stack ?? error.message) : String(error));

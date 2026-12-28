@@ -93,6 +93,14 @@ class ModerationPage extends ConsumerWidget {
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () => context.push('/finances'),
                     ),
+                  if (admin)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.history),
+                      title: Text(tr('Journal d’administration')),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => context.push('/journal'),
+                    ),
                   if (admin) const ModerationWords(),
                   if (liveReports.isNotEmpty) Text('${tr('Directs signalés')} (${liveReports.length})', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
                   for (final r in liveReports)

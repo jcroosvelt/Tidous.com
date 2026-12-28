@@ -4,8 +4,7 @@ import type { Profile } from '../lib/session';
 import { useCreator, useFeed, useStories, type Video } from '../lib/video';
 import { Drawer, NavBar } from '../components/nav';
 import { VideoTile } from '../components/video-tile';
-import { AppBar, Avatar, Brand, Button, DemoArt, Icon, IconButton } from '../ui/ui';
-import { demoVideos } from './demo-data';
+import { AppBar, Avatar, Brand, Button, Center, Icon, IconButton, Loaded } from '../ui/ui';
 import { useInbox } from './notifications';
 
 function Stories({ signedIn }: { signedIn: boolean }) {
@@ -37,10 +36,10 @@ function Stories({ signedIn }: { signedIn: boolean }) {
 }
 
 export function HomePage({ user }: { user: Profile | null }) {
-  const published = useFeed().data ?? [];
+  const feed = useFeed();
+  const creator = useCreator(!!user);
   const inbox = useInbox(!!user);
   const unread = inbox.data?.unread ?? 0;
-  const [hero, ...others] = demoVideos;
   return (
     <div class="screen">
       <AppBar
@@ -66,47 +65,24 @@ export function HomePage({ user }: { user: Profile | null }) {
       <main class="content" style={{ paddingTop: '4px' }}>
         {user && <Stories signedIn />}
         <div style={{ height: '8px' }} />
-        {published.length > 0 && (
-          <div style={{ marginBottom: '14px' }}>
-            <h2 class="section">{tr('Nouveautés')}</h2>
-            {published.map((v) => (
-              <VideoTile key={v.id} video={v} />
-            ))}
-          </div>
-        )}
-        <button type="button" class="hero" onClick={() => go(`/video/${hero!.id}`)}>
-          <DemoArt seed={hero!.id} icon="favorite_border" radius={20}>
-            <span class="caption">
-              <span>
-                <strong>{hero!.title}</strong>
-                <span>{tr('Découvrez, vibrez, partagez !')}</span>
-              </span>
-              <span class="play">
-                <Icon name="play_arrow" size={28} />
-              </span>
-            </span>
-          </DemoArt>
-        </button>
-        <div class="section-head" style={{ margin: '18px 0 8px' }}>
-          <h2 class="section">
-            {tr('Vidéos recommandées')}
-            <span class="demo-badge">DÉMO</span>
-          </h2>
-          <Button variant="text" style={{ color: '#fff' }} onClick={() => go('/explorer')}>
-            {tr('Voir tout')}
-          </Button>
-        </div>
-        <div class="grid demo">
-          {others.map((v) => (
-            <button type="button" key={v.id} class="demo-card" onClick={() => go(`/video/${v.id}`)}>
-              <DemoArt seed={v.id} radius={14}>
-                <span class="duration">{v.duration}</span>
-              </DemoArt>
-              <strong class="ellipsis">{v.title}</strong>
-              <small class="ellipsis">{v.stats}</small>
-            </button>
-          ))}
-        </div>
+        <Loaded query={feed}>
+          {(published) =>
+            published.length === 0 ? (
+              <Center>
+                <p>{tr('Aucune publication pour le moment.')}</p>
+                <p>{tr('Les vidéos et photos des créateurs apparaîtront ici.')}</p>
+                {creator && <Button onClick={() => go('/publier')}>{tr('Publier')}</Button>}
+              </Center>
+            ) : (
+              <>
+                <h2 class="section">{tr('Nouveautés')}</h2>
+                {published.map((v) => (
+                  <VideoTile key={v.id} video={v} />
+                ))}
+              </>
+            )
+          }
+        </Loaded>
       </main>
       <NavBar current="/" signedIn={!!user} />
     </div>

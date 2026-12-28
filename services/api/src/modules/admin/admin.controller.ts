@@ -63,8 +63,16 @@ export class AdminController {
 
   @Get('audit-logs')
   async logs(@Query() page: PageDto) {
-    let query = this.db.selectFrom('audit_logs').select(['id', 'actor_user_id', 'action', 'target_type', 'target_id', 'metadata_json', 'created_at']).orderBy('created_at', 'desc').limit(page.limit);
-    if (page.before) query = query.where('created_at', '<', new Date(page.before));
+    // Les noms évitent à l'écran d'afficher des identifiants.
+    let query = this.db
+      .selectFrom('audit_logs as log')
+      .leftJoin('user_profiles as actor', 'actor.user_id', 'log.actor_user_id')
+      .leftJoin('user_profiles as person', 'person.user_id', 'log.target_id')
+      .leftJoin('videos as video', 'video.id', 'log.target_id')
+      .select(['log.id', 'log.actor_user_id', 'log.action', 'log.target_type', 'log.target_id', 'log.metadata_json', 'log.created_at', 'actor.username as actor', 'person.username as person', 'video.title as video'])
+      .orderBy('log.created_at', 'desc')
+      .limit(page.limit);
+    if (page.before) query = query.where('log.created_at', '<', new Date(page.before));
     const items = await query.execute();
     return { items, nextBefore: items.length === page.limit ? items.at(-1)!.created_at : null };
   }

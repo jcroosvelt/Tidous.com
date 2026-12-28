@@ -29,7 +29,7 @@ Statuts : NOT_STARTED, IN_PROGRESS, BLOCKED, TESTING, DONE.
 | 0 | Audit, plan, décisions | DONE | — |
 | 1 | API : comptes, sessions, profils, rôles, blocage, audit, cookies, devise | TESTING | déploiement et base Neon |
 | 1 | Flutter : thème, routage, comptes, mot de passe, profil, appareils, cookies | TESTING | essai sur appareil |
-| 1 | Écrans de la maquette (accueil, menu, lecteur, Shorts, direct, discussion, explorer) | IN_PROGRESS | contenu fictif marqué « DÉMO » : brancher les API des phases 2 à 5 |
+| 1 | Écrans de la maquette (accueil, menu, lecteur, Shorts, direct, discussion, explorer) | TESTING | branchés sur le serveur ; contenu fictif retiré |
 | 2 | Envoi de vidéos, traitement, lecture, fil des nouveautés (stockage local) | TESTING | Bunny Stream/Storage (BLOCKED : compte requis) ; reprise d'envoi interrompu |
 | 2 | Personnes filmées : pièce d’identité seule, vérifiée une fois par un administrateur | TESTING | aperçu des pièces PDF |
 | 2 | Photos, logo incrusté, signalements, aperçu sans compte | TESTING | Bunny ; mêmes règles pour les directs |

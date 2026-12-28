@@ -150,7 +150,7 @@ describe('accès croisés', () => {
     await sql.query("INSERT INTO user_roles (user_id, role_key) SELECT id, 'admin' FROM users WHERE email='chef@example.test'");
     expect((await grant(admin.accessToken)).statusCode).toBe(204);
     const logs = (await call('GET', '/v1/admin/audit-logs', undefined, bearer(admin.accessToken))).json();
-    expect(logs.items[0]).toMatchObject({ action: 'role.grant', target_id: memberId });
+    expect(logs.items[0]).toMatchObject({ action: 'role.grant', target_id: memberId, actor: 'chef', person: 'membre', video: null, metadata_json: { role: 'creator' } });
   });
 });
 

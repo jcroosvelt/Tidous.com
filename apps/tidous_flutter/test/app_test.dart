@@ -181,6 +181,7 @@ void main() {
       (o) => switch (o.path) {
         '/v1/auth/login' when (o.data as Map)['password'] == 'bon' => (200, {'accessToken': 'a', 'refreshToken': 'r'}),
         '/v1/auth/login' => (401, {'code': 'invalid_credentials', 'detail': 'E-mail ou mot de passe incorrect.'}),
+        '/v1/videos' => (200, {'items': <dynamic>[]}),
         '/v1/context' => (200, {'country': 'HT', 'currency': 'HTG'}),
         _ => (200, me),
       },
@@ -189,7 +190,7 @@ void main() {
     await tester.pumpAndSettle();
     // Visiteur : l'âge est demandé avant tout aperçu.
     expect(find.text('J’ai 18 ans ou plus'), findsOneWidget);
-    expect(find.text('Vidéos recommandées'), findsNothing);
+    expect(find.text('Aucune publication pour le moment.'), findsNothing);
     // « Se connecter » reste grisé tant que l'âge n'est pas confirmé.
     FilledButton button(String label) => tester.widget<FilledButton>(find.widgetWithText(FilledButton, label));
     expect(button('Se connecter').onPressed, isNull);
@@ -210,8 +211,9 @@ void main() {
     await login('faux');
     expect(find.text('E-mail ou mot de passe incorrect.'), findsOneWidget);
     await login('bon');
-    expect(find.text('Vidéos recommandées'), findsOneWidget);
-    expect(find.text('DÉMO'), findsOneWidget);
+    // Sans publication, l'accueil le dit : aucun contenu inventé.
+    expect(find.text('Aucune publication pour le moment.'), findsOneWidget);
+    expect(find.text('DÉMO'), findsNothing);
     await tester.tap(find.byTooltip('Menu'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
