@@ -36,9 +36,13 @@ export const clock = (seconds: number) => {
   return `${two(Math.floor(s / 60))}:${two(s % 60)}`;
 };
 
-/** Lit une date « JJ/MM/AAAA » ; null si elle n'existe pas. */
+/** Ajoute les barres pendant la frappe : le clavier à chiffres des téléphones n'en a pas. */
+export const slashDate = (text: string) => text.replace(/^(\d{2})(\d)/, '$1/$2').replace(/^(\d{1,2}\/\d{2})(\d)/, '$1/$2');
+
+/** Lit une date « JJ/MM/AAAA » (ou avec des points, des tirets, sans rien) ; null si elle n'existe pas. */
 export function parseBirthDate(text: string): Date | null {
-  const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(text.trim());
+  const value = text.trim();
+  const match = /^(\d{1,2})[/.\- ,](\d{1,2})[/.\- ,](\d{4})$/.exec(value) ?? /^(\d{2})(\d{2})(\d{4})$/.exec(value);
   if (!match) return null;
   const [day, month, year] = [Number(match[1]), Number(match[2]), Number(match[3])];
   const date = new Date(Date.UTC(year, month - 1, day));

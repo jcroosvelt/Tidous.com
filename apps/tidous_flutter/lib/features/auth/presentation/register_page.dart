@@ -1,5 +1,6 @@
 import '../../../core/i18n/i18n.dart';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,9 +11,23 @@ import '../../legal/legal_pages.dart';
 import 'auth_form.dart';
 import 'session_provider.dart';
 
-/// Lit une date « JJ/MM/AAAA » ; null si elle n'existe pas.
+/// Ajoute les barres pendant la frappe : certains claviers à chiffres n'en ont pas.
+String slashDate(String text) => text
+    .replaceFirstMapped(RegExp(r'^(\d{2})(\d)'), (m) => '${m[1]}/${m[2]}')
+    .replaceFirstMapped(RegExp(r'^(\d{1,2}/\d{2})(\d)'), (m) => '${m[1]}/${m[2]}');
+
+final dateInput = <TextInputFormatter>[
+  TextInputFormatter.withFunction((_, value) {
+    final text = slashDate(value.text);
+    return text == value.text ? value : TextEditingValue(text: text, selection: TextSelection.collapsed(offset: text.length));
+  }),
+  LengthLimitingTextInputFormatter(10),
+];
+
+/// Lit une date « JJ/MM/AAAA » (ou avec des points, des tirets, sans rien) ; null si elle n'existe pas.
 DateTime? parseBirthDate(String text) {
-  final m = RegExp(r'^(\d{2})/(\d{2})/(\d{4})$').firstMatch(text.trim());
+  final value = text.trim();
+  final m = RegExp(r'^(\d{1,2})[/.\- ,](\d{1,2})[/.\- ,](\d{4})$').firstMatch(value) ?? RegExp(r'^(\d{2})(\d{2})(\d{4})$').firstMatch(value);
   if (m == null) return null;
   final day = int.parse(m[1]!), month = int.parse(m[2]!), year = int.parse(m[3]!);
   final date = DateTime.utc(year, month, day);
@@ -63,6 +78,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
         controller: _birth,
         decoration: InputDecoration(labelText: tr('Date de naissance'), helperText: tr('JJ/MM/AAAA')),
         keyboardType: TextInputType.datetime,
+        inputFormatters: dateInput,
         validator: (v) {
           final date = parseBirthDate(v ?? '');
           if (date == null) return tr('Format : JJ/MM/AAAA.');

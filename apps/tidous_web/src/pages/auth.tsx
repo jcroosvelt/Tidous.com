@@ -2,7 +2,7 @@ import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { api, ApiError, errorMessage } from '../lib/api';
 import { GoogleButton, useGoogleClientId } from '../components/google';
-import { isAdult, parseBirthDate } from '../lib/format';
+import { isAdult, parseBirthDate, slashDate } from '../lib/format';
 import { tr } from '../lib/i18n';
 import { go } from '../lib/router';
 import { googleLogin, login, register } from '../lib/session';
@@ -52,7 +52,7 @@ function useFields<K extends string>(names: readonly K[], rules: Record<K, (valu
   const [checked, setChecked] = useState(false);
   return {
     values,
-    bind: (name: K) => ({ name, value: values[name], error: checked ? rules[name](values[name]) : null, onInput: (e: Event) => setValues((v) => ({ ...v, [name]: (e.target as HTMLInputElement).value })) }),
+    bind: (name: K, format = (v: string) => v) => ({ name, value: values[name], error: checked ? rules[name](values[name]) : null, onInput: (e: Event) => setValues((v) => ({ ...v, [name]: format((e.target as HTMLInputElement).value) })) }),
     check: () => {
       setChecked(true);
       return names.every((n) => rules[n](values[n]) === null);
@@ -160,7 +160,7 @@ function GoogleSignup({ credential, footer }: { credential: string; footer: Comp
       footer={footer}
     >
       <Field label={tr('Pseudo')} helper={tr('Visible par les autres : évitez votre vrai nom.')} autoComplete="username" {...form.bind('username')} />
-      <Field label={tr('Date de naissance')} helper={tr('JJ/MM/AAAA')} inputMode="numeric" autoComplete="bday" {...form.bind('birth')} />
+      <Field label={tr('Date de naissance')} helper={tr('JJ/MM/AAAA')} inputMode="numeric" autoComplete="bday" maxLength={10} {...form.bind('birth', slashDate)} />
       {consents.fields}
     </AuthForm>
   );
@@ -208,7 +208,7 @@ export function RegisterPage() {
       footer={link(tr('J’ai déjà un compte'), () => go('/connexion'))}
     >
       <Field label={tr('Pseudo')} helper={tr('Visible par les autres : évitez votre vrai nom.')} autoComplete="username" {...form.bind('username')} />
-      <Field label={tr('Date de naissance')} helper={tr('JJ/MM/AAAA')} inputMode="numeric" autoComplete="bday" {...form.bind('birth')} />
+      <Field label={tr('Date de naissance')} helper={tr('JJ/MM/AAAA')} inputMode="numeric" autoComplete="bday" maxLength={10} {...form.bind('birth', slashDate)} />
       <Field label={tr('Adresse e-mail')} type="email" autoComplete="email" {...form.bind('email')} />
       <Field label={tr('Mot de passe')} helper={tr('10 caractères minimum.')} type="password" autoComplete="new-password" {...form.bind('password')} />
       {consents.fields}

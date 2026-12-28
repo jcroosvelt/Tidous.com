@@ -96,6 +96,10 @@ void main() {
     expect(isAdult(DateTime.utc(2008, 12, 27), today), isFalse);
     expect(parseBirthDate('31/02/2000'), isNull);
     expect(parseBirthDate('05/03/1990'), DateTime.utc(1990, 3, 5));
+    expect(parseBirthDate('05031990'), DateTime.utc(1990, 3, 5));
+    expect(parseBirthDate('5.3.1990'), DateTime.utc(1990, 3, 5));
+    expect(slashDate('05031990'), '05/03/1990');
+    expect(slashDate('05/'), '05/');
   });
 
   test('montants en gourdes et en dollars', () {

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { api, errorMessage, sendFile } from '../lib/api';
-import { isAdult, parseBirthDate } from '../lib/format';
+import { isAdult, parseBirthDate, slashDate } from '../lib/format';
 import { tr } from '../lib/i18n';
 import { invalidate, useQuery } from '../lib/query';
 import { shrink, tusUpload, videoSeconds, type Tus } from '../lib/upload';
@@ -156,7 +156,7 @@ function PerformerSheet({ self, onClose }: { self: boolean; onClose: () => void 
       <h3 style={{ fontSize: '20px', fontWeight: 800 }}>{title}</h3>
       <p class="muted">{self ? tr('Demandée une seule fois. Seul un administrateur la consulte pour vérifier votre âge.') : tr('Seul un administrateur consulte la pièce pour vérifier l’âge.')}</p>
       <Field label={tr('Nom complet (comme sur la pièce)')} maxLength={120} autoComplete="off" value={name} onInput={(e) => setName(e.currentTarget.value)} />
-      <Field label={tr('Date de naissance')} helper={tr('JJ/MM/AAAA')} inputMode="numeric" autoComplete="off" value={birth} onInput={(e) => setBirth(e.currentTarget.value)} />
+      <Field label={tr('Date de naissance')} helper={tr('JJ/MM/AAAA')} inputMode="numeric" autoComplete="off" maxLength={10} value={birth} onInput={(e) => setBirth(slashDate(e.currentTarget.value))} />
       <label class="file-pick">
         <Icon name={identity ? 'check_circle' : 'attach_file'} color={identity ? '#4ade80' : undefined} />
         <span class="ellipsis">{identity?.name ?? tr('Pièce d’identité')}</span>
