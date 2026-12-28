@@ -41,30 +41,6 @@ interface Zone {
 type Page<T> = T[] | { Items?: T[] | null };
 const items = <T>(page: Page<T>): T[] => (Array.isArray(page) ? page : (page.Items ?? []));
 
-/** À retirer une fois fait : les vidéos envoyées avant cette date portent le filigrane géant dans leur image. */
-const FIXED_AT = Date.parse('2026-12-28T22:15:00Z');
-const MARK = { property: 'tidous', value: 'sans-filigrane' };
-type Encoded = { guid: string; dateUploaded: string; metaTags?: { property?: string; value?: string }[] | null };
-
-/** Demande à Bunny de refaire ces vidéos, puis les étiquette pour ne pas recommencer. */
-async function reencodeOld(streamUrl: string, library: Library) {
-  const call = async (path: string, init: { method?: string; body?: string } = {}) => {
-    const response = await fetch(`${streamUrl}/library/${library.Id}/videos${path}`, {
-      ...init, headers: { AccessKey: library.ApiKey!, accept: 'application/json', 'content-type': 'application/json' }, signal: AbortSignal.timeout(10_000),
-    });
-    if (!response.ok) throw new Error(`refus ${response.status}`);
-    return response.text();
-  };
-  const { items: videos = [] } = JSON.parse(await call('?page=1&itemsPerPage=100')) as { items?: Encoded[] };
-  const old = videos.filter((v) => Date.parse(/Z|\+\d\d:\d\d$/.test(v.dateUploaded) ? v.dateUploaded : `${v.dateUploaded}Z`) < FIXED_AT && !v.metaTags?.some((t) => t.value === MARK.value));
-  for (const { guid } of old) {
-    await call(`/${guid}/reencode`, { method: 'POST' });
-    await call(`/${guid}`, { method: 'POST', body: JSON.stringify({ metaTags: [MARK] }) });
-  }
-  const done = videos.filter((v) => v.metaTags?.some((t) => t.value === MARK.value)).length;
-  return `${old.length} demandée(s), ${done} déjà faite(s)`;
-}
-
 /** Une étape en échec, décrite sans rien révéler des clés. */
 class Step extends Error {}
 
@@ -87,7 +63,7 @@ function client(account: NonNullable<Config['bunnyAccount']>) {
   };
 }
 
-async function stream(account: NonNullable<Config['bunnyAccount']>, report: Pick<Config, 'bunnyReencode'>): Promise<NonNullable<Config['bunnyStream']>> {
+async function stream(account: NonNullable<Config['bunnyAccount']>): Promise<NonNullable<Config['bunnyStream']>> {
   const call = client(account);
   const all = items(await call<Page<Library>>('liste des bibliothèques', '/videolibrary?page=1&perPage=100'));
   let found = account.libraryId
@@ -102,13 +78,6 @@ async function stream(account: NonNullable<Config['bunnyAccount']>, report: Pick
   if (library.HasWatermark) {
     await call('retrait du filigrane', `/videolibrary/${library.Id}/watermark`, { method: 'DELETE' });
     library.HasWatermark = false;
-  }
-  // Un échec ici ne doit pas couper la vidéo : il est seulement noté.
-  if (library.ApiKey) {
-    await reencodeOld(account.streamUrl, library).then(
-      (result) => { report.bunnyReencode = result; },
-      (error: Error) => { report.bunnyReencode = `impossible (${error.message})`; },
-    );
   }
   const webhook = account.webhookUrl ?? library.WebhookUrl;
   // Sans jeton de lecteur et sans lecture directe désactivée, n'importe qui regarderait par la page de Bunny.
@@ -163,7 +132,7 @@ export async function setupBunny(config: Config): Promise<void> {
       failures.push(reason);
     }
   };
-  config.bunnyStream ??= await attempt(() => stream(account, config));
+  config.bunnyStream ??= await attempt(() => stream(account));
   config.bunnyStorage ??= await attempt(() => storage(account));
   config.bunnyStatus = failures.length ? `erreur : ${[...new Set(failures)].join(' ; ')}` : 'prêt';
 }
