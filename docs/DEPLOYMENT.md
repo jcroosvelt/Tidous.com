@@ -62,9 +62,9 @@ Deux projets, importés du même dépôt GitHub :
 | Projet | Root Directory | Variables |
 |---|---|---|
 | `tidous-api` | `services/api` | `APP_ENV=staging`, `TIDOUS_DATABASE_URL` (connexion à la base Neon de Tidous ; prioritaire sur `DATABASE_URL`, le temps réel en déduit l'adresse sans `-pooler`), `JWT_SECRET`, `CRON_SECRET` (32 caractères aléatoires chacun), `TRUSTED_PROXY_HOPS=1`, `WEB_ORIGINS` (adresse du site) |
-| `tidous-web` | `apps/tidous_flutter` | `REALTIME_URL` (adresse de l'API) |
+| `tidous-web` | `apps/tidous_flutter` | aucune |
 
-Depuis le 28/12/2026, `tidous-web` publie le site `apps/tidous_web` (sans Flutter). Son dossier racine reste `apps/tidous_flutter` : `vercel.json` et `vercel-build.sh` y construisent le nouveau site, ce qui demande l'option « Include source files outside of the Root Directory ». La variable `API_URL` ne sert plus. Revenir à l'ancien site : « Instant Rollback » dans Vercel, ou annuler le commit de la bascule. Le dossier `apps/tidous_flutter` garde les pages simples, les traductions et les images que le site reprend.
+Depuis le 28/12/2026, `tidous-web` publie le site `apps/tidous_web` (sans Flutter). Son dossier racine reste `apps/tidous_flutter` : `vercel.json` et `vercel-build.sh` y construisent le nouveau site, ce qui demande l'option « Include source files outside of the Root Directory ». Les variables `API_URL` et `REALTIME_URL` ne servent plus : l'adresse du serveur est celle de la réécriture `/v1` de `vercel.json`, aussi utilisée pour le temps réel (qu'une réécriture Vercel ne relaie pas). Revenir à l'ancien site : « Instant Rollback » dans Vercel, ou annuler le commit de la bascule. Le dossier `apps/tidous_flutter` garde les pages simples, les traductions et les images que le site reprend.
 
 Les secrets se saisissent dans Vercel, jamais dans le dépôt ni dans une discussion.
 
