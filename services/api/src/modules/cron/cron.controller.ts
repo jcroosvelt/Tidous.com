@@ -7,11 +7,12 @@ import { CONFIG, type Config } from '../../config/env.js';
 import { DB, type Db } from '../../database/db.js';
 import { Renewals } from '../billing/renewals.service.js';
 import { CallsController } from '../communication/calls.controller.js';
+import { Processor } from '../videos/processor.service.js';
 
 /** Déclenché par l'hébergeur : sur un hébergement à la demande, les minuteries ne tournent pas sans visiteurs. */
 @Controller({ path: 'cron', version: '1' })
 export class CronController {
-  constructor(@Inject(CONFIG) private readonly config: Config, private readonly renewals: Renewals, private readonly modules: ModuleRef, @Inject(DB) private readonly db: Db) {}
+  constructor(@Inject(CONFIG) private readonly config: Config, private readonly renewals: Renewals, private readonly modules: ModuleRef, @Inject(DB) private readonly db: Db, private readonly processor: Processor) {}
 
   @Public() @Get('daily')
   async daily(@Headers('authorization') authorization = '') {
@@ -19,6 +20,7 @@ export class CronController {
     const given = Buffer.from(authorization);
     if (!this.config.cronSecret || given.length !== expected.length || !timingSafeEqual(given, expected)) throw new Problem(401, 'unauthenticated', 'Connexion requise.');
     await this.renewals.run();
+    await this.processor.refresh();
     await this.db.deleteFrom('rate_limits').where('expires_at', '<', new Date()).execute();
     // L'instance déjà en service, pour ne pas en créer une seconde avec sa propre minuterie.
     if (this.config.modules.video) await this.modules.get(CallsController).expire();

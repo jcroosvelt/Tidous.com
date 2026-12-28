@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks';
 import { api, ApiError, errorMessage, mediaUrl } from '../lib/api';
 import { money } from '../lib/format';
+import { isPicture, sameMedia } from '../lib/media';
 import { tr } from '../lib/i18n';
 import { invalidate } from '../lib/query';
 import { go, replace } from '../lib/router';
@@ -107,7 +108,12 @@ function Publication({ video, playlist, user }: { video: Video; playlist: string
       {photo ? (
         photoSrc ? <img class="photo" src={photoSrc} alt={video.title} /> : <PlayerPlaceholder />
       ) : src ? (
-        <Player key={src.split('?')[0]} url={src} viewer={user?.username} onDownload={video.status === 'published' && !video.locked ? () => void download() : undefined} />
+        isPicture(src) ? (
+          // Aperçu animé d'une vidéo verrouillée, ou montrée à un visiteur.
+          <img class="photo" src={src} alt={video.title} />
+        ) : (
+          <Player key={sameMedia(src)} url={src} viewer={user?.username} author={video.overlayAuthor ? video.author : undefined} onDownload={video.status === 'published' && !video.locked ? () => void download() : undefined} />
+        )
       ) : (
         <PlayerPlaceholder />
       )}
@@ -161,7 +167,7 @@ function Publication({ video, playlist, user }: { video: Video; playlist: string
       )}
       {video.status !== 'published' && (
         <div class="card">
-          <Tile leading={<Icon name="info_outline" />} title={statusLabel(video)} subtitle={video.rejectionReason ?? undefined} />
+          <Tile leading={<Icon name="info_outline" />} title={statusLabel(video)} subtitle={video.rejectionReason ? tr(video.rejectionReason) : undefined} />
         </div>
       )}
       {video.description && <p class="description">{video.description}</p>}

@@ -2,6 +2,7 @@ import '../../../core/i18n/i18n.dart';
 
 import 'dart:async';
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:file_picker/file_picker.dart';
@@ -11,6 +12,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/network/api_client.dart';
 import '../../auth/presentation/session_provider.dart';
+import 'upload_transfer.dart';
+
+/// Les vidéos de l'hébergeur vidéo ont une adresse complète ; le reste vient de l'API.
+String mediaAddress(String path) => path.startsWith('https://') ? path : '$apiUrl$path';
+
+/// Une image (aperçu animé d'une vidéo comprise), à afficher plutôt qu'à lire.
+bool isPicture(String url) => RegExp(r'\.(jpe?g|png|webp)$', caseSensitive: false).hasMatch(Uri.parse(url).path);
+
+/// Le même média sous un nouveau lien signé : le lecteur ne doit pas repartir du début.
+String sameMedia(String url) => url.replaceAll(RegExp(r'/bcdn_token=[^/]+'), '').replaceAll(RegExp(r'[?&](sig|exp|u|token|expires)=[^&]*'), '');
 
 class PickedFile {
   const PickedFile(this.name, this.size, this.open, {this.thumbnail});
@@ -82,6 +93,7 @@ class Video {
       locked = j['locked'] as bool? ?? false,
       isStory = j['isStory'] as bool? ?? false,
       seen = j['seen'] as bool? ?? false,
+      overlayAuthor = j['overlayAuthor'] as bool? ?? false,
       saved = j['saved'] as bool? ?? false,
       mine = j['mine'] as bool? ?? false,
       likes = j['likes'] as int? ?? 0,
@@ -102,7 +114,10 @@ class Video {
       previewUrl = _absolute(j['previewUrl']),
       performers = [for (final p in j['performers'] as List? ?? []) Performer.fromJson(p as Map<String, dynamic>)];
 
-  static String? _absolute(Object? path) => path == null ? null : '$apiUrl$path';
+  static String? _absolute(Object? path) => path == null ? null : mediaAddress(path as String);
+
+  /// Le pseudo n'est pas incrusté dans la vidéo : le lecteur l'affiche.
+  final bool overlayAuthor;
 
   final String id, title, description, status, author, visibility;
   final String? rejectionReason, thumbnailUrl, playbackUrl, previewUrl;
@@ -139,8 +154,11 @@ class Performer {
 }
 
 class VideoRepository {
-  VideoRepository(this.api);
+  VideoRepository(this.api, {Dio? direct}) : _direct = direct ?? Dio(BaseOptions(connectTimeout: const Duration(seconds: 30)));
   final ApiClient api;
+
+  /// Pour les envois directs au service vidéo, sans l'identité de connexion.
+  final Dio _direct;
 
   Future<Map<String, dynamic>> _get(String path) async => (await api.dio.get<Map<String, dynamic>>(path)).data!;
   Future<List<T>> _list<T>(String path, T Function(Map<String, dynamic>) from) async => [for (final item in (await _get(path))['items'] as List) from(item as Map<String, dynamic>)];
@@ -163,8 +181,22 @@ class VideoRepository {
   Future<Video> video(String id) async => Video.fromJson(await _get('/v1/videos/$id'));
 
   /// Réserve un envoi puis transfère le fichier. Renvoie l'identifiant de l'envoi.
-  Future<String> upload(String kind, PickedFile file, {void Function(double)? onProgress}) async {
+  Future<String> upload(String kind, PickedFile picked, {void Function(double)? onProgress}) async {
+    final file = await _lighter(kind, picked);
     final created = (await api.dio.post<Map<String, dynamic>>('/v1/uploads', data: {'kind': kind, 'mime': file.mime, 'size': file.size})).data!;
+    if (created['tus'] case final Map<String, dynamic> target) {
+      await tusUpload(_direct, target, file.open, file.size, file.mime!, onProgress: onProgress);
+      // Le service vidéo peut mettre un instant à enregistrer l'arrivée du fichier.
+      for (var attempt = 1; ; attempt++) {
+        try {
+          await api.dio.post<void>('/v1/uploads/${created['id']}/complete');
+          return created['id'] as String;
+        } on DioException {
+          if (attempt >= 4) rethrow;
+          await Future<void>.delayed(Duration(milliseconds: attempt * 1500));
+        }
+      }
+    }
     await api.dio.put<void>(
       created['uploadUrl'] as String,
       data: file.open(),
@@ -172,6 +204,18 @@ class VideoRepository {
       onSendProgress: (sent, _) => onProgress?.call(sent / file.size),
     );
     return created['id'] as String;
+  }
+
+  /// Une grosse image est réduite : envoi plus court, et l'hébergeur refuse les gros fichiers.
+  Future<PickedFile> _lighter(String kind, PickedFile file) async {
+    if (!(file.mime?.startsWith('image/') ?? false) || file.size <= shrinkAbove) return file;
+    final bytes = BytesBuilder(copy: false);
+    await for (final chunk in file.open()) {
+      bytes.add(chunk);
+    }
+    final smaller = await shrinkImage(bytes.takeBytes(), kind == 'identity' ? 2200 : 2048);
+    if (smaller == null) return file;
+    return PickedFile('${file.name.replaceAll(RegExp(r'\.[^.]*$'), '')}.jpg', smaller.length, () => Stream.value(smaller));
   }
 
   /// La pièce d'identité suffit ; [self] désigne celle du créateur, envoyée une seule fois.
@@ -214,7 +258,7 @@ class VideoRepository {
     },
   );
 
-  Future<String> downloadUrl(String id) async => '$apiUrl${(await _get('/v1/videos/$id/download'))['url']}';
+  Future<String> downloadUrl(String id) async => mediaAddress((await _get('/v1/videos/$id/download'))['url'] as String);
 
   Future<Map<String, dynamic>> queue() => _get('/v1/moderation/queue');
   Future<List<String>> moderationWords() async => ((await _get('/v1/moderation/words'))['items'] as List).cast<String>();

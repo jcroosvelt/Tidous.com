@@ -182,13 +182,18 @@ dialog.dialog { width: min(360px, calc(100% - 48px)); border-radius: 28px; backg
 .description { margin-top: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* Lecteur */
-.player { position: relative; width: 100%; height: clamp(200px, var(--height, 56vw), 460px); background: #000; border-radius: 16px; overflow: hidden; user-select: none; touch-action: manipulation; container-type: inline-size; }
+.player { position: relative; width: 100%; height: clamp(200px, var(--height, 56vw), 460px); background: #000; border-radius: 16px; overflow: hidden; user-select: none; touch-action: manipulation; container-type: size; }
+/* Commandes affichées : le pseudo monte un peu pour ne pas passer sous les boutons. */
+.player:has(.middle) .by { top: 38%; }
+.player .frame { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: min(100cqw, 100cqh * var(--ar)); height: min(100cqh, 100cqw / var(--ar)); pointer-events: none; }
 .player video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .player:fullscreen, .player.full { border-radius: 0; height: 100%; }
 .player.full { position: fixed; inset: 0; z-index: 40; }
 .player .zones { position: absolute; inset: 0; display: flex; }
 .player .zones button { flex: 1; border: 0; background: none; cursor: default; }
 .player .viewer { position: absolute; color: #ffffff59; font-size: 13px; font-weight: 600; pointer-events: none; }
+/* Pseudo du créateur, à droite au milieu, pour les vidéos où il n'est pas incrusté. */
+.by { position: absolute; right: 2.5%; top: 50%; translate: 0 -50%; font-size: 8pt; color: #ffffffe6; text-shadow: 1px 1px 2px #0009; pointer-events: none; }
 .player .spinner { position: absolute; inset: 0; margin: auto; }
 .player .middle { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 18px; color: #fff; }
 .player .middle .icon-btn { height: 50px; min-width: 50px; }
@@ -291,7 +296,7 @@ textarea.input { resize: vertical; }
 .shorts { flex: 1; min-height: 0; overflow-y: auto; scroll-snap-type: y mandatory; scrollbar-width: none; }
 .shorts > section { height: 100%; scroll-snap-align: start; scroll-snap-stop: always; }
 .short { position: relative; height: 100%; max-width: 640px; margin: 0 auto; overflow: hidden; background: #000; color: #fff; }
-.short video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.short video, .short > img:not(.spinner) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .short-wait { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
 .short-over { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 14px; pointer-events: none; background: linear-gradient(#00000066, transparent 13%, transparent 62%, #000000e6); }
 .short-head, .short-foot > * { pointer-events: auto; }

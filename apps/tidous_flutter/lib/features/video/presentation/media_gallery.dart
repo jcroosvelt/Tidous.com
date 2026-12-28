@@ -27,7 +27,8 @@ String? mediaProblem(PickedFile file) {
 /// Première étape d'une publication : choisir ses photos et vidéos, puis « Continuer ».
 /// Sur Android, la galerie du téléphone est affichée dans Tidous ; un navigateur n'y donne pas accès.
 class MediaGallery extends ConsumerStatefulWidget {
-  const MediaGallery({super.key, required this.initial, required this.onContinue});
+  const MediaGallery({super.key, required this.initial, required this.onContinue, this.story = false});
+  final bool story;
   final List<PickedFile> initial;
   final ValueChanged<List<PickedFile>> onContinue;
 
@@ -104,7 +105,8 @@ class _MediaGalleryState extends ConsumerState<MediaGallery> {
         () => file.openRead().map(Uint8List.fromList),
         thumbnail: () => asset.thumbnailDataWithSize(const ThumbnailSize.square(240)),
       );
-      final problem = mediaProblem(picked);
+      final tooLong = widget.story && asset.type == AssetType.video && asset.duration > 121;
+      final problem = tooLong ? tr('Une story dure 2 minutes au maximum.') : mediaProblem(picked);
       if (problem != null) {
         if (mounted) {
           setState(() {

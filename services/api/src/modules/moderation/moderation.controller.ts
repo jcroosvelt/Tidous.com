@@ -1,5 +1,4 @@
 import { Trim } from '../../common/input.js';
-import { createReadStream } from 'node:fs';
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, ParseUUIDPipe, Post, StreamableFile } from '@nestjs/common';
 import { sql } from 'kysely';
 import { IsBoolean, IsOptional, IsString, Length, MaxLength } from 'class-validator';
@@ -74,7 +73,8 @@ export class ModerationController {
     if (!upload) throw gone();
     // Chaque consultation d'une pièce d'identité est tracée.
     await this.db.insertInto('audit_logs').values({ actor_user_id: user.id, action: 'document.view', target_type: 'upload', target_id: id }).execute();
-    return new StreamableFile(createReadStream(this.storage.path(upload.storage_key)), { type: upload.mime_type });
+    const { stream } = await this.storage.read(upload.storage_key);
+    return new StreamableFile(stream, { type: upload.mime_type });
   }
 
   @Roles('admin') @Post('performers/:id') @HttpCode(204)

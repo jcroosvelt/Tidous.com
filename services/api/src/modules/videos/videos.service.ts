@@ -106,8 +106,17 @@ export class VideoQueries {
   }
 
   /** Lien de téléchargement, valable deux minutes. */
-  downloadUrl(row: VideoRow, viewer: string) {
-    return this.storage.signedUrl(row.playback_key!, { viewer, download: true, seconds: 120 });
+  async downloadUrl(row: VideoRow, viewer: string) {
+    let key = row.playback_key!;
+    if (key.startsWith('stream/')) {
+      // Bunny fournit un MP4 par définition, jusqu'à 720p (« MP4 fallback » à activer dans la bibliothèque).
+      const guid = key.split('/')[1]!;
+      const info = await this.storage.stream?.get(guid);
+      const heights = (info?.availableResolutions ?? '').split(',').map((r) => Number.parseInt(r, 10)).filter((h) => h > 0 && h <= 720);
+      if (!info?.hasMP4Fallback || !heights.length) throw new Problem(503, 'download_unavailable', "Le téléchargement de cette vidéo n'est pas disponible.");
+      key = `stream/${guid}/play_${Math.max(...heights)}p.mp4`;
+    }
+    return this.storage.signedUrl(key, { viewer, download: true, seconds: 120 });
   }
 
   share(id: string) {
@@ -135,6 +144,8 @@ export class VideoQueries {
       createdAt: row.created_at, publishedAt: row.published_at,
       thumbnailUrl: sign(thumbnail),
       previewUrl: sign(row.preview_key),
+      // Une vidéo de Bunny porte le logo (réglé chez Bunny) mais pas le pseudo : le lecteur l'affiche.
+      overlayAuthor: row.playback_key?.startsWith('stream/') ?? false,
       // Le fichier entier n'est lié que pour un compte connecté qui y a droit.
       ...(viewer && open !== null && !locked && row.playback_key && { playbackUrl: this.storage.signedUrl(row.playback_key, { viewer, seconds: this.lifetime(row) }) }),
     };

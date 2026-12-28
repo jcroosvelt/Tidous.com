@@ -14,6 +14,10 @@ export interface Config {
   geoOverride?: string;
   /** Stockage local, réservé au développement et aux tests. */
   storageDir?: string;
+  /** Bunny Stream (vidéos) ; absent, les vidéos ne partent que sur le stockage local. */
+  bunnyStream?: { apiUrl: string; libraryId: string; apiKey: string; cdnHost: string; tokenKey: string };
+  /** Bunny Storage (photos et pièces d'identité) : une zone sans diffusion publique. */
+  bunnyStorage?: { url: string; zone: string; password: string };
   /** Serveur LiveKit ; absent, les appels et les directs sont désactivés. */
   livekit?: { url: string; key: string; secret: string };
   /** Active le paiement de test, sans argent réel. Refusé en production. */
@@ -23,6 +27,13 @@ export interface Config {
 }
 
 export const CONFIG = Symbol('CONFIG');
+
+/** Des réglages qui vont ensemble : tous, ou aucun. Un oubli est signalé, sans afficher de valeur. */
+function group(source: NodeJS.ProcessEnv, names: string[]): string[] | undefined {
+  const values = names.map((name) => source[name]?.trim() ?? '');
+  if (values.every(Boolean)) return values;
+  if (values.some(Boolean)) console.warn(`Configuration incomplète, ignorée : il manque ${names.filter((_, i) => !values[i]).join(', ')}`);
+}
 
 export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
   const env = (source.APP_ENV ?? 'production') as Config['env'];
@@ -41,8 +52,23 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
   const sandbox = source.PAYMENT_SANDBOX_SECRET || undefined;
   if (sandbox && env === 'production') throw new Error('PAYMENT_SANDBOX_SECRET est interdit en production');
   if (sandbox && sandbox.length < 32) throw new Error('PAYMENT_SANDBOX_SECRET : 32 caractères minimum');
+  const local = env === 'local' || env === 'test';
+  // Les adresses de Bunny ne se remplacent que pour les tests, par un faux serveur.
+  const stream = group(source, ['BUNNY_STREAM_LIBRARY_ID', 'BUNNY_STREAM_API_KEY', 'BUNNY_STREAM_CDN_HOSTNAME', 'BUNNY_STREAM_TOKEN_KEY']);
+  const storage = group(source, ['BUNNY_STORAGE_ZONE', 'BUNNY_STORAGE_PASSWORD']);
+  const storageHost = source.BUNNY_STORAGE_HOSTNAME?.trim() || 'storage.bunnycdn.com';
+  if (!/^([a-z]{2,3}\.)?storage\.bunnycdn\.com$/.test(storageHost)) throw new Error('BUNNY_STORAGE_HOSTNAME invalide');
   return {
     env,
+    bunnyStream: stream && {
+      apiUrl: (local && source.BUNNY_STREAM_API_URL) || 'https://video.bunnycdn.com',
+      libraryId: stream[0]!,
+      apiKey: stream[1]!,
+      // On tolère l'adresse copiée avec « https:// » ou une barre finale.
+      cdnHost: stream[2]!.replace(/^https?:\/\//, '').replace(/\/+$/, ''),
+      tokenKey: stream[3]!,
+    },
+    bunnyStorage: storage && { url: (local && source.BUNNY_STORAGE_URL) || `https://${storageHost}`, zone: storage[0]!, password: storage[1]! },
     paymentSandboxSecret: sandbox,
     livekit,
     modules: { video: Boolean(livekit) && wanted.has('video'), live: Boolean(livekit) && wanted.has('live') },
@@ -57,7 +83,7 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
     webOrigins: (source.WEB_ORIGINS ?? '').split(',').map((o) => o.trim().replace(/\/+$/, '')).filter(Boolean),
     trustedProxyHops: hops,
     creatorDomain: source.CREATOR_DOMAIN?.trim().toLowerCase() || undefined,
-    storageDir: env === 'local' || env === 'test' ? source.STORAGE_DIR || undefined : undefined,
-    geoOverride: env === 'local' || env === 'test' ? source.GEO_OVERRIDE || undefined : undefined,
+    storageDir: local ? source.STORAGE_DIR || undefined : undefined,
+    geoOverride: local ? source.GEO_OVERRIDE || undefined : undefined,
   };
 }

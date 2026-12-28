@@ -22,7 +22,8 @@ export const accessToken = () => access;
 export const accept = (body: { accessToken: string }) => void (access = body.accessToken);
 export const forget = () => void (access = null);
 
-export const mediaUrl = (path: string | null | undefined) => (path ? `${apiUrl}${path}` : null);
+/** Les vidéos de l'hébergeur vidéo ont une adresse complète ; le reste vient de l'API. */
+export const mediaUrl = (path: string | null | undefined) => (path ? (path.startsWith('https://') ? path : `${apiUrl}${path}`) : null);
 
 async function send(method: string, path: string, body: unknown): Promise<Response> {
   const headers: Record<string, string> = { 'x-tidous-client': 'web' };

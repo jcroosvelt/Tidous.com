@@ -12,6 +12,7 @@ import '../../../app/theme/color_tokens.dart';
 import '../../../core/widgets/ui.dart';
 import '../../video/data/video_repository.dart';
 import '../../video_player/data/media.dart';
+import '../../video_player/presentation/tidous_player.dart';
 import '../../video/presentation/report_sheet.dart';
 import '../data/stories.dart';
 
@@ -135,7 +136,7 @@ class _MediaState extends ConsumerState<_Media> {
     if (_started) return;
     _started = true;
     final url = story.playbackUrl ?? story.previewUrl;
-    if (story.isPhoto || url == null) {
+    if (story.isPhoto || url == null || isPicture(url)) {
       _timer = Timer(const Duration(seconds: 6), widget.onDone);
       return;
     }
@@ -181,7 +182,7 @@ class _MediaState extends ConsumerState<_Media> {
     return Stack(
       fit: StackFit.expand,
       children: [
-        if (story.isPhoto)
+        if (story.isPhoto || isPicture(story.playbackUrl ?? story.previewUrl ?? ''))
           Image.network(story.playbackUrl ?? story.previewUrl ?? '', headers: mediaHeaders, fit: BoxFit.contain, errorBuilder: (_, _, _) => const Icon(Icons.broken_image_outlined, size: 64))
         else if (controller != null && controller.value.isInitialized)
           Center(
@@ -191,6 +192,7 @@ class _MediaState extends ConsumerState<_Media> {
           const Center(child: Icon(Icons.broken_image_outlined, size: 64))
         else
           const Center(child: Loading()),
+        if (story.overlayAuthor) AuthorOverlay(story.author),
         if (story.locked)
           Align(
             alignment: Alignment.bottomCenter,

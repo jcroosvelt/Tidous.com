@@ -30,7 +30,7 @@ Statuts : NOT_STARTED, IN_PROGRESS, BLOCKED, TESTING, DONE.
 | 1 | API : comptes, sessions, profils, rôles, blocage, audit, cookies, devise | TESTING | déploiement et base Neon |
 | 1 | Flutter : thème, routage, comptes, mot de passe, profil, appareils, cookies | TESTING | essai sur appareil |
 | 1 | Écrans de la maquette (accueil, menu, lecteur, Shorts, direct, discussion, explorer) | TESTING | branchés sur le serveur ; contenu fictif retiré |
-| 2 | Envoi de vidéos, traitement, lecture, fil des nouveautés (stockage local) | TESTING | Bunny Stream/Storage (BLOCKED : compte requis) ; reprise d'envoi interrompu |
+| 2 | Envoi de vidéos, traitement, lecture, fil des nouveautés (stockage local) | TESTING | Bunny Stream/Storage codé, jamais essayé avec un vrai compte (BLOCKED : compte requis) ; reprise d'envoi interrompu codée pour les vidéos avec Bunny |
 | 2 | Personnes filmées : pièce d’identité seule, vérifiée une fois par un administrateur | TESTING | aperçu des pièces PDF |
 | 2 | Photos, logo incrusté, signalements, aperçu sans compte | TESTING | Bunny ; mêmes règles pour les directs |
 | 2 | Studio créateur, listes de lecture, historique | TESTING | essai sur appareil ; vrai volume |
@@ -56,7 +56,7 @@ Statuts : NOT_STARTED, IN_PROGRESS, BLOCKED, TESTING, DONE.
 - Pas de vérification d'e-mail active : l'inscription révèle qu'une adresse est déjà utilisée.
 - La politique de confidentialité est rédigée (à faire relire par un juriste ; adresse de contact à ajouter). Les conditions d'utilisation sont rédigées (à faire relire par un juriste).
 - Supprimer un compte n'efface pas encore les fichiers envoyés du stockage (à faire avec Bunny).
-- L'envoi depuis le Web charge le fichier en mémoire : à remplacer par l'envoi reprenable de Bunny.
+- Avec Bunny, les vidéos partent en morceaux et reprennent après une coupure ; un envoi interrompu par la fermeture de la page recommence. Pas encore essayé avec un vrai compte Bunny.
 - La base Neon « tidous » a les migrations `0001` à `0023`.
 - Appels et directs affichent « pas encore disponible » tant que LiveKit n'est pas configuré. Pas de cadeaux ni de page d'aide.
 - Un appel acheté et jamais fait n'est pas remboursé automatiquement. Les appels et directs ne sont pas enregistrés : la modération d'un direct se fait pendant le direct.

@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_client.dart';
-import '../../../core/config/app_config.dart';
 import '../../auth/presentation/session_provider.dart';
+import '../../video/data/video_repository.dart';
 
 typedef RequestMedia = ({String id, String kind, String status, String? thumbnailUrl});
 
@@ -22,7 +22,7 @@ class CustomRequest {
       dueAt = j['dueAt'] == null ? null : DateTime.parse(j['dueAt'] as String).toLocal(),
       media = [
         for (final m in j['media'] as List)
-          (id: m['id'] as String, kind: m['kind'] as String, status: m['status'] as String, thumbnailUrl: m['thumbnailUrl'] == null ? null : '$apiUrl${m['thumbnailUrl']}'),
+          (id: m['id'] as String, kind: m['kind'] as String, status: m['status'] as String, thumbnailUrl: m['thumbnailUrl'] == null ? null : mediaAddress(m['thumbnailUrl'] as String)),
       ];
   final String id, status, details, creator, client;
   final bool outgoing;

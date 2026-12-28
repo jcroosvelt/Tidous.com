@@ -3,6 +3,7 @@ import { api, errorMessage, sendFile } from '../lib/api';
 import { isAdult, parseBirthDate } from '../lib/format';
 import { tr } from '../lib/i18n';
 import { invalidate, useQuery } from '../lib/query';
+import { shrink, tusUpload, videoSeconds, type Tus } from '../lib/upload';
 import { back, go } from '../lib/router';
 import { PriceFields, readPrices, type Prices } from '../components/price-fields';
 import { AppBar, BackButton, Button, Center, Check, Chips, Field, Icon, IconButton, Modal, Spinner, Switch, TextArea, Tile, toast } from '../ui/ui';
@@ -27,9 +28,25 @@ function problem(file: File): string | null {
 
 /** Réserve un envoi puis transfère le fichier. Renvoie l'identifiant de l'envoi. */
 async function upload(kind: string, file: File, onProgress: (part: number) => void = () => {}): Promise<string> {
-  const created = await api<{ id: string; uploadUrl: string }>('POST', '/v1/uploads', { kind, mime: mimeOf(file), size: file.size });
-  await sendFile(created.uploadUrl, file, onProgress);
-  return created.id;
+  // Les images sont réduites : envoi plus court, et l'hébergeur refuse les gros fichiers.
+  const sent = mimeOf(file)?.startsWith('image/') ? await shrink(file, kind === 'identity' ? 2200 : 2048) : file;
+  const mime = mimeOf(sent)!;
+  const created = await api<{ id: string; uploadUrl?: string; tus?: Tus }>('POST', '/v1/uploads', { kind, mime, size: sent.size });
+  if (!created.tus) {
+    await sendFile(created.uploadUrl!, sent, onProgress);
+    return created.id;
+  }
+  await tusUpload(created.tus, sent, mime, onProgress);
+  // Le service vidéo peut mettre un instant à enregistrer l'arrivée du fichier.
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await api('POST', `/v1/uploads/${created.id}/complete`);
+      return created.id;
+    } catch (error) {
+      if (attempt >= 4) throw error;
+      await new Promise((done) => setTimeout(done, attempt * 1500));
+    }
+  }
 }
 
 /** Aperçu d'un fichier choisi : la photo, ou un pictogramme pour une vidéo. */
@@ -250,6 +267,13 @@ export function PublishPage({ story, request }: { story: boolean; request: strin
     if (found) return setError(found);
     setBusy(true);
     setError(null);
+    if (story) {
+      for (const file of files) {
+        if (!mimeOf(file)!.startsWith('video/') || (await videoSeconds(file)) <= 121) continue;
+        setBusy(false);
+        return setError(tr('Une story dure 2 minutes au maximum.'));
+      }
+    }
     const { uploads, published, group } = done.current;
     const performerIds = nobody ? [] : [...(appears ? [me.id] : []), ...people];
     try {
@@ -300,7 +324,7 @@ export function PublishPage({ story, request }: { story: boolean; request: strin
             </span>
           ))}
         </div>
-        {story && <p class="muted">{tr('Visible 24 h après validation. Une vidéo est coupée à 2 minutes.')}</p>}
+        {story && <p class="muted">{tr('Visible 24 h après validation. Une vidéo dure 2 minutes au maximum.')}</p>}
         <h3>{tr('Détails')}</h3>
         <Field label={story ? tr('Légende (facultatif)') : tr('Titre')} maxLength={120} value={title} onInput={(e) => setTitle(e.currentTarget.value)} />
         {!story && <TextArea label={tr('Légende')} maxLength={2000} value={description} onValue={setDescription} />}

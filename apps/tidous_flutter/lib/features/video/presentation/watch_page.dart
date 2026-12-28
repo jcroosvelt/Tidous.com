@@ -129,10 +129,14 @@ class WatchPage extends ConsumerWidget {
               children: [
                 if (video.isPhoto)
                   _Photo(video.playbackUrl ?? video.previewUrl)
+                else if (video.playbackUrl ?? (signedIn && !video.locked ? null : video.previewUrl) case final url? when isPicture(url))
+                  // Aperçu animé d'une vidéo verrouillée, ou montrée à un visiteur.
+                  _Photo(url)
                 else if (video.playbackUrl ?? (signedIn && !video.locked ? null : video.previewUrl) case final url?)
                   TidousPlayer(
                     url,
-                    key: ValueKey(url),
+                    key: ValueKey(sameMedia(url)),
+                    author: video.overlayAuthor ? video.author : null,
                     viewer: ref.watch(sessionProvider).value?.username,
                     onDownload: video.status == 'published' && !video.locked ? () => _download(context, ref, video.isPhoto) : null,
                   )
@@ -270,7 +274,7 @@ class WatchPage extends ConsumerWidget {
                 if (video.status != 'published')
                   Card(
                     color: TidousColors.surface,
-                    child: ListTile(leading: const Icon(Icons.info_outline), title: Text(video.statusLabel), subtitle: video.rejectionReason == null ? null : Text(video.rejectionReason!)),
+                    child: ListTile(leading: const Icon(Icons.info_outline), title: Text(video.statusLabel), subtitle: video.rejectionReason == null ? null : Text(tr(video.rejectionReason!))),
                   ),
                 if (video.description.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 12), child: Text(video.description)),
                 if (video.status == 'published') CommentsSection(video.id, locked: video.locked, owner: video.mine),

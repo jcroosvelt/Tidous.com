@@ -59,7 +59,7 @@ Sans cette vérification, Android ouvre le lien dans le navigateur.
 À savoir avant la mise en ligne :
 - Le plan Hobby est réservé à un usage non commercial : Tidous vend des abonnements et demande le plan Pro.
 - Faire confirmer par écrit au support Vercel qu'un service de contenu pour adultes avec vérification d'âge est accepté (règles d'utilisation à lire avant).
-- Sans Bunny, l'envoi de vidéos et de photos répond « pas encore activé » (et une requête vers l'API est limitée à 4,5 Mo).
+- Sans les réglages Bunny (voir « Bunny » plus bas), l'envoi de vidéos et de photos répond « pas encore activé » (et une requête vers l'API est limitée à 4,5 Mo).
 
 Deux projets, importés du même dépôt GitHub :
 
@@ -82,6 +82,48 @@ Reste à faire :
 - `/health` du serveur répond `{"status":"ok"}`. Sinon le champ `detail` nomme la cause (variable manquante, mauvaise base).
 - Le serveur refuse de démarrer sur une base qui ne contient pas les tables de Tidous.
 - Vérifié en ligne le 27/12/2026 : inscription, connexion, profil, renouvellement de session, listes, déconnexion, origine du site, refus d'un jeton faux en temps réel. Non vérifié : messages en direct entre deux comptes, détection d'Haïti, tâche quotidienne.
+
+## Bunny : vidéo et stockage (code prêt, NON ACTIF)
+
+Le code est écrit et essayé contre un faux Bunny sur une machine de développement. **Il n'a jamais été essayé avec un vrai compte Bunny** : ne rien annoncer comme actif avant la liste de contrôle ci-dessous.
+
+Avant de payer : faire confirmer par écrit au support Bunny que le contenu pour adultes avec vérification d'âge est accepté.
+
+### Dans le tableau de bord Bunny
+
+1. Stream : créer une bibliothèque vidéo.
+   - Activer l'authentification par jeton du CDN (« Token authentication »), pour que les liens expirent.
+   - Filigrane : `services/api/assets/watermark.png`, en haut à droite (il est alors incrusté dans toutes les vidéos).
+   - Activer le « MP4 fallback » : sans lui, le téléchargement d'une vidéo répond « pas disponible ».
+   - Webhook : `https://tidous-api.vercel.app/v1/webhooks/bunny`.
+   - Ne pas activer le blocage des accès directs sans référent : le lecteur Android n'en envoie pas.
+2. Sur la zone de diffusion de la bibliothèque, autoriser les requêtes d'un autre domaine (CORS) pour les fichiers `mp4` et `m3u8` (nécessaire au téléchargement et à la lecture sur le site).
+3. Storage : créer une zone de fichiers **sans zone de diffusion publique** (elle contient les photos, les messages vocaux et les pièces d'identité).
+
+### Variables du projet `tidous-api` (dans Vercel, jamais dans le dépôt ni dans une discussion)
+
+| Variable | Où la trouver chez Bunny |
+|---|---|
+| `BUNNY_STREAM_LIBRARY_ID` | Bibliothèque, onglet API |
+| `BUNNY_STREAM_API_KEY` | Bibliothèque, onglet API |
+| `BUNNY_STREAM_CDN_HOSTNAME` | Bibliothèque, onglet API (`vz-….b-cdn.net`) |
+| `BUNNY_STREAM_TOKEN_KEY` | Sécurité de la bibliothèque, clé du jeton |
+| `BUNNY_STORAGE_ZONE` | Nom de la zone de fichiers |
+| `BUNNY_STORAGE_PASSWORD` | Zone de fichiers, « FTP & API Access » |
+| `BUNNY_STORAGE_HOSTNAME` | Facultatif : seulement si la zone n'est pas dans la région par défaut (`ny.storage.bunnycdn.com`, etc.) |
+
+Les quatre variables `BUNNY_STREAM_*` vont ensemble : s'il en manque une, la vidéo reste éteinte et le journal du serveur nomme celles qui manquent. Publier de nouveau le projet après la saisie.
+
+### Contrôle avec le vrai compte
+
+1. Publier une vidéo depuis le site puis depuis l'application ; elle passe en ligne après le traitement.
+2. La lire sur le site et sur un téléphone ; vérifier le logo, et le pseudo au milieu à droite.
+3. Publier une photo (logo et pseudo incrustés) et une story de plus de 2 minutes (refusée).
+4. Ouvrir un lien de vidéo sans son jeton : il doit être refusé.
+5. Télécharger avec un compte abonné à Tidous.
+6. Envoyer une pièce d'identité et la voir en administration.
+
+À savoir : le pseudo des vidéos est affiché par le lecteur, il n'est pas dans le fichier téléchargé (le filigrane Bunny est le même pour toute la bibliothèque). Les photos et les messages vocaux passent par le serveur, limité à 4 Mo par fichier ; le site et l'application réduisent les photos avant l'envoi.
 
 ## Pages simples, en-têtes et Google (27/12/2026)
 

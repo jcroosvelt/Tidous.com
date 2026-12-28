@@ -1,11 +1,12 @@
 import { Omittable, Trim } from '../../common/input.js';
 import { requireCreator } from '../performers/creator.js';
-import { Body, Controller, Delete, Get, HttpCode, Inject, Param, ParseUUIDPipe, Post, Put, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Inject, Param, ParseUUIDPipe, Post, Put, Query, Req } from '@nestjs/common';
 import { Type } from 'class-transformer';
 import { ArrayMaxSize, ArrayUnique, Equals, IsArray, IsBoolean, IsDateString, IsIn, IsInt, IsOptional, IsString, IsUUID, Length, Max, MaxLength, Min, ValidateIf } from 'class-validator';
 import { Throttle } from '@nestjs/throttler';
+import type { FastifyRequest } from 'fastify';
 import { sql } from 'kysely';
-import { CurrentUser, OptionalAuth, type AuthUser } from '../../common/auth.guard.js';
+import { CurrentUser, OptionalAuth, Public, type AuthUser } from '../../common/auth.guard.js';
 import { Problem } from '../../common/problem.js';
 import { DB, type Db } from '../../database/db.js';
 import { MAX_PRICE } from '../billing/billing.controller.js';
@@ -107,7 +108,7 @@ export class VideosController {
       if (found.length) await trx.insertInto('video_reports').values({ video_id: video.id, reason: 'keyword', details: `Mots détectés : ${found.join(', ')}` }).execute();
       return video.id;
     });
-    this.processor.enqueue(id);
+    await this.processor.submit(id);
     return { id, status: 'processing' };
   }
 
@@ -182,14 +183,25 @@ export class VideosController {
 
   @Get('videos/mine')
   async mine(@CurrentUser() user: AuthUser) {
-    const rows = await this.videos.base().where('creator_accounts.user_id', '=', user.id).orderBy('videos.created_at', 'desc').limit(100).execute();
+    const list = () => this.videos.base().where('creator_accounts.user_id', '=', user.id).orderBy('videos.created_at', 'desc').limit(100).execute();
+    let rows = await list();
+    // Au cas où Bunny n'aurait pas prévenu : on relève l'état des vidéos encore en traitement.
+    const pending = rows.filter((r) => r.status === 'processing').map((r) => r.id);
+    if (pending.length) {
+      await this.processor.refresh(pending);
+      rows = await list();
+    }
     const open = await this.videos.unlocked(user, rows);
     return { items: rows.map((r) => this.videos.view(r, open)) };
   }
 
   @OptionalAuth() @Get('videos/:id')
   async show(@CurrentUser() user: AuthUser | undefined, @Param('id', ParseUUIDPipe) id: string) {
-    const row = await this.videos.visible(user, id);
+    let row = await this.videos.visible(user, id);
+    if (row.status === 'processing') {
+      await this.processor.refresh([id]);
+      row = await this.videos.visible(user, id);
+    }
     const group = await this.group(user, row);
     if (!user) return { ...this.videos.view(row, null), group, myReaction: 0, saved: false, mine: false };
     const open = await this.videos.unlocked(user, [row]);
@@ -223,7 +235,14 @@ export class VideosController {
     const plan = await this.db.selectFrom('entitlements').select('id').where('user_id', '=', user.id).where('kind', '=', 'platform').where('ends_at', '>', new Date()).executeTakeFirst();
     if (!plan) throw new Problem(403, 'subscription_required', 'Le téléchargement est réservé aux abonnés Tidous.');
     await this.db.insertInto('audit_logs').values({ actor_user_id: user.id, action: 'video.download', target_type: 'video', target_id: id }).execute();
-    return { url: this.videos.downloadUrl(row, user.id) };
+    return { url: await this.videos.downloadUrl(row, user.id) };
+  }
+
+  /** Bunny prévient quand un encodage avance. Route publique : elle ne fait que redemander l'état à Bunny. */
+  @Public() @Throttle({ default: { limit: 120, ttl: 60_000 } }) @Post('webhooks/bunny') @HttpCode(204)
+  async bunny(@Req() request: FastifyRequest) {
+    const guid = (request.body as { VideoGuid?: unknown } | undefined)?.VideoGuid;
+    if (typeof guid === 'string' && /^[0-9a-f-]{36}$/i.test(guid)) await this.processor.notified(guid);
   }
 
   /** Signalement, possible même sans compte (une personne filmée n'en a pas forcément). */

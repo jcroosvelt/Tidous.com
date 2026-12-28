@@ -1,5 +1,6 @@
 import { execFile } from 'node:child_process';
 import { mkdir } from 'node:fs/promises';
+import { buffer } from 'node:stream/consumers';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
@@ -8,6 +9,7 @@ import { CONFIG, type Config } from '../../config/env.js';
 import { DB, type Db } from '../../database/db.js';
 import { Storage } from '../../integrations/storage/storage.js';
 import { publishReady } from './videos.service.js';
+import { brandPhoto } from './photo.js';
 
 const run = promisify(execFile);
 const LOGO = fileURLToPath(new URL('../../../assets/watermark.png', import.meta.url));
@@ -38,7 +40,13 @@ interface Probe {
   format: { duration?: string };
 }
 
-/** Transcodage local avec ffmpeg, une vidéo à la fois. Bunny Stream le remplacera en production. */
+/** Une story ne dépasse pas deux minutes (une seconde de marge pour les arrondis). */
+const STORY_SECONDS = 121;
+
+/**
+ * En ligne : les vidéos sont encodées par Bunny Stream, dont on relève l'avancement, et les photos
+ * sont préparées ici avec sharp. En développement : ffmpeg, une publication à la fois.
+ */
 @Injectable()
 export class Processor implements OnModuleInit {
   private queue: Promise<unknown> = Promise.resolve();
@@ -61,12 +69,80 @@ export class Processor implements OnModuleInit {
     return this.queue;
   }
 
+  /** Lance le traitement. Chez l'hébergeur rien ne continue après la réponse : en ligne, on attend. */
+  async submit(videoId: string) {
+    if (!this.storage.stream && !this.storage.files) return this.enqueue(videoId);
+    await this.process(videoId).catch((e) => this.logger.error(`${videoId}: ${(e as Error).message}`));
+  }
+
+  /** Relève chez Bunny l'état des vidéos en cours d'encodage parmi [ids] ; sans liste, les plus anciennes. */
+  async refresh(ids?: string[]) {
+    if (!this.storage.stream || ids?.length === 0) return;
+    let query = this.db.selectFrom('videos').innerJoin('media_assets', 'media_assets.id', 'videos.media_asset_id').innerJoin('uploads', 'uploads.id', 'media_assets.upload_id')
+      .select('videos.id').where('videos.status', '=', 'processing').where('uploads.storage_key', 'like', 'bunny/%').orderBy('videos.created_at').limit(20);
+    if (ids) query = query.where('videos.id', 'in', ids);
+    for (const { id } of await query.execute()) await this.process(id).catch((e) => this.logger.error(`${id}: ${(e as Error).message}`));
+  }
+
+  /** Bunny signale une vidéo : on ne croit pas le message, on redemande son état à Bunny. */
+  async notified(guid: string) {
+    const row = await this.db.selectFrom('videos').innerJoin('media_assets', 'media_assets.id', 'videos.media_asset_id').innerJoin('uploads', 'uploads.id', 'media_assets.upload_id')
+      .select('videos.id').where('uploads.storage_key', '=', `bunny/${guid}`).executeTakeFirst();
+    if (row) await this.refresh([row.id]);
+  }
+
+  private async encoded(videoId: string, asset: string, guid: string, story: boolean) {
+    // Une panne de Bunny ne condamne pas la vidéo : elle reste « en traitement ».
+    const info = await this.storage.stream!.get(guid);
+    if (!info || info.status === 5 || info.status === 6) return this.fail(videoId, asset);
+    if (info.encodeProgress < 100 || !info.availableResolutions || !(info.length > 0)) return;
+    if (story && info.length > STORY_SECONDS) return this.fail(videoId, asset, 'Une story dure 2 minutes au maximum.');
+    const turned = Math.abs(info.rotation ?? 0) % 180 === 90;
+    const [width, height] = turned ? [info.height, info.width] : [info.width, info.height];
+    const file = (name: string) => `stream/${guid}/${name}`;
+    await this.db.updateTable('media_assets').set({
+      playback_key: file('playlist.m3u8'), preview_key: file('preview.webp'), thumbnail_key: file(info.thumbnailFileName || 'thumbnail.jpg'),
+      duration_ms: info.length * 1000, width, height, processing_status: 'ready',
+    }).where('id', '=', asset).execute();
+    await this.ready(videoId);
+  }
+
+  private async ready(videoId: string) {
+    await this.db.updateTable('videos').set({ status: 'in_review' }).where('id', '=', videoId).where('status', '=', 'processing').execute();
+    await publishReady(this.db);
+  }
+
+  private async fail(videoId: string, asset: string, reason?: string) {
+    await this.db.updateTable('media_assets').set({ processing_status: 'failed' }).where('id', '=', asset).execute();
+    await this.db.updateTable('videos').set(reason ? { status: 'rejected', rejection_reason: reason } : { status: 'failed' }).where('id', '=', videoId).where('status', '=', 'processing').execute();
+  }
+
   private async process(videoId: string) {
     const video = await this.db.selectFrom('videos').innerJoin('media_assets', 'media_assets.id', 'videos.media_asset_id')
       .innerJoin('uploads', 'uploads.id', 'media_assets.upload_id').innerJoin('creator_accounts', 'creator_accounts.id', 'videos.creator_id').innerJoin('user_profiles', 'user_profiles.user_id', 'creator_accounts.user_id')
       .select(['media_assets.id as asset', 'uploads.storage_key', 'videos.kind', 'videos.is_story', 'user_profiles.username as author'])
       .where('videos.id', '=', videoId).where('videos.status', '=', 'processing').executeTakeFirst();
     if (!video) return;
+    if (video.storage_key.startsWith('bunny/')) {
+      if (this.storage.stream) await this.encoded(videoId, video.asset, video.storage_key.slice(6), video.is_story);
+      return;
+    }
+    if (this.storage.files && video.kind === 'photo') {
+      try {
+        const source = await buffer((await this.storage.read(video.storage_key)).stream);
+        const { width, height, ...files } = await brandPhoto(source, video.author);
+        const file = (name: string) => `media/${videoId}/${name}`;
+        await this.storage.save(file('photo.jpg'), files.photo);
+        await this.storage.save(file('vignette.jpg'), files.thumbnail);
+        await this.storage.save(file('apercu.jpg'), files.preview);
+        await this.db.updateTable('media_assets').set({ playback_key: file('photo.jpg'), preview_key: file('apercu.jpg'), thumbnail_key: file('vignette.jpg'), width, height, processing_status: 'ready' }).where('id', '=', video.asset).execute();
+        await this.ready(videoId);
+      } catch (error) {
+        await this.fail(videoId, video.asset);
+        throw error;
+      }
+      return;
+    }
     try {
       const source = this.storage.path(video.storage_key);
       const probe = JSON.parse((await run('ffprobe', ['-v', 'error', ...SAFE, '-print_format', 'json', '-show_streams', '-show_format', source])).stdout) as Probe;
@@ -97,11 +173,9 @@ export class Processor implements OnModuleInit {
         media = { playback_key: file('video.mp4'), preview_key: file('apercu.mp4'), duration_ms: Math.round((video.is_story ? Math.min(seconds, 120) : seconds) * 1000) };
       }
       await this.db.updateTable('media_assets').set({ ...media, thumbnail_key: file('vignette.jpg'), width, height, processing_status: 'ready' }).where('id', '=', video.asset).execute();
-      await this.db.updateTable('videos').set({ status: 'in_review' }).where('id', '=', videoId).where('status', '=', 'processing').execute();
-      await publishReady(this.db);
+      await this.ready(videoId);
     } catch (error) {
-      await this.db.updateTable('media_assets').set({ processing_status: 'failed' }).where('id', '=', video.asset).execute();
-      await this.db.updateTable('videos').set({ status: 'failed' }).where('id', '=', videoId).execute();
+      await this.fail(videoId, video.asset);
       throw error;
     }
   }

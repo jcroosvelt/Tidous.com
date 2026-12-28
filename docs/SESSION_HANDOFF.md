@@ -40,3 +40,7 @@ Vérification complète du 2026-12-28 (site et application) : une vidéo illisib
 ou montre une image cassée (stories) au lieu d’attendre sans fin ; « Mes tarifs » n’est proposé qu’aux créateurs
 vérifiés ; l’écran Finances de l’application met deux cartes par ligne. L’application n’a pas été essayée sur un
 vrai téléphone.
+
+## Bunny (28/12/2026)
+
+Codé côté serveur (`integrations/storage/bunny.ts`), site (`lib/upload.ts`, `lib/media.ts`, lecteur HLS chargé à la demande) et application (`upload_transfer.dart`). Essayé avec un faux Bunny : publication, traitement, lecture, aperçu visiteur, photo. **Non actif** tant que les variables de DEPLOYMENT.md, « Bunny », ne sont pas dans Vercel ; liste de contrôle au même endroit. Application non essayée sur un téléphone, aucun APK construit. Pas de nouvelle migration.

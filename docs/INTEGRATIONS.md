@@ -6,7 +6,7 @@ Aucune n'est configurée en production. Tarifs et conditions relevés le 2026-12
 
 | Service | Choix | État | Réserve |
 |---|---|---|---|
-| Vidéo à la demande, stockage | Bunny Stream et Storage | BLOCKED : compte et clés | [FAQ](https://bunny.net/faq/) : contenu adulte légal accepté (page ancienne, à confirmer) |
+| Vidéo à la demande, stockage | Bunny Stream et Storage | BLOCKED : compte et clés (code prêt, essayé seulement contre un faux Bunny) | [FAQ](https://bunny.net/faq/) : contenu adulte légal accepté (page ancienne, à confirmer par écrit) |
 | Appels vidéo et directs | LiveKit (Cloud ou serveur propre) | Code essayé avec un serveur LiveKit 1.14 local ; BLOCKED en production : projet ou serveur et clés | La politique de LiveKit Cloud sur le contenu adulte n'est pas vérifiée. Repli : serveur auto-hébergé chez un hébergeur acceptant ce contenu |
 | Paiement 1 | MonCash (Digicel) | BLOCKED : compte marchand | Accord sur les contenus adultes et paiements récurrents à vérifier |
 | Paiement 2 | NatCash (Natcom) | BLOCKED : compte marchand | API non étudiée ; mêmes vérifications |

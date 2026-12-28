@@ -32,6 +32,8 @@ export type Video = {
   thumbnailUrl: string | null;
   playbackUrl: string | null;
   previewUrl: string | null;
+  /** Vrai quand le pseudo n'est pas incrusté dans la vidéo : le lecteur l'affiche. */
+  overlayAuthor?: boolean;
   groupCount: number;
   group: { id: string; kind: string; thumbnailUrl: string | null }[];
 };

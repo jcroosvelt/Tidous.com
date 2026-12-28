@@ -129,3 +129,11 @@ Le moteur de Flutter Web pèse environ 3 Mo compressés. La porte d'âge est don
 | D79 | Une personne supprime son compte elle-même, avec son mot de passe, tout de suite. Nom, e-mail, date de naissance, publications, commentaires et messages sont effacés ; restent les achats, le registre, le journal d'audit, les pièces d'identité déjà vérifiées et les contenus signalés. Refusé à l'équipe, à un créateur à qui de l'argent est dû et tant qu'une commande payée n'est pas livrée. Durées de conservation à confirmer par un juriste. |
 | D80 | Les conditions d'utilisation ont une seule source (`lib/features/legal/terms_text.dart`), comme la confidentialité. |
 | D81 | Les sauvegardes de la base ne passent jamais par GitHub (dépôt public) : elles sont chiffrées et faites sur l'ordinateur du propriétaire. |
+
+## Bunny (2026-12-28)
+
+| # | Décision |
+|---|---|
+| D82 | Vidéos : envoi direct et reprenable (TUS) de l'appareil vers Bunny Stream ; le serveur ne reçoit que la demande et la confirmation. Liens de lecture signés et datés. Le webhook de Bunny n'est pas cru sur parole : le serveur redemande l'état à Bunny. |
+| D83 | Photos, messages vocaux et pièces d'identité : zone Bunny Storage sans accès public, servie par le serveur. Une photo reçoit le logo et le pseudo sur le serveur. |
+| D84 | Le filigrane Bunny porte le logo seul ; le pseudo des vidéos est affiché par le lecteur, sur l'image, au milieu à droite. |

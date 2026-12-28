@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { tr } from '../lib/i18n';
+import { isPicture, useSource } from '../lib/media';
 import { invalidate } from '../lib/query';
 import { back } from '../lib/router';
 import { useStories, useVideo, type Video } from '../lib/video';
@@ -70,7 +71,9 @@ function Media({ id, paused, onDone }: { id: string; paused: boolean; onDone: ()
   const done = useRef(onDone);
   done.current = onDone;
   const url = story ? (story.playbackUrl ?? story.previewUrl) : null;
-  const still = !!story && (story.kind === 'photo' || !url || broken);
+  const picture = !!url && (story!.kind === 'photo' || isPicture(url));
+  const still = !!story && (picture || !url || broken);
+  useSource(video, picture || broken ? null : url, () => setBroken(true));
 
   // Une photo, ou ce qui ne se lit pas, reste 6 s ; une vidéo dure jusqu'à sa fin.
   useEffect(() => {
@@ -86,10 +89,10 @@ function Media({ id, paused, onDone }: { id: string; paused: boolean; onDone: ()
   if (!story) return query.error ? <Icon name="broken_image_outlined" size={64} /> : <Spinner />;
   return (
     <>
-      {story.kind === 'photo' ? (
+      {story.kind === 'photo' || picture ? (
         url ? <img src={url} alt={story.title} onError={() => setBroken(true)} /> : <Icon name="broken_image_outlined" size={64} />
       ) : url && !broken ? (
-        <video ref={video} src={url} muted={muted} autoPlay playsInline disablePictureInPicture onEnded={() => done.current()} onError={() => setBroken(true)} />
+        <video ref={video} muted={muted} autoPlay playsInline disablePictureInPicture onEnded={() => done.current()} onError={() => setBroken(true)} />
       ) : (
         <Icon name="broken_image_outlined" size={64} />
       )}
@@ -99,7 +102,8 @@ function Media({ id, paused, onDone }: { id: string; paused: boolean; onDone: ()
           {tr('Aperçu : contenu réservé')}
         </span>
       )}
-      {story.kind !== 'photo' && url && !broken && (
+      {story.overlayAuthor && <span class="by">{`@${story.author}`}</span>}
+      {!still && url && (
         <IconButton
           class="story-sound"
           icon={muted ? 'volume_off' : 'volume_up'}

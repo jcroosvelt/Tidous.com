@@ -14,6 +14,7 @@ import '../../social/data/social.dart';
 import '../../social/presentation/follow_button.dart';
 import '../../video/data/video_repository.dart';
 import '../../video_player/data/media.dart';
+import '../../video_player/presentation/tidous_player.dart';
 
 /// Vidéos verticales de 90 secondes au plus, à faire défiler.
 class ShortsPage extends ConsumerStatefulWidget {
@@ -70,6 +71,7 @@ class _ShortState extends ConsumerState<_Short> {
     final url = video.playbackUrl ?? video.previewUrl;
     if (url == null || _url != null) return;
     _url = url;
+    if (isPicture(url)) return;
     final controller = mediaController(url);
     _controller = controller;
     controller.initialize().then((_) async {
@@ -116,7 +118,9 @@ class _ShortState extends ConsumerState<_Short> {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          if (ready)
+          if (_url case final url? when isPicture(url))
+            Image.network(url, fit: BoxFit.contain, errorBuilder: (_, _, _) => const Icon(Icons.broken_image_outlined, size: 64, color: Colors.white))
+          else if (ready)
             FittedBox(
               fit: BoxFit.contain,
               child: SizedBox(width: controller.value.size.width, height: controller.value.size.height, child: VideoPlayer(controller)),
@@ -125,6 +129,7 @@ class _ShortState extends ConsumerState<_Short> {
             Center(child: Text(tr('Lecture impossible sur cet appareil.'), style: const TextStyle(color: Colors.white)))
           else
             const Center(child: Loading()),
+          if (video.overlayAuthor) AuthorOverlay(video.author),
           // Voiles sombres pour que le texte reste lisible sur une image claire.
           const IgnorePointer(
             child: DecoratedBox(

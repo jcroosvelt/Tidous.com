@@ -464,10 +464,10 @@ const translations = <String, List<String>>{
   'Vous n’aurez plus à l’envoyer.': ['You will not need to send it again.', 'No tendrá que volver a enviarlo.', 'Você não precisará enviá-lo novamente.'],
   'Nouvelle publication': ['New post', 'Nueva publicación', 'Nova publicação'],
   'Retour à la galerie': ['Back to the gallery', 'Volver a la galería', 'Voltar à galeria'],
-  'Visible 24 h après validation. Une vidéo est coupée à 2 minutes.': [
-    'Visible 24 h after approval. A video is cut at 2 minutes.',
-    'Visible 24 h tras la validación. Un video se corta a los 2 minutos.',
-    'Visível por 24 h após a aprovação. Um vídeo é cortado em 2 minutos.',
+  'Visible 24 h après validation. Une vidéo dure 2 minutes au maximum.': [
+    'Visible 24 h after approval. A video lasts 2 minutes at most.',
+    'Visible 24 h tras la validación. Un video dura 2 minutos como máximo.',
+    'Visível por 24 h após a aprovação. Um vídeo dura no máximo 2 minutos.',
   ],
   'Détails': ['Details', 'Detalles', 'Detalhes'],
   'Légende (facultatif)': ['Caption (optional)', 'Leyenda (opcional)', 'Legenda (opcional)'],
@@ -545,6 +545,12 @@ const translations = <String, List<String>>{
   'Connexion requise.': ['Login required.', 'Se requiere iniciar sesión.', 'É necessário entrar.'],
   'Accès refusé.': ['Access denied.', 'Acceso denegado.', 'Acesso negado.'],
   'L\'envoi de fichiers n\'est pas encore activé.': ['File upload is not enabled yet.', 'El envío de archivos aún no está activado.', 'O envio de arquivos ainda não está ativado.'],
+  'Une story dure 2 minutes au maximum.': ['A story lasts 2 minutes at most.', 'Una historia dura 2 minutos como máximo.', 'Um story dura no máximo 2 minutos.'],
+  'L\'envoi de vidéos n\'est pas encore activé.': ['Video upload is not enabled yet.', 'El envío de videos aún no está activado.', 'O envio de vídeos ainda não está ativado.'],
+  'Le service de fichiers ne répond pas. Réessayez.': ['The file service is not responding. Try again.', 'El servicio de archivos no responde. Inténtelo de nuevo.', 'O serviço de arquivos não responde. Tente novamente.'],
+  'Le fichier n\'est pas encore arrivé. Réessayez.': ['The file has not arrived yet. Try again.', 'El archivo aún no ha llegado. Inténtelo de nuevo.', 'O arquivo ainda não chegou. Tente novamente.'],
+  'Le téléchargement de cette vidéo n\'est pas disponible.': ['This video cannot be downloaded.', 'La descarga de este video no está disponible.', 'O download deste vídeo não está disponível.'],
+  'Fichier introuvable.': ['File not found.', 'Archivo no encontrado.', 'Arquivo não encontrado.'],
   'Fichier invalide.': ['Invalid file.', 'Archivo no válido.', 'Arquivo inválido.'],
   'Fichier incomplet.': ['Incomplete file.', 'Archivo incompleto.', 'Arquivo incompleto.'],
   'Un fichier demandé est absent ou déjà utilisé.': [

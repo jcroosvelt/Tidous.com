@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { tr } from '../lib/i18n';
+import { isPicture, useSource } from '../lib/media';
 import { useQuery } from '../lib/query';
 import { go } from '../lib/router';
 import { useVideo, videoList, type Video } from '../lib/video';
@@ -55,10 +56,13 @@ function Short({ short, active }: { short: Video; active: boolean }) {
   const [ready, setReady] = useState(false);
   const [broken, setBroken] = useState(false);
   const failed = broken || (!!detail && !url) || (!detail && !!query.error);
+  const picture = !!url && isPicture(url);
+  useSource(player, picture ? null : url, () => setBroken(true));
+  // « onLoadedData » relance aussi : le HLS arrive après le premier essai.
   useEffect(() => {
     if (active) void player.current?.play().catch(() => {});
     else player.current?.pause();
-  }, [active, url]);
+  }, [active, url, ready]);
   // Premier toucher : le son ; ensuite pause et reprise.
   const tap = () => {
     const element = player.current;
@@ -69,7 +73,9 @@ function Short({ short, active }: { short: Video; active: boolean }) {
   };
   return (
     <div class="short" onClick={tap}>
-      {url && <video ref={player} src={url} loop muted={muted} playsInline disablePictureInPicture onLoadedData={() => setReady(true)} onError={() => setBroken(true)} />}
+      {url && !picture && <video ref={player} loop muted={muted} playsInline disablePictureInPicture onLoadedData={() => setReady(true)} onError={() => setBroken(true)} />}
+      {picture && <img src={url} alt={video.title} onLoad={() => setReady(true)} onError={() => setBroken(true)} />}
+      {video.overlayAuthor && <span class="by">{`@${video.author}`}</span>}
       {!ready && <span class="short-wait">{failed ? <p>{tr('Lecture impossible sur cet appareil.')}</p> : <Spinner />}</span>}
       <div class="short-over" onClick={(e) => e.stopPropagation()}>
         <div class="short-head">

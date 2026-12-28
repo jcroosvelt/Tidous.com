@@ -14,7 +14,10 @@ String clock(Duration d) => '${d.inMinutes.toString().padLeft(2, '0')}:${(d.inSe
 
 /// Lecteur Tidous : commandes dessinées pour l'application, plein écran compris.
 class TidousPlayer extends StatefulWidget {
-  const TidousPlayer(this.url, {super.key, this.viewer, this.onDownload});
+  const TidousPlayer(this.url, {super.key, this.viewer, this.author, this.onDownload});
+
+  /// Pseudo du créateur, à afficher quand il n'est pas incrusté dans la vidéo.
+  final String? author;
   final VoidCallback? onDownload;
   final String url;
 
@@ -60,6 +63,7 @@ class _TidousPlayerState extends State<TidousPlayer> {
           body: _Surface(
             _controller,
             viewer: widget.viewer,
+            author: widget.author,
             fullscreen: true,
             onFullscreen: () => Navigator.of(context).pop(),
             // On quitte le plein écran d'abord : la page d'abonnement s'ouvrirait sinon derrière.
@@ -94,7 +98,7 @@ class _TidousPlayerState extends State<TidousPlayer> {
       child: LayoutBuilder(
         builder: (context, box) => SizedBox(
           height: (box.maxWidth / _controller.value.aspectRatio).clamp(200.0, 460.0),
-          child: _Surface(_controller, viewer: widget.viewer, fullscreen: false, onFullscreen: _fullscreen, onDownload: widget.onDownload),
+          child: _Surface(_controller, viewer: widget.viewer, author: widget.author, fullscreen: false, onFullscreen: _fullscreen, onDownload: widget.onDownload),
         ),
       ),
     );
@@ -102,7 +106,8 @@ class _TidousPlayerState extends State<TidousPlayer> {
 }
 
 class _Surface extends StatefulWidget {
-  const _Surface(this.controller, {required this.fullscreen, required this.onFullscreen, this.viewer, this.onDownload});
+  const _Surface(this.controller, {required this.fullscreen, required this.onFullscreen, this.viewer, this.author, this.onDownload});
+  final String? author;
   final VoidCallback? onDownload;
   final VideoPlayerController controller;
   final String? viewer;
@@ -161,7 +166,11 @@ class _SurfaceState extends State<_Surface> {
             fit: StackFit.expand,
             children: [
               Center(
-                child: AspectRatio(aspectRatio: value.aspectRatio, child: VideoPlayer(_video)),
+                child: AspectRatio(
+                  aspectRatio: value.aspectRatio,
+                  // Le pseudo reste sur l'image elle-même, pas sur les bandes noires autour.
+                  child: Stack(fit: StackFit.expand, children: [VideoPlayer(_video), if (widget.author case final author?) AuthorOverlay(author, raised: visible)]),
+                ),
               ),
               // Le nom change de place toutes les 10 s pour ne pas pouvoir être rogné.
               if (widget.viewer case final viewer?)
@@ -313,4 +322,27 @@ class _SeekPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_SeekPainter old) => old.played != played || old.buffered != buffered;
+}
+
+/// Pseudo du créateur, à droite au milieu de l'image.
+class AuthorOverlay extends StatelessWidget {
+  const AuthorOverlay(this.author, {super.key, this.raised = false});
+  final String author;
+
+  /// Commandes affichées : le pseudo monte un peu pour ne pas passer sous les boutons.
+  final bool raised;
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    child: Align(
+      alignment: Alignment(1, raised ? -.24 : 0),
+      child: Padding(
+        padding: const EdgeInsets.only(right: 8),
+        child: Text(
+          '@$author',
+          style: const TextStyle(color: Color(0xE6FFFFFF), fontSize: 8 * 4 / 3, shadows: [Shadow(color: Color(0x99000000), offset: Offset(1, 1), blurRadius: 2)]),
+        ),
+      ),
+    ),
+  );
 }

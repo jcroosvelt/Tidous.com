@@ -192,6 +192,7 @@ class _UploadPageState extends ConsumerState<UploadPage> {
           title: Text(widget.story ? tr('Nouvelle story') : tr('Nouvelle publication')),
         ),
         body: MediaGallery(
+          story: widget.story,
           initial: _files,
           onContinue: (files) => setState(() {
             _files = files;
@@ -229,7 +230,7 @@ class _UploadPageState extends ConsumerState<UploadPage> {
           if (widget.story)
             Padding(
               padding: EdgeInsets.only(top: 12),
-              child: Text(tr('Visible 24 h après validation. Une vidéo est coupée à 2 minutes.'), style: TextStyle(color: TidousColors.muted)),
+              child: Text(tr('Visible 24 h après validation. Une vidéo dure 2 minutes au maximum.'), style: TextStyle(color: TidousColors.muted)),
             ),
           _section(tr('Détails')),
           TextField(

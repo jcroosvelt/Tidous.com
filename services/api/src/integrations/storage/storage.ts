@@ -1,20 +1,39 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { createWriteStream } from 'node:fs';
-import { mkdir, open, rm, stat } from 'node:fs/promises';
+import { createReadStream, createWriteStream } from 'node:fs';
+import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { dirname, resolve, sep } from 'node:path';
-import type { Readable } from 'node:stream';
+import { Transform, type Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { Inject, Injectable } from '@nestjs/common';
 import { Problem } from '../../common/problem.js';
 import { CONFIG, type Config } from '../../config/env.js';
+import { BunnyFiles, BunnyStream } from './bunny.js';
+
+export type FileKind = 'video' | 'photo' | 'identity';
 
 /**
- * Stockage sur disque local (développement et tests). En préproduction et production il n'est pas
- * disponible : l'envoi répond 503 tant que Bunny Storage n'est pas configuré.
+ * En ligne : les vidéos vont à Bunny Stream, les photos et pièces d'identité à Bunny Storage.
+ * En développement et dans les tests : sur le disque local. Sans l'un ni l'autre, l'envoi répond 503.
  */
 @Injectable()
 export class Storage {
-  constructor(@Inject(CONFIG) private readonly config: Config) {}
+  readonly stream?: BunnyStream;
+  readonly files?: BunnyFiles;
+
+  constructor(@Inject(CONFIG) private readonly config: Config) {
+    if (config.bunnyStream) this.stream = new BunnyStream(config.bunnyStream);
+    if (config.bunnyStorage) this.files = new BunnyFiles(config.bunnyStorage);
+  }
+
+  /** Échoue si aucun stockage ne peut recevoir ce type de fichier. */
+  ensure(kind: FileKind) {
+    if (kind === 'video') {
+      if (this.stream) return;
+      // Une vidéo ne se range pas dans Bunny Storage : elle demande Bunny Stream.
+      if (this.files || !this.config.storageDir) throw new Problem(503, 'storage_not_configured', "L'envoi de vidéos n'est pas encore activé.");
+    } else if (this.files) return;
+    void this.root;
+  }
 
   get root(): string {
     if (!this.config.storageDir) throw new Problem(503, 'storage_not_configured', "L'envoi de fichiers n'est pas encore activé.");
@@ -27,31 +46,55 @@ export class Storage {
     return full;
   }
 
-  /** Écrit exactement `size` octets ; un envoi interrompu est effacé. */
-  async write(key: string, body: Readable, size: number) {
-    const target = this.path(key);
-    await mkdir(dirname(target), { recursive: true });
+  /** Écrit exactement `size` octets et renvoie les premiers, pour vérifier le type. Un envoi interrompu est effacé. */
+  async write(key: string, body: Readable, size: number): Promise<Buffer> {
+    let head = Buffer.alloc(0);
+    let received = 0;
+    const count = new Transform({
+      transform(chunk: Buffer, _encoding, done) {
+        if (head.length < 12) head = Buffer.concat([head, chunk.subarray(0, 12 - head.length)]);
+        received += chunk.length;
+        done(null, chunk);
+      },
+    });
     try {
-      await pipeline(body, createWriteStream(target, { flags: 'w' }));
-      if ((await stat(target)).size !== size) throw new Error('size_mismatch');
-    } catch {
-      await rm(target, { force: true });
+      if (this.files) {
+        // Le fichier passe en flux : rien n'est écrit sur le disque de l'hébergeur.
+        // Si Bunny refuse, on coupe la lecture : sinon le transfert resterait bloqué.
+        const sent = this.files.put(key, count, size).catch((error: Error) => {
+          count.destroy(error);
+          throw error;
+        });
+        await Promise.all([pipeline(body, count), sent]);
+      } else {
+        const target = this.path(key);
+        await mkdir(dirname(target), { recursive: true });
+        await pipeline(body, count, createWriteStream(target, { flags: 'w' }));
+      }
+      if (received !== size) throw new Error('size_mismatch');
+    } catch (error) {
+      await this.remove(key).catch(() => {});
+      if (error instanceof Problem) throw error;
       throw new Problem(400, 'upload_failed', 'Fichier incomplet.');
     }
+    return head;
   }
 
-  async head(key: string): Promise<Buffer> {
-    const file = await open(this.path(key), 'r');
-    try {
-      const { buffer } = await file.read(Buffer.alloc(12), 0, 12, 0);
-      return buffer;
-    } finally {
-      await file.close();
-    }
+  /** Enregistre un fichier produit par le serveur. */
+  async save(key: string, data: Buffer) {
+    if (this.files) return this.files.put(key, data, data.length);
+    const target = this.path(key);
+    await mkdir(dirname(target), { recursive: true });
+    await writeFile(target, data);
   }
 
-  remove(key: string) {
-    return rm(this.path(key), { force: true });
+  async read(key: string): Promise<{ stream: Readable; size?: number }> {
+    return this.files ? this.files.get(key) : { stream: createReadStream(this.path(key)) };
+  }
+
+  async remove(key: string) {
+    if (this.files) return this.files.remove(key);
+    await rm(this.path(key), { force: true });
   }
 
   /**
@@ -59,6 +102,12 @@ export class Storage {
    * pour un téléchargement, une autorisation signée qu'on ne peut pas ajouter soi-même.
    */
   signedUrl(key: string, { seconds = 6 * 3600, viewer = '', download = false } = {}): string {
+    // Une vidéo hébergée chez Bunny Stream : « stream/<identifiant>/<fichier> », lien direct vers son CDN.
+    if (key.startsWith('stream/')) {
+      const [, guid = '', file = ''] = key.split('/');
+      if (!this.stream) return '';
+      return this.stream.url(guid, file, seconds);
+    }
     const exp = Math.floor(Date.now() / 1000) + seconds;
     const extra = `${viewer && `&u=${viewer}`}${download ? '&dl=1' : ''}`;
     return `/v1/media?key=${encodeURIComponent(key)}&exp=${exp}${extra}&sig=${this.sign(key, exp, viewer, download)}`;

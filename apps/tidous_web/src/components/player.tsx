@@ -1,6 +1,7 @@
 import { useEffect, useReducer, useRef, useState } from 'preact/hooks';
 import { clock } from '../lib/format';
 import { tr } from '../lib/i18n';
+import { useSource } from '../lib/media';
 import { Icon, IconButton, Menu, Spinner } from '../ui/ui';
 
 const SPOTS = [
@@ -12,7 +13,7 @@ const SPOTS = [
 const EVENTS = ['play', 'pause', 'timeupdate', 'progress', 'volumechange', 'ratechange', 'durationchange', 'ended', 'waiting', 'playing', 'canplay', 'seeked'];
 
 /** Lecteur Tidous : commandes dessinées pour Tidous, plein écran compris. */
-export function Player({ url, viewer, onDownload }: { url: string; viewer?: string; onDownload?: () => void }) {
+export function Player({ url, viewer, author, onDownload }: { url: string; viewer?: string; author?: string; onDownload?: () => void }) {
   const video = useRef<HTMLVideoElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const hide = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -23,6 +24,7 @@ export function Player({ url, viewer, onDownload }: { url: string; viewer?: stri
   const [waiting, setWaiting] = useState(false);
   // Plein écran dessiné par la page quand le navigateur ne le permet pas (iPhone).
   const [full, setFull] = useState(false);
+  useSource(video, url, () => setState('failed'));
 
   useEffect(() => {
     const element = video.current!;
@@ -104,7 +106,6 @@ export function Player({ url, viewer, onDownload }: { url: string; viewer?: stri
       <div ref={box} class={full ? 'player full' : 'player'} style={size && !fullscreen ? { '--height': size } : undefined} onPointerMove={(e) => e.pointerType === 'mouse' && show()} onContextMenu={(e) => e.preventDefault()}>
         <video
           ref={video}
-          src={url}
           playsInline
           preload="metadata"
           controlsList="nodownload noremoteplayback"
@@ -119,6 +120,12 @@ export function Player({ url, viewer, onDownload }: { url: string; viewer?: stri
           </div>
         ) : (
           <>
+            {/* Le pseudo reste sur l'image elle-même, pas sur les bandes noires autour. */}
+            {author && (
+              <span class="frame" style={{ '--ar': element && element.videoHeight ? element.videoWidth / element.videoHeight : 16 / 9 }}>
+                <span class="by">{`@${author}`}</span>
+              </span>
+            )}
             {/* Le nom change de place toutes les 10 s pour ne pas pouvoir être rogné. */}
             {viewer && <span class="viewer" style={{ left: spot[0], top: spot[1] }}>{`@${viewer}`}</span>}
             <div class="zones">
