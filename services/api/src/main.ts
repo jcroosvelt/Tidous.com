@@ -14,6 +14,8 @@ async function boot(): Promise<Server> {
   const config = loadConfig();
   const { assertTidousDatabase } = await import('./database/check.js');
   await assertTidousDatabase(config.databaseUrl);
+  const { setupBunny } = await import('./integrations/storage/bunny-setup.js');
+  await setupBunny(config);
   const { createApp } = await import('./create-app.js');
   const app = await createApp(config);
   // La description complète de l'API n'est montrée que sur la machine de développement.

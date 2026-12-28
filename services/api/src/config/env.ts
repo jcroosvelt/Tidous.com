@@ -18,6 +18,10 @@ export interface Config {
   bunnyStream?: { apiUrl: string; libraryId: string; apiKey: string; cdnHost: string; tokenKey: string };
   /** Bunny Storage (photos et pièces d'identité) : une zone sans diffusion publique. */
   bunnyStorage?: { url: string; zone: string; password: string };
+  /** Clé du compte Bunny : le serveur en tire et règle tout ce qui n'est pas donné ci-dessus. */
+  bunnyAccount?: { apiUrl: string; streamUrl: string; storageUrl?: string; apiKey: string; libraryId?: string; webhookUrl?: string };
+  /** Résultat du réglage automatique, sans secret ; montré par /health. */
+  bunnyStatus?: string;
   /** Serveur LiveKit ; absent, les appels et les directs sont désactivés. */
   livekit?: { url: string; key: string; secret: string };
   /** Active le paiement de test, sans argent réel. Refusé en production. */
@@ -54,12 +58,25 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
   if (sandbox && sandbox.length < 32) throw new Error('PAYMENT_SANDBOX_SECRET : 32 caractères minimum');
   const local = env === 'local' || env === 'test';
   // Les adresses de Bunny ne se remplacent que pour les tests, par un faux serveur.
-  const stream = group(source, ['BUNNY_STREAM_LIBRARY_ID', 'BUNNY_STREAM_API_KEY', 'BUNNY_STREAM_CDN_HOSTNAME', 'BUNNY_STREAM_TOKEN_KEY']);
+  const accountKey = source.BUNNY_API_KEY?.trim() || undefined;
+  // La clé du compte suffit : des réglages partiels de Stream ne sont alors pas un oubli.
+  const partial = accountKey && !source.BUNNY_STREAM_API_KEY;
+  const stream = partial ? undefined : group(source, ['BUNNY_STREAM_LIBRARY_ID', 'BUNNY_STREAM_API_KEY', 'BUNNY_STREAM_CDN_HOSTNAME', 'BUNNY_STREAM_TOKEN_KEY']);
   const storage = group(source, ['BUNNY_STORAGE_ZONE', 'BUNNY_STORAGE_PASSWORD']);
   const storageHost = source.BUNNY_STORAGE_HOSTNAME?.trim() || 'storage.bunnycdn.com';
   if (!/^([a-z]{2,3}\.)?storage\.bunnycdn\.com$/.test(storageHost)) throw new Error('BUNNY_STORAGE_HOSTNAME invalide');
+  // Bunny prévient cette adresse quand une vidéo est prête ; Vercel donne le nom public du projet.
+  const publicHost = source.VERCEL_ENV === 'preview' ? undefined : source.VERCEL_PROJECT_PRODUCTION_URL?.trim() || undefined;
   return {
     env,
+    bunnyAccount: accountKey ? {
+      apiUrl: (local && source.BUNNY_ACCOUNT_API_URL) || 'https://api.bunny.net',
+      streamUrl: (local && source.BUNNY_STREAM_API_URL) || 'https://video.bunnycdn.com',
+      storageUrl: (local && source.BUNNY_STORAGE_URL) || undefined,
+      apiKey: accountKey,
+      libraryId: source.BUNNY_STREAM_LIBRARY_ID?.trim() || undefined,
+      webhookUrl: publicHost && `https://${publicHost}/v1/webhooks/bunny`,
+    } : undefined,
     bunnyStream: stream && {
       apiUrl: (local && source.BUNNY_STREAM_API_URL) || 'https://video.bunnycdn.com',
       libraryId: stream[0]!,

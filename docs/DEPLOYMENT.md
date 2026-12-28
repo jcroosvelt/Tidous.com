@@ -85,34 +85,18 @@ Reste à faire :
 
 ## Bunny : vidéo et stockage (code prêt, NON ACTIF)
 
-Le code est écrit et essayé contre un faux Bunny sur une machine de développement. **Il n'a jamais été essayé avec un vrai compte Bunny** : ne rien annoncer comme actif avant la liste de contrôle ci-dessous.
+Essayé seulement contre un faux Bunny. **Jamais essayé avec un vrai compte** : ne rien annoncer comme actif avant le contrôle ci-dessous.
 
 Avant de payer : faire confirmer par écrit au support Bunny que le contenu pour adultes avec vérification d'âge est accepté.
 
-### Dans le tableau de bord Bunny
+### Activation : une seule variable
 
-1. Stream : créer une bibliothèque vidéo.
-   - Activer l'authentification par jeton du CDN (« Token authentication »), pour que les liens expirent.
-   - Filigrane : `services/api/assets/watermark.png`, en haut à droite (il est alors incrusté dans toutes les vidéos).
-   - Activer le « MP4 fallback » : sans lui, le téléchargement d'une vidéo répond « pas disponible ».
-   - Webhook : `https://tidous-api.vercel.app/v1/webhooks/bunny`.
-   - Ne pas activer le blocage des accès directs sans référent : le lecteur Android n'en envoie pas.
-2. Sur la zone de diffusion de la bibliothèque, autoriser les requêtes d'un autre domaine (CORS) pour les fichiers `mp4` et `m3u8` (nécessaire au téléchargement et à la lecture sur le site).
-3. Storage : créer une zone de fichiers **sans zone de diffusion publique** (elle contient les photos, les messages vocaux et les pièces d'identité).
+1. Copier la clé du compte Bunny (`https://dash.bunny.net/account/api-key`).
+2. Dans le projet Vercel `tidous-api`, créer la variable `BUNNY_API_KEY` avec cette valeur (jamais dans le dépôt ni dans une discussion), puis publier de nouveau.
 
-### Variables du projet `tidous-api` (dans Vercel, jamais dans le dépôt ni dans une discussion)
+Au démarrage, le serveur (`integrations/storage/bunny-setup.ts`) choisit la bibliothèque « Tidous… » ou la crée, pose le filigrane, active le MP4, le webhook, les liens signés et les requêtes d'un autre domaine, bloque la lecture par les pages de Bunny, et crée une zone de fichiers privée. `/health` répond alors `"bunny":"prêt"`, ou `"bunny":"erreur : …"` avec l'étape en échec.
 
-| Variable | Où la trouver chez Bunny |
-|---|---|
-| `BUNNY_STREAM_LIBRARY_ID` | Bibliothèque, onglet API |
-| `BUNNY_STREAM_API_KEY` | Bibliothèque, onglet API |
-| `BUNNY_STREAM_CDN_HOSTNAME` | Bibliothèque, onglet API (`vz-….b-cdn.net`) |
-| `BUNNY_STREAM_TOKEN_KEY` | Sécurité de la bibliothèque, clé du jeton |
-| `BUNNY_STORAGE_ZONE` | Nom de la zone de fichiers |
-| `BUNNY_STORAGE_PASSWORD` | Zone de fichiers, « FTP & API Access » |
-| `BUNNY_STORAGE_HOSTNAME` | Facultatif : seulement si la zone n'est pas dans la région par défaut (`ny.storage.bunnycdn.com`, etc.) |
-
-Les quatre variables `BUNNY_STREAM_*` vont ensemble : s'il en manque une, la vidéo reste éteinte et le journal du serveur nomme celles qui manquent. Publier de nouveau le projet après la saisie.
+Cette clé donne tous les droits sur le compte Bunny. Pour s'en passer, fournir à la place `BUNNY_STREAM_LIBRARY_ID`, `BUNNY_STREAM_API_KEY`, `BUNNY_STREAM_CDN_HOSTNAME`, `BUNNY_STREAM_TOKEN_KEY`, `BUNNY_STORAGE_ZONE`, `BUNNY_STORAGE_PASSWORD` (et `BUNNY_STORAGE_HOSTNAME` hors région par défaut), et faire les réglages ci-dessus à la main.
 
 ### Contrôle avec le vrai compte
 
