@@ -99,23 +99,14 @@ class _TidousPlayerState extends State<TidousPlayer> {
     return LayoutBuilder(
       builder: (context, box) => SizedBox(
         height: widget.reel ? math.min(box.maxWidth * 16 / 9, MediaQuery.sizeOf(context).height * .8) : math.min(box.maxWidth * 9 / 16, MediaQuery.sizeOf(context).height * .75),
-        child: _Surface(
-          _controller,
-          viewer: widget.viewer,
-          author: widget.author,
-          cover: widget.reel && _controller.value.aspectRatio <= 2 / 3,
-          fullscreen: false,
-          onFullscreen: _fullscreen,
-          onDownload: widget.onDownload,
-        ),
+        child: _Surface(_controller, viewer: widget.viewer, author: widget.author, fullscreen: false, onFullscreen: _fullscreen, onDownload: widget.onDownload),
       ),
     );
   }
 }
 
 class _Surface extends StatefulWidget {
-  const _Surface(this.controller, {required this.fullscreen, required this.onFullscreen, this.viewer, this.author, this.onDownload, this.cover = false});
-  final bool cover;
+  const _Surface(this.controller, {required this.fullscreen, required this.onFullscreen, this.viewer, this.author, this.onDownload});
   final String? author;
   final VoidCallback? onDownload;
   final VideoPlayerController controller;
@@ -174,28 +165,19 @@ class _SurfaceState extends State<_Surface> {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              if (widget.cover) ...[
-                ClipRect(
-                  child: FittedBox(
-                    fit: BoxFit.cover,
-                    child: SizedBox(width: value.size.width, height: value.size.height, child: VideoPlayer(_video)),
+              Center(
+                child: AspectRatio(
+                  aspectRatio: value.aspectRatio,
+                  // Le logo et le pseudo restent sur l'image elle-même, pas sur les bandes noires autour.
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      VideoPlayer(_video),
+                      if (widget.author case final author?) AuthorOverlay(author, raised: visible),
+                    ],
                   ),
                 ),
-                if (widget.author case final author?) AuthorOverlay(author, raised: visible),
-              ] else
-                Center(
-                  child: AspectRatio(
-                    aspectRatio: value.aspectRatio,
-                    // Le logo et le pseudo restent sur l'image elle-même, pas sur les bandes noires autour.
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        VideoPlayer(_video),
-                        if (widget.author case final author?) AuthorOverlay(author, raised: visible),
-                      ],
-                    ),
-                  ),
-                ),
+              ),
               // Le nom change de place toutes les 10 s pour ne pas pouvoir être rogné.
               if (widget.viewer case final viewer?)
                 IgnorePointer(

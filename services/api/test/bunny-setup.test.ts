@@ -8,6 +8,7 @@ import { setupBunny } from '../src/integrations/storage/bunny-setup.js';
 let server: Server;
 let url: string;
 let writes: string[];
+let videos: { guid: string; dateUploaded: string; metaTags?: { property: string; value: string }[] }[];
 let library: Record<string, unknown>;
 let zone: Record<string, unknown>;
 let storageZones: Record<string, unknown>[];
@@ -20,7 +21,9 @@ beforeAll(async () => {
     req.on('end', () => {
       const body = Buffer.concat(chunks);
       const reply = (status: number, data?: unknown) => res.writeHead(status, { 'content-type': 'application/json' }).end(data === undefined ? '' : JSON.stringify(data));
-      if (refuse || req.headers.accesskey !== 'cle-du-compte') return reply(401);
+      // Les vidéos se gèrent avec la clé de la bibliothèque, le reste avec celle du compte.
+      const key = req.url!.startsWith('/library/') ? 'cle-bibliotheque' : 'cle-du-compte';
+      if (refuse || req.headers.accesskey !== key) return reply(401);
       const path = req.url!.split('?')[0]!;
       if (req.method !== 'GET') writes.push(`${req.method} ${path}`);
       const json = () => JSON.parse(body.toString()) as Record<string, unknown>;
@@ -33,6 +36,12 @@ beforeAll(async () => {
       if (path === '/videolibrary/42') {
         if (req.method === 'POST') Object.assign(library, json());
         return reply(200, library);
+      }
+      if (path === '/library/42/videos') return reply(200, { items: videos });
+      const video = videos.find((v) => path.startsWith(`/library/42/videos/${v.guid}`));
+      if (video) {
+        if (!path.endsWith('/reencode')) Object.assign(video, json());
+        return reply(200, {});
       }
       if (path === '/pullzone/9') {
         if (req.method === 'POST') Object.assign(zone, json());
@@ -54,6 +63,7 @@ afterAll(() => new Promise<void>((done) => server.close(() => done())));
 
 beforeEach(() => {
   writes = [];
+  videos = [];
   refuse = false;
   library = { Id: 42, Name: 'Tidous stream', ApiKey: 'cle-bibliotheque', PullZoneId: 9, HasWatermark: true, EnableMP4Fallback: false, BlockNoneReferrer: true, AllowDirectPlay: true, PlayerTokenAuthenticationEnabled: false, WebhookUrl: null };
   zone = { Hostnames: [{ Value: 'videos.exemple.com', IsSystemHostname: false }, { Value: 'vz-abc.b-cdn.net', IsSystemHostname: true }], ZoneSecurityEnabled: false, ZoneSecurityKey: 'cle-des-liens', ZoneSecurityIncludeHashRemoteIP: false, EnableAccessControlOriginHeader: false, AccessControlOriginHeaderExtensions: ['woff2'] };
@@ -62,7 +72,7 @@ beforeEach(() => {
 });
 
 const config = (more: Record<string, string> = {}) => loadConfig({
-  APP_ENV: 'test', DATABASE_URL: 'postgres://x/y', JWT_SECRET: 'x'.repeat(40), BUNNY_API_KEY: 'cle-du-compte', BUNNY_ACCOUNT_API_URL: url,
+  APP_ENV: 'test', DATABASE_URL: 'postgres://x/y', JWT_SECRET: 'x'.repeat(40), BUNNY_API_KEY: 'cle-du-compte', BUNNY_ACCOUNT_API_URL: url, BUNNY_STREAM_API_URL: url,
   VERCEL_PROJECT_PRODUCTION_URL: 'api.exemple.com', ...more,
 });
 
@@ -71,7 +81,7 @@ describe('réglage automatique de Bunny', () => {
     const first = config();
     await setupBunny(first);
     expect(first.bunnyStatus).toBe('prêt');
-    expect(first.bunnyStream).toEqual({ apiUrl: 'https://video.bunnycdn.com', libraryId: '42', apiKey: 'cle-bibliotheque', cdnHost: 'vz-abc.b-cdn.net', tokenKey: 'cle-des-liens' });
+    expect(first.bunnyStream).toEqual({ apiUrl: url, libraryId: '42', apiKey: 'cle-bibliotheque', cdnHost: 'vz-abc.b-cdn.net', tokenKey: 'cle-des-liens' });
     expect(first.bunnyStorage!.zone).toMatch(/^tidous-files-[0-9a-f]{8}$/);
     expect(first.bunnyStorage).toMatchObject({ url: 'https://storage.bunnycdn.com', password: 'mot-de-passe-neuf' });
     expect(library).toMatchObject({ HasWatermark: false, EnableMP4Fallback: true, BlockNoneReferrer: false, AllowDirectPlay: false, PlayerTokenAuthenticationEnabled: true, WebhookUrl: 'https://api.exemple.com/v1/webhooks/bunny' });
@@ -83,6 +93,14 @@ describe('réglage automatique de Bunny', () => {
     await setupBunny(again);
     expect(writes).toEqual([]);
     expect(again.bunnyStorage!.zone).toBe(first.bunnyStorage!.zone);
+  });
+
+  it('refait une seule fois les vidéos encodées avec l’ancien filigrane', async () => {
+    videos = [{ guid: 'ancienne', dateUploaded: '2026-12-28T21:55:32.1' }, { guid: 'nouvelle', dateUploaded: '2026-12-29T08:00:00' }];
+    await setupBunny(config());
+    await setupBunny(config());
+    expect(writes.filter((w) => w.endsWith('/reencode'))).toEqual(['POST /library/42/videos/ancienne/reencode']);
+    expect(videos[0]!.metaTags).toEqual([{ property: 'tidous', value: 'sans-filigrane' }]);
   });
 
   it('une clé refusée laisse Bunny éteint et le dit sans la montrer', async () => {

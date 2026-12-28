@@ -185,11 +185,9 @@ dialog.dialog { width: min(360px, calc(100% - 48px)); border-radius: 28px; backg
 
 /* Lecteur */
 .player { position: relative; width: 100%; aspect-ratio: 16 / 9; max-height: 75dvh; background: #000; border-radius: 16px; overflow: hidden; user-select: none; touch-action: manipulation; container-type: size; }
-/* Short : format « reels », l'image remplit un cadre vertical. */
+/* Short : cadre vertical, comme un reel ; l'image reste entière. */
 .player-box.reel .player { aspect-ratio: auto; max-height: none; height: min(80dvh, 177.78cqw); max-width: 45dvh; margin: 0 auto; }
 .player-box.reel { container-type: inline-size; }
-.player-box.reel .player.tall:not(:fullscreen):not(.full) video { object-fit: cover; }
-.player-box.reel .player.tall:not(:fullscreen):not(.full) .frame { width: 100%; height: 100%; }
 /* Sur téléphone, la vidéo occupe toute la largeur, comme sur YouTube. */
 @media (max-width: 699px) {
   .watch > .player-box { margin: -16px -16px 0; }
@@ -314,7 +312,7 @@ textarea.input { resize: vertical; }
 .shorts > section { height: 100%; scroll-snap-align: start; scroll-snap-stop: always; }
 .short { position: relative; height: 100%; max-width: 640px; margin: 0 auto; overflow: hidden; background: #000; color: #fff; }
 .short video, .short > img:not(.spinner) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
-/* Format « reels » : une image au moins aussi haute que 2:3 remplit le cadre. */
+/* Format « reels » : l'image remplit l'écran quand seuls ses côtés en sortent. */
 .short video.tall { object-fit: cover; }
 /* Sur grand écran, une colonne verticale comme les reels. */
 @media (min-width: 700px) { .short { max-width: calc((100dvh - var(--banner, 0px) - 64px) * 9 / 16); } }

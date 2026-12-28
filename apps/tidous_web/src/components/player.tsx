@@ -103,7 +103,7 @@ export function Player({ url, viewer, author, reel, onDownload }: { url: string;
 
   return (
     <div class={reel ? 'player-box reel' : 'player-box'}>
-      <div ref={box} class={`player${full ? ' full' : ''}${element && element.videoHeight >= element.videoWidth * 1.5 ? ' tall' : ''}`} onPointerMove={(e) => e.pointerType === 'mouse' && show()} onContextMenu={(e) => e.preventDefault()}>
+      <div ref={box} class={`player${full ? ' full' : ''}`} onPointerMove={(e) => e.pointerType === 'mouse' && show()} onContextMenu={(e) => e.preventDefault()}>
         <video
           ref={video}
           playsInline

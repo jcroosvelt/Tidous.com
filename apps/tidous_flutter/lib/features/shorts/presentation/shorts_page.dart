@@ -129,8 +129,8 @@ class _ShortState extends ConsumerState<_Short> {
             )
           else if (ready)
             FittedBox(
-              // Format « reels » : une image au moins aussi haute que 2:3 remplit l'écran.
-              fit: controller.value.aspectRatio <= 2 / 3 ? BoxFit.cover : BoxFit.contain,
+              // Format « reels » : remplir l'écran seulement si cela ne rogne que les côtés.
+              fit: controller.value.aspectRatio <= 2 / 3 && MediaQuery.sizeOf(context).aspectRatio <= controller.value.aspectRatio * 1.02 ? BoxFit.cover : BoxFit.contain,
               clipBehavior: Clip.hardEdge,
               child: SizedBox(width: controller.value.size.width, height: controller.value.size.height, child: VideoPlayer(controller)),
             )
