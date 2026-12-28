@@ -13,6 +13,7 @@
   ],
   "env": {
     "NODE_OPTIONS": "--experimental-require-module",
-    "WEB_ORIGINS": "https://tidous-web.vercel.app"
+    "WEB_ORIGINS": "https://tidous-web.vercel.app",
+    "GOOGLE_CLIENT_ID": "867291176971-b10lc63gl93b2m6l7os2ag81dc4q0243.apps.googleusercontent.com"
   }
 }

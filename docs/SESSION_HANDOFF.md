@@ -48,3 +48,5 @@ Codé côté serveur (`integrations/storage/bunny.ts`), site (`lib/upload.ts`, `
 28/12/2026 (suite) : le propriétaire a ajouté `BUNNY_API_KEY` dans Vercel ; `/health` répond `"bunny":"prêt"`. Reste le contrôle réel (DEPLOYMENT.md, « Bunny ») : publier depuis un compte créateur non administrateur, car un administrateur ne valide pas sa propre pièce.
 
 28/12/2026 (connexion Google) : code prêt (site et API), migration 0024 appliquée sur Neon. Inactive tant que `GOOGLE_CLIENT_ID` manque : en attente de l'identifiant client créé par le propriétaire. Android : à faire avec la clé de signature de l'APK.
+
+28/12/2026 (suite) : identifiant client Google reçu et mis dans `services/api/vercel.json` (public). Reste à contrôler avec un vrai compte Google.

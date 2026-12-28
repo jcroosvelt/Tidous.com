@@ -109,7 +109,7 @@ Cette clé donne tous les droits sur le compte Bunny. Pour s'en passer, fournir 
 
 À savoir : le pseudo des vidéos est affiché par le lecteur, il n'est pas dans le fichier téléchargé (le filigrane Bunny est le même pour toute la bibliothèque). Les photos et les messages vocaux passent par le serveur, limité à 4 Mo par fichier ; le site et l'application réduisent les photos avant l'envoi.
 
-## Connexion Google (site ; code prêt, NON ACTIVE)
+## Connexion Google (site ; réglée le 28/12/2026, contrôle réel à faire)
 
 1. Chez Google (`console.cloud.google.com`) : créer un projet, remplir « Branding », créer un client OAuth de type « Application Web » avec l'origine `https://tidous-web.vercel.app`, puis publier l'application (« Audience »).
 2. Donner l'identifiant client (`….apps.googleusercontent.com`, public) dans `GOOGLE_CLIENT_ID` du projet API (`services/api/vercel.json`). Aucun secret client n'est utilisé.
