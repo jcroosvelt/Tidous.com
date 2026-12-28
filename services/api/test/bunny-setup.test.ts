@@ -97,8 +97,12 @@ describe('réglage automatique de Bunny', () => {
 
   it('refait une seule fois les vidéos encodées avec l’ancien filigrane', async () => {
     videos = [{ guid: 'ancienne', dateUploaded: '2026-12-28T21:55:32.1' }, { guid: 'nouvelle', dateUploaded: '2026-12-29T08:00:00' }];
-    await setupBunny(config());
-    await setupBunny(config());
+    const first = config();
+    await setupBunny(first);
+    expect(first.bunnyReencode).toBe('1 demandée(s), 0 déjà faite(s)');
+    const again = config();
+    await setupBunny(again);
+    expect(again.bunnyReencode).toBe('0 demandée(s), 1 déjà faite(s)');
     expect(writes.filter((w) => w.endsWith('/reencode'))).toEqual(['POST /library/42/videos/ancienne/reencode']);
     expect(videos[0]!.metaTags).toEqual([{ property: 'tidous', value: 'sans-filigrane' }]);
   });

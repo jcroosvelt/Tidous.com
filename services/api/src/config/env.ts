@@ -22,6 +22,8 @@ export interface Config {
   bunnyAccount?: { apiUrl: string; streamUrl: string; storageUrl?: string; apiKey: string; libraryId?: string; webhookUrl?: string };
   /** Résultat du réglage automatique, sans secret ; montré par /health. */
   bunnyStatus?: string;
+  /** À retirer avec le réencodage unique : ce que Bunny a répondu ; montré par /health. */
+  bunnyReencode?: string;
   /** Connexion Google : l'identifiant client est public, aucun secret n'est nécessaire. */
   google?: { clientId: string; certsUrl: string };
   /** Serveur LiveKit ; absent, les appels et les directs sont désactivés. */

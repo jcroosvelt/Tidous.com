@@ -61,7 +61,8 @@ async function reencodeOld(streamUrl: string, library: Library) {
     await call(`/${guid}/reencode`, { method: 'POST' });
     await call(`/${guid}`, { method: 'POST', body: JSON.stringify({ metaTags: [MARK] }) });
   }
-  return old.length;
+  const done = videos.filter((v) => v.metaTags?.some((t) => t.value === MARK.value)).length;
+  return `${old.length} demandée(s), ${done} déjà faite(s)`;
 }
 
 /** Une étape en échec, décrite sans rien révéler des clés. */
@@ -86,7 +87,7 @@ function client(account: NonNullable<Config['bunnyAccount']>) {
   };
 }
 
-async function stream(account: NonNullable<Config['bunnyAccount']>): Promise<NonNullable<Config['bunnyStream']>> {
+async function stream(account: NonNullable<Config['bunnyAccount']>, report: Pick<Config, 'bunnyReencode'>): Promise<NonNullable<Config['bunnyStream']>> {
   const call = client(account);
   const all = items(await call<Page<Library>>('liste des bibliothèques', '/videolibrary?page=1&perPage=100'));
   let found = account.libraryId
@@ -105,8 +106,8 @@ async function stream(account: NonNullable<Config['bunnyAccount']>): Promise<Non
   // Un échec ici ne doit pas couper la vidéo : il est seulement noté.
   if (library.ApiKey) {
     await reencodeOld(account.streamUrl, library).then(
-      (count) => console.warn(`Bunny : ${count} vidéo(s) à réencoder sans filigrane`),
-      (error: Error) => console.warn(`Bunny : réencodage impossible (${error.message})`),
+      (result) => { report.bunnyReencode = result; },
+      (error: Error) => { report.bunnyReencode = `impossible (${error.message})`; },
     );
   }
   const webhook = account.webhookUrl ?? library.WebhookUrl;
@@ -162,7 +163,7 @@ export async function setupBunny(config: Config): Promise<void> {
       failures.push(reason);
     }
   };
-  config.bunnyStream ??= await attempt(() => stream(account));
+  config.bunnyStream ??= await attempt(() => stream(account, config));
   config.bunnyStorage ??= await attempt(() => storage(account));
   config.bunnyStatus = failures.length ? `erreur : ${[...new Set(failures)].join(' ; ')}` : 'prêt';
 }

@@ -14,7 +14,7 @@ export class HealthController {
   async health(@Res({ passthrough: true }) response: FastifyReply) {
     try {
       await sql`SELECT 1 FROM schema_migrations LIMIT 1`.execute(this.db);
-      return { status: 'ok', ...(this.config.bunnyStatus && { bunny: this.config.bunnyStatus }) };
+      return { status: 'ok', ...(this.config.bunnyStatus && { bunny: this.config.bunnyStatus }), ...(this.config.bunnyReencode && { reencode: this.config.bunnyReencode }) };
     } catch (error) {
       console.error(error);
       // Le code seul (ex. 42P01 : table absente) : le message pourrait nommer le serveur.
