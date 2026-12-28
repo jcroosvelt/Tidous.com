@@ -62,7 +62,9 @@ Deux projets, importés du même dépôt GitHub :
 | Projet | Root Directory | Variables |
 |---|---|---|
 | `tidous-api` | `services/api` | `APP_ENV=staging`, `TIDOUS_DATABASE_URL` (connexion à la base Neon de Tidous ; prioritaire sur `DATABASE_URL`, le temps réel en déduit l'adresse sans `-pooler`), `JWT_SECRET`, `CRON_SECRET` (32 caractères aléatoires chacun), `TRUSTED_PROXY_HOPS=1`, `WEB_ORIGINS` (adresse du site) |
-| `tidous-web` | `apps/tidous_flutter` | `API_URL` (adresse du site lui-même), `REALTIME_URL` (adresse de l'API) |
+| `tidous-web` | `apps/tidous_flutter` | `REALTIME_URL` (adresse de l'API) |
+
+Depuis le 28/12/2026, `tidous-web` publie le site `apps/tidous_web` (sans Flutter). Son dossier racine reste `apps/tidous_flutter` : `vercel.json` et `vercel-build.sh` y construisent le nouveau site, ce qui demande l'option « Include source files outside of the Root Directory ». La variable `API_URL` ne sert plus. Revenir à l'ancien site : « Instant Rollback » dans Vercel, ou annuler le commit de la bascule. Le dossier `apps/tidous_flutter` garde les pages simples, les traductions et les images que le site reprend.
 
 Les secrets se saisissent dans Vercel, jamais dans le dépôt ni dans une discussion.
 
@@ -80,7 +82,7 @@ Reste à faire après création :
 
 ## Pages simples, en-têtes et Google (27/12/2026)
 
-`vercel.json` du site donne des adresses sans `.html` (`/confidentialite`), les en-têtes de sécurité et un jour de cache aux images. `404.html`, `robots.txt` et `sitemap.xml` sont dans `apps/tidous_flutter/web/`. À l'achat du domaine : remplacer `tidous-web.vercel.app` dans `web/index.html`, `web/sitemap.xml`, `web/robots.txt` et `tool/privacy_page.dart`, puis ajouter le site à Google Search Console (compte Google du propriétaire).
+`vercel.json` du site donne des adresses sans `.html` (`/confidentialite`), les en-têtes de sécurité, un jour de cache aux images et un an aux fichiers dont le nom change à chaque construction. `404.html`, `robots.txt` et `sitemap.xml` sont dans `apps/tidous_flutter/web/`. À l'achat du domaine : remplacer `tidous-web.vercel.app` dans `apps/tidous_web/index.html`, `web/sitemap.xml`, `web/robots.txt` et `tool/privacy_page.dart`, puis ajouter le site à Google Search Console (compte Google du propriétaire).
 
 Vercel limite le nombre de constructions par jour sur l'offre gratuite. Les branches `claude/*` ne sont donc pas publiées ; seule `main` l'est. Après un refus « build rate limit », relancer la publication de `main` une fois le délai passé.
 
@@ -88,7 +90,7 @@ Vercel limite le nombre de constructions par jour sur l'offre gratuite. Les bran
 
 1. Ajouter `tidous.com` et `*.tidous.com` au projet `tidous-web` sur Vercel. Le domaine générique demande de confier le DNS du domaine à Vercel (serveurs de noms).
 2. Dans `tidous-api` : `CREATOR_DOMAIN=tidous.com`, et ajouter `https://tidous.com` à `WEB_ORIGINS`.
-3. Dans `tidous-web` : `API_URL=https://tidous.com`. Changer aussi les adresses écrites dans `web/index.html`, `robots.txt` et `sitemap.xml`.
+3. Changer les adresses écrites dans `apps/tidous_web/index.html`, `robots.txt` et `sitemap.xml`.
 4. Sur Vercel, faire rediriger `www.tidous.com` vers `tidous.com`. Ne confier aucun sous-domaine de tidous.com à un autre hébergeur : les cookies de connexion y seraient envoyés.
 5. Essayer « pseudo.tidous.com » avant de l'annoncer : connexion faite sur tidous.com, messagerie, déconnexion.
 

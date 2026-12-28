@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { guard, parse } from '../src/lib/router';
+import { inCreatorSpace, isOwnDomain, onSiteDomain } from '../src/lib/site';
 import { readTranslations } from '../translations';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -21,6 +22,14 @@ describe('adresses', () => {
     for (const path of ['/messages', '/parametres', '/studio', '/moderation']) expect(guard(false, path), path).toBe('/connexion');
     expect(guard(true, '/connexion')).toBe('/');
     expect(guard(true, '/messages')).toBeNull();
+  });
+});
+
+describe('adresses des créateurs', () => {
+  it('distingue le site, l’espace d’un créateur et son propre nom de domaine', () => {
+    for (const host of ['tidous.com', 'www.tidous.com', 'localhost', 'tidous-web.vercel.app']) expect([inCreatorSpace(host), isOwnDomain(host)], host).toEqual([false, false]);
+    expect([onSiteDomain('maria.tidous.com'), inCreatorSpace('maria.tidous.com'), isOwnDomain('maria.tidous.com')]).toEqual([true, true, false]);
+    for (const host of ['maria.example', 'eviltidous.com', 'tidous.com.example']) expect([onSiteDomain(host), isOwnDomain(host)], host).toEqual([false, true]);
   });
 });
 

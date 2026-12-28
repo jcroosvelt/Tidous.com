@@ -3,18 +3,36 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Tidous, plateforme vidéo et sociale.">
+  <meta name="description" content="Tidous, plateforme vidéo et sociale réservée aux adultes (18 ans et plus) : créateurs vérifiés, vidéos et photos, messagerie chiffrée. En français, anglais, espagnol et portugais.">
+  <!-- Contenu pour adultes : les moteurs de recherche et les filtres parentaux doivent le savoir. -->
+  <meta name="rating" content="adult">
+  <meta name="rating" content="RTA-5042-1996-1400-1577-RTA">
+  <link rel="canonical" href="https://tidous-web.vercel.app/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Tidous">
+  <meta property="og:title" content="Tidous — plateforme pour adultes (18+)">
+  <meta property="og:description" content="Vidéos et photos de créateurs vérifiés, réservées aux 18 ans et plus.">
+  <meta property="og:url" content="https://tidous-web.vercel.app/">
+  <meta property="og:image" content="https://tidous-web.vercel.app/icons/Icon-512.png">
+  <meta name="twitter:card" content="summary">
   <meta name="theme-color" content="#0b0920">
   <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="apple-mobile-web-app-title" content="Tidous">
   <link rel="apple-touch-icon" href="/icons/Icon-192.png">
   <link rel="icon" type="image/png" href="/favicon.png">
   <link rel="manifest" href="/manifest.json">
-  <title>Tidous</title>
-  <style>html, body { margin: 0; background: #0b0920; }</style>
+  <title>Tidous — vidéos et photos pour adultes (18+)</title>
+  <style>
+    html, body { margin: 0; background: #0b0920; }
+    /* La silhouette du logo tourne sur elle-même pendant que le site se charge. */
+    .boot { display: block; width: 110px; height: auto; margin: 38vh auto 0; animation: boot 1.4s linear infinite; }
+    @keyframes boot { from { transform: perspective(500px) rotateY(0); } to { transform: perspective(500px) rotateY(360deg); } }
+  </style>
 </head>
 <body>
-  <div id="app"></div>
+  <noscript><p style="color:#f3dfe8;text-align:center;padding:24px;font:16px system-ui">Tidous est réservé aux personnes de 18 ans et plus. Activez JavaScript pour ouvrir le site. <a style="color:#ff1f8a" href="/confidentialite">Politique de confidentialité</a></p></noscript>
+  <div id="app"><img class="boot" src="../tidous_flutter/assets/images/silhouette.webp" alt=""></div>
   <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>

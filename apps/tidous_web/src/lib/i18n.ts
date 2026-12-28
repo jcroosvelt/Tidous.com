@@ -1,4 +1,5 @@
 import translations from 'virtual:translations';
+import { onSiteDomain, siteDomain } from './site';
 import { signal } from './store';
 
 /** Langues proposées, chacune nommée dans sa propre langue. */
@@ -8,8 +9,15 @@ export type Language = keyof typeof languages;
 const KEY = 'tidous.lang';
 const known = (code: string | null): code is Language => code !== null && code in languages;
 
+/** Ces préférences suivent d'une adresse du site à l'autre, par un cookie du domaine. */
+const shared = (key: string) => [KEY, 'tidous.signed', 'tidous.icon'].includes(key) && onSiteDomain(window.location.hostname);
+
 export function storedValue(key: string): string | null {
   try {
+    if (shared(key)) {
+      const found = `; ${document.cookie}`.split(`; ${key}=`)[1];
+      return found === undefined ? null : decodeURIComponent(found.split(';')[0]!);
+    }
     return localStorage.getItem(key);
   } catch {
     return null;
@@ -18,6 +26,7 @@ export function storedValue(key: string): string | null {
 
 export function storeValue(key: string, value: string | null): void {
   try {
+    if (shared(key)) document.cookie = `${key}=${encodeURIComponent(value ?? '')}; domain=${siteDomain}; path=/; max-age=${value === null ? 0 : 180 * 86400}; SameSite=Lax; Secure`;
     if (value === null) localStorage.removeItem(key);
     else localStorage.setItem(key, value);
   } catch {

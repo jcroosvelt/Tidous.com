@@ -16,10 +16,13 @@ const KEY = 'tidous.icon';
 const saved = storedValue(KEY);
 export const appIcon = signal<AppIcon>(saved !== null && saved in appIcons ? (saved as AppIcon) : 'tidous');
 
+/** Le titre écrit dans la page, que lisent les moteurs de recherche. */
+const pageTitle = typeof document === 'undefined' ? '' : document.title;
+
 /** L'icône et le nom de l'onglet suivent le choix. */
 export function showAppIcon(): void {
   const icon = appIcon.get();
-  document.title = iconName(icon);
+  document.title = icon === 'tidous' ? pageTitle : iconName(icon);
   const link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
   if (link) link.href = icon === 'tidous' ? '/favicon.png' : appIcons[icon];
 }

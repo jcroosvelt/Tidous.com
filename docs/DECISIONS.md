@@ -110,6 +110,8 @@ Cadrage selon le document « Architecture LiveKit modulaire » remis par le prop
 
 ## Accueil Web en HTML simple
 
+_Ne vaut plus pour le site depuis D78 ; `apps/tidous_flutter/web/index.html` ne sert plus qu'à une construction Web de Flutter._
+
 Le moteur de Flutter Web pèse environ 3 Mo compressés. La porte d'âge est donc une page HTML (web/index.html), visible tout de suite ; l'application se télécharge derrière et ne s'ouvre qu'après le choix (web/flutter_bootstrap.js). Une personne déjà connectée ne la voit pas. Les textes de cette page sont dans web/index.html (fr, en, es, pt).
 
 ## Contrôle du site (27/12/2026)
@@ -123,3 +125,4 @@ Le moteur de Flutter Web pèse environ 3 Mo compressés. La porte d'âge est don
 | D75 | Un domaine personnel n'est relié qu'après une preuve DNS (TXT `_tidous.<domaine>`), puis une activation par l'administration, qui l'ajoute d'abord chez l'hébergeur. Aucun jeton d'hébergeur n'est donné à l'API. |
 | D76 | « tidous.com » et les espaces « pseudo.tidous.com » sont un seul site : une seule connexion (cookies du domaine `tidous.com`), mêmes langue, icône et choix des cookies. La messagerie chiffrée s'ouvre à l'adresse principale, où reste sa clé. Sur le site publié, l'application appelle l'API par l'adresse même de la page. |
 | D77 | Un navigateur ne partage pas une connexion entre deux domaines : le domaine personnel d'un créateur renvoie vers son espace sur tidous.com. |
+| D78 | Depuis le 28/12/2026, le site Web est `apps/tidous_web` (Preact), de même apparence ; Flutter reste pour Android. Le site reprend de Flutter les traductions, les images et les pages simples. Sa porte d'âge fait partie du site, assez léger pour se passer de l'accueil en HTML séparé. |

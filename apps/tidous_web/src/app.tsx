@@ -8,6 +8,7 @@ import { CookieBanner } from './components/cookie-banner';
 import { IncomingCall } from './components/incoming-call';
 import { Shield } from './components/shield';
 import { listen } from './lib/realtime';
+import { inCreatorSpace, siteDomain } from './lib/site';
 import { CallPage, CallsPage } from './pages/calls';
 import { LiveListPage, LiveRoomPage } from './pages/live';
 import { ChatPage, ConversationsPage } from './pages/messages';
@@ -137,12 +138,15 @@ export function App() {
   // Tant que la session n'est pas connue, on ne renvoie personne ailleurs.
   const redirect = loading ? null : guard(!!user, path);
   useEffect(() => void (redirect && replace(redirect)), [redirect]);
+  // La messagerie s'ouvre à l'adresse principale, même depuis l'espace d'un créateur.
+  const elsewhere = path.startsWith('/messages') && inCreatorSpace(window.location.hostname);
+  useEffect(() => void (elsewhere && window.location.assign(`https://${siteDomain}/${window.location.hash}`)), [elsewhere]);
 
   // La question de l'âge s'affiche sans attendre le serveur, sauf à qui était connecté la dernière fois.
   const gated = !user && !(adult && (isAccountPage(path) || preview));
   let screen;
   if (loading && (signedBefore() || !gated)) screen = <Splash />;
-  else if (redirect) screen = <Splash />;
+  else if (redirect || elsewhere) screen = <Splash />;
   else if (gated) screen = <AgeGate />;
   else screen = <Page path={path} query={query} user={user} />;
 
