@@ -1,4 +1,5 @@
 import '../../../core/i18n/i18n.dart';
+import '../../../core/widgets/brand.dart';
 
 import 'dart:async';
 
@@ -12,9 +13,9 @@ import '../data/shield.dart';
 
 /// Protège l'écran de qui n'est pas abonné.
 ///
-/// Android : captures et enregistrement réellement interdits. Web : aucun navigateur ne le permet ; on
-/// masque la page dès qu'elle perd la main (outils de capture) et à la touche Impr. écran, et on retire
-/// le menu du clic droit.
+/// Android : captures et enregistrement réellement interdits. Web : aucun navigateur ne le permet ; sur
+/// ordinateur on masque la page quand elle perd la main (outils de capture), pas sur téléphone où cela
+/// arrive sans capture. Le message sur les captures n'apparaît qu'à la touche Impr. écran.
 class ShieldGate extends ConsumerStatefulWidget {
   const ShieldGate({required this.child, super.key, this.web = kIsWeb});
   final Widget child;
@@ -25,7 +26,8 @@ class ShieldGate extends ConsumerStatefulWidget {
 }
 
 class _ShieldGateState extends ConsumerState<ShieldGate> {
-  late final _lifecycle = AppLifecycleListener(onStateChange: (s) => setState(() => _away = s != AppLifecycleState.resumed));
+  bool get _phone => defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS;
+  late final _lifecycle = AppLifecycleListener(onStateChange: (s) => setState(() => _away = s != AppLifecycleState.resumed && !(_phone && s == AppLifecycleState.inactive)));
   bool _away = false, _printScreen = false;
   bool? _secure;
   Timer? _timer;
@@ -73,12 +75,14 @@ class _ShieldGateState extends ConsumerState<ShieldGate> {
             child: ColoredBox(
               color: Colors.black,
               child: Center(
-                child: Text(
-                  tr('Contenu masqué.\nLes captures d’écran sont réservées aux abonnés.'),
-                  textAlign: TextAlign.center,
-                  textDirection: TextDirection.ltr,
-                  style: TextStyle(color: Colors.white70, fontSize: 14, decoration: TextDecoration.none),
-                ),
+                child: _printScreen
+                    ? Text(
+                        tr('Contenu masqué.\nLes captures d’écran sont réservées aux abonnés.'),
+                        textAlign: TextAlign.center,
+                        textDirection: TextDirection.ltr,
+                        style: TextStyle(color: Colors.white70, fontSize: 14, decoration: TextDecoration.none),
+                      )
+                    : const Brand(),
               ),
             ),
           ),

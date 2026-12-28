@@ -140,3 +140,4 @@ Le moteur de Flutter Web pèse environ 3 Mo compressés. La porte d'âge est don
 | D85 | Connexion Google par jeton d'identité, sans secret. Un compte existant n'est relié qu'avec son mot de passe ; un nouveau choisit pseudo et date de naissance |
 | D86 | Pas de filigrane Bunny (remplace D84) : le lecteur dessine le logo, petit, en haut à droite, et le pseudo à droite. Le fichier vidéo téléchargé ne les porte pas. |
 | D87 | Formats : vidéo en 16:9 bord à bord sur téléphone ; vidéo verticale entière dans un cadre vertical ; l'écran Shorts ne remplit que si seuls les côtés de l'image sont rognés ; story au format du fichier. |
+| D88 | Web : pas de masque sur téléphone quand la page perd la main (aucune capture détectable, fausses alertes) ; sur ordinateur, masque sans message ; le message sur les captures seulement à la touche Impr. écran. Seule l'application Android bloque les captures. |
