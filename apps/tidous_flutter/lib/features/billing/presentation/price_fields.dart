@@ -23,7 +23,7 @@ class PriceFields extends StatelessWidget {
         ),
       ];
       // Sur un petit téléphone, l'un sous l'autre : côte à côte, les libellés seraient coupés.
-      return constraints.maxWidth < 360 ? Column(spacing: 10, children: fields) : Row(spacing: 10, children: [for (final field in fields) Expanded(child: field)]);
+      return constraints.maxWidth < 360 ? Column(spacing: 18, children: fields) : Row(spacing: 10, children: [for (final field in fields) Expanded(child: field)]);
     },
   );
 }

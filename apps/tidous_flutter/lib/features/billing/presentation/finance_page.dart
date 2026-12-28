@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../../../core/widgets/loading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -47,8 +49,9 @@ class FinancePage extends ConsumerWidget {
     if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
 
-  Widget _figure(String label, int cents) => SizedBox(
-    width: 170,
+  /// Deux par ligne sur un téléphone.
+  Widget _figure(BuildContext context, String label, int cents) => SizedBox(
+    width: math.min(170.0, (MediaQuery.sizeOf(context).width - 24) / 2),
     child: Card(
       color: TidousColors.surface,
       child: Padding(
@@ -81,11 +84,11 @@ class FinancePage extends ConsumerWidget {
           children: [
             Wrap(
               children: [
-                _figure(tr('Ventes'), f.sales),
-                _figure(tr('Part de Tidous'), f.platform),
-                _figure(tr('À payer aux créateurs'), f.owed),
-                _figure(tr('Déjà payé'), f.paid),
-                _figure(tr('Remboursé'), f.refunded),
+                _figure(context, tr('Ventes'), f.sales),
+                _figure(context, tr('Part de Tidous'), f.platform),
+                _figure(context, tr('À payer aux créateurs'), f.owed),
+                _figure(context, tr('Déjà payé'), f.paid),
+                _figure(context, tr('Remboursé'), f.refunded),
               ],
             ),
             if (f.test > 0)

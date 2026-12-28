@@ -9,7 +9,9 @@ final subscribedProvider = Provider<bool>((ref) => ref.watch(plansProvider).valu
 class AppIcon extends Notifier<String> {
   @override
   String build() {
-    currentIcon().then((name) => state = name, onError: (Object _) {});
+    currentIcon().then((name) {
+      state = name;
+    }, onError: (Object _) {});
     return 'tidous';
   }
 

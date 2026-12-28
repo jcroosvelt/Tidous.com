@@ -48,14 +48,17 @@ export function MyChannelPage({ user }: { user: Profile }) {
             <Button block icon="edit" onClick={() => go('/profil')}>
               {tr('Modifier mon profil')}
             </Button>
+            {/* Seul un créateur vérifié a un studio et des tarifs : le serveur refuse les autres. */}
             {creator && (
-              <Button block variant="tonal" icon="dashboard_outlined" onClick={() => go('/studio')}>
-                {tr('Studio')}
-              </Button>
+              <>
+                <Button block variant="tonal" icon="dashboard_outlined" onClick={() => go('/studio')}>
+                  {tr('Studio')}
+                </Button>
+                <Button block variant="outlined" icon="sell_outlined" onClick={() => go('/tarifs')}>
+                  {tr('Mes tarifs')}
+                </Button>
+              </>
             )}
-            <Button block variant="outlined" icon="sell_outlined" onClick={() => go('/tarifs')}>
-              {tr('Mes tarifs')}
-            </Button>
           </div>
           <div class="tabs" role="tablist">
             {tabs.map((label, i) => (

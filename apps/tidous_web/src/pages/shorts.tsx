@@ -46,12 +46,15 @@ export function ShortsPage() {
 
 function Short({ short, active }: { short: Video; active: boolean }) {
   // Le lien complet n'est donné que par la fiche ; un Short verrouillé montre son aperçu.
-  const detail = useVideo(short.id).data;
+  const query = useVideo(short.id);
+  const detail = query.data;
   const video = detail ?? short;
   const url = detail ? (detail.playbackUrl ?? detail.previewUrl) : null;
   const player = useRef<HTMLVideoElement>(null);
   const [muted, setMuted] = useState(true);
   const [ready, setReady] = useState(false);
+  const [broken, setBroken] = useState(false);
+  const failed = broken || (!!detail && !url) || (!detail && !!query.error);
   useEffect(() => {
     if (active) void player.current?.play().catch(() => {});
     else player.current?.pause();
@@ -66,12 +69,8 @@ function Short({ short, active }: { short: Video; active: boolean }) {
   };
   return (
     <div class="short" onClick={tap}>
-      {url && <video ref={player} src={url} loop muted={muted} playsInline disablePictureInPicture onLoadedData={() => setReady(true)} />}
-      {!ready && (
-        <span class="short-wait">
-          <Spinner />
-        </span>
-      )}
+      {url && <video ref={player} src={url} loop muted={muted} playsInline disablePictureInPicture onLoadedData={() => setReady(true)} onError={() => setBroken(true)} />}
+      {!ready && <span class="short-wait">{failed ? <p>{tr('Lecture impossible sur cet appareil.')}</p> : <Spinner />}</span>}
       <div class="short-over" onClick={(e) => e.stopPropagation()}>
         <div class="short-head">
           <Brand height={26} />

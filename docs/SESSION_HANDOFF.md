@@ -35,3 +35,8 @@ Codées (module `addresses`, migration 0023, écran « Mon adresse » dans le St
 Fait : changement de mot de passe et suppression du compte (module `account`, Web et Flutter), conditions d'utilisation, accessibilité du site, `scripts/dev.sh`, `backup.sh`, `restore.sh`, surveillance et contrôle du site dans la CI, PRODUCTION.md. Bunny reporté à la demande du propriétaire. Suite : la liste de PRODUCTION.md dépend de comptes et de décisions du propriétaire. Pas de nouvelle migration.
 
 Depuis le 28/12/2026, plus aucun contenu « DÉMO » : l'accueil montre les vraies publications ou dit qu'il n'y en a pas. L'administration a un journal (`/journal`, `GET /v1/admin/audit-logs`) ; une nouvelle action journalisée doit recevoir son libellé dans `pages/admin.tsx` et `audit_page.dart`.
+
+Vérification complète du 2026-12-28 (site et application) : une vidéo illisible annonce « Lecture impossible » (Shorts)
+ou montre une image cassée (stories) au lieu d’attendre sans fin ; « Mes tarifs » n’est proposé qu’aux créateurs
+vérifiés ; l’écran Finances de l’application met deux cartes par ligne. L’application n’a pas été essayée sur un
+vrai téléphone.

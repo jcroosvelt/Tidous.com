@@ -128,6 +128,7 @@ class _MediaState extends ConsumerState<_Media> {
   VideoPlayerController? _controller;
   Timer? _timer;
   bool _started = false;
+  bool _failed = false;
 
   /// Une photo (ou un aperçu verrouillé) reste 6 s ; une vidéo jusqu'à sa fin.
   void _start(Video story) {
@@ -147,7 +148,12 @@ class _MediaState extends ConsumerState<_Media> {
       await controller.play();
       controller.addListener(_finished);
       setState(() {});
-    }, onError: (Object _) {});
+    }, onError: (Object _) {
+      // Ce qui ne se lit pas reste 6 s, comme une photo, puis la story suivante vient.
+      if (!mounted) return;
+      _timer = Timer(const Duration(seconds: 6), widget.onDone);
+      setState(() => _failed = true);
+    });
   }
 
   void _finished() {
@@ -167,8 +173,9 @@ class _MediaState extends ConsumerState<_Media> {
 
   @override
   Widget build(BuildContext context) {
-    final story = ref.watch(videoProvider(widget.id)).value;
-    if (story == null) return const Center(child: Loading());
+    final query = ref.watch(videoProvider(widget.id));
+    final story = query.value;
+    if (story == null) return Center(child: query.hasError ? const Icon(Icons.broken_image_outlined, size: 64) : const Loading());
     _start(story);
     final controller = _controller;
     return Stack(
@@ -180,6 +187,8 @@ class _MediaState extends ConsumerState<_Media> {
           Center(
             child: AspectRatio(aspectRatio: controller.value.aspectRatio, child: VideoPlayer(controller)),
           )
+        else if (_failed)
+          const Center(child: Icon(Icons.broken_image_outlined, size: 64))
         else
           const Center(child: Loading()),
         if (story.locked)

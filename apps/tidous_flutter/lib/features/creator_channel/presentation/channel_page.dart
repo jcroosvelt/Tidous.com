@@ -83,6 +83,7 @@ class ChannelPage extends ConsumerWidget {
                     label: Text(tr('Modifier mon profil')),
                   ),
                   const SizedBox(height: 8),
+                  // Seul un créateur vérifié a un studio et des tarifs : le serveur refuse les autres.
                   if (ref.watch(creatorProvider)) ...[
                     FilledButton.tonalIcon(
                       style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(46)),
@@ -91,14 +92,14 @@ class ChannelPage extends ConsumerWidget {
                       label: Text(tr('Studio')),
                     ),
                     const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46)),
+                      onPressed: () => context.push('/tarifs'),
+                      icon: const Icon(Icons.sell_outlined),
+                      label: Text(tr('Mes tarifs')),
+                    ),
+                    const SizedBox(height: 8),
                   ],
-                  OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46)),
-                    onPressed: () => context.push('/tarifs'),
-                    icon: const Icon(Icons.sell_outlined),
-                    label: Text(tr('Mes tarifs')),
-                  ),
-                  const SizedBox(height: 8),
                   TabBar(
                     tabs: [
                       Tab(text: tr('Vidéos')),

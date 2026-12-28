@@ -63,6 +63,7 @@ class _Short extends ConsumerStatefulWidget {
 class _ShortState extends ConsumerState<_Short> {
   VideoPlayerController? _controller;
   String? _url;
+  bool _failed = false;
 
   /// Le lien complet n'est donné que par la fiche ; un Short verrouillé montre son aperçu.
   void _load(Video video) {
@@ -78,7 +79,9 @@ class _ShortState extends ConsumerState<_Short> {
       await controller.setVolume(0);
       if (widget.active) await controller.play();
       setState(() {});
-    }, onError: (Object _) {});
+    }, onError: (Object _) {
+      if (mounted) setState(() => _failed = true);
+    });
   }
 
   @override
@@ -118,6 +121,8 @@ class _ShortState extends ConsumerState<_Short> {
               fit: BoxFit.contain,
               child: SizedBox(width: controller.value.size.width, height: controller.value.size.height, child: VideoPlayer(controller)),
             )
+          else if (_failed || (detail != null && _url == null) || ref.watch(videoProvider(widget.short.id)).hasError)
+            Center(child: Text(tr('Lecture impossible sur cet appareil.'), style: const TextStyle(color: Colors.white)))
           else
             const Center(child: Loading()),
           // Voiles sombres pour que le texte reste lisible sur une image claire.
