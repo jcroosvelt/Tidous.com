@@ -138,3 +138,5 @@ Le moteur de Flutter Web pèse environ 3 Mo compressés. La porte d'âge est don
 | D83 | Photos, messages vocaux et pièces d'identité : zone Bunny Storage sans accès public, servie par le serveur. Une photo reçoit le logo et le pseudo sur le serveur. |
 | D84 | Le filigrane Bunny porte le logo seul ; le pseudo des vidéos est affiché par le lecteur, sur l'image, au milieu à droite. |
 | D85 | Connexion Google par jeton d'identité, sans secret. Un compte existant n'est relié qu'avec son mot de passe ; un nouveau choisit pseudo et date de naissance |
+| D86 | Pas de filigrane Bunny (remplace D84) : le lecteur dessine le logo, petit, en haut à droite, et le pseudo à droite. Le fichier vidéo téléchargé ne les porte pas. |
+| D87 | Formats : vidéo en 16:9 bord à bord sur téléphone ; Short en vertical plein cadre quand l'image est au moins aussi haute que 2:3 ; story au format du fichier. |

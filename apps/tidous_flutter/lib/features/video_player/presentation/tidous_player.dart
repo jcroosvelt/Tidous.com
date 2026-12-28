@@ -2,6 +2,7 @@ import '../../../core/widgets/loading.dart';
 import '../../../core/i18n/i18n.dart';
 
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -14,7 +15,9 @@ String clock(Duration d) => '${d.inMinutes.toString().padLeft(2, '0')}:${(d.inSe
 
 /// Lecteur Tidous : commandes dessinées pour l'application, plein écran compris.
 class TidousPlayer extends StatefulWidget {
-  const TidousPlayer(this.url, {super.key, this.viewer, this.author, this.onDownload});
+  /// Format vertical des Shorts ; sinon le format 16:9 des vidéos.
+  final bool reel;
+  const TidousPlayer(this.url, {this.reel = false, super.key, this.viewer, this.author, this.onDownload});
 
   /// Pseudo du créateur, à afficher quand il n'est pas incrusté dans la vidéo.
   final String? author;
@@ -92,13 +95,18 @@ class _TidousPlayerState extends State<TidousPlayer> {
         ),
       );
     }
-    // Une vidéo verticale garde une hauteur raisonnable ; les commandes occupent toute la largeur.
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(16),
-      child: LayoutBuilder(
-        builder: (context, box) => SizedBox(
-          height: (box.maxWidth / _controller.value.aspectRatio).clamp(200.0, 460.0),
-          child: _Surface(_controller, viewer: widget.viewer, author: widget.author, fullscreen: false, onFullscreen: _fullscreen, onDownload: widget.onDownload),
+    // Format 16:9 des vidéos, sur toute la largeur ; format vertical « reels » pour un Short.
+    return LayoutBuilder(
+      builder: (context, box) => SizedBox(
+        height: widget.reel ? math.min(box.maxWidth * 16 / 9, MediaQuery.sizeOf(context).height * .8) : math.min(box.maxWidth * 9 / 16, MediaQuery.sizeOf(context).height * .75),
+        child: _Surface(
+          _controller,
+          viewer: widget.viewer,
+          author: widget.author,
+          cover: widget.reel && _controller.value.aspectRatio <= 2 / 3,
+          fullscreen: false,
+          onFullscreen: _fullscreen,
+          onDownload: widget.onDownload,
         ),
       ),
     );
@@ -106,7 +114,8 @@ class _TidousPlayerState extends State<TidousPlayer> {
 }
 
 class _Surface extends StatefulWidget {
-  const _Surface(this.controller, {required this.fullscreen, required this.onFullscreen, this.viewer, this.author, this.onDownload});
+  const _Surface(this.controller, {required this.fullscreen, required this.onFullscreen, this.viewer, this.author, this.onDownload, this.cover = false});
+  final bool cover;
   final String? author;
   final VoidCallback? onDownload;
   final VideoPlayerController controller;
@@ -165,13 +174,28 @@ class _SurfaceState extends State<_Surface> {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              Center(
-                child: AspectRatio(
-                  aspectRatio: value.aspectRatio,
-                  // Le pseudo reste sur l'image elle-même, pas sur les bandes noires autour.
-                  child: Stack(fit: StackFit.expand, children: [VideoPlayer(_video), if (widget.author case final author?) AuthorOverlay(author, raised: visible)]),
+              if (widget.cover) ...[
+                ClipRect(
+                  child: FittedBox(
+                    fit: BoxFit.cover,
+                    child: SizedBox(width: value.size.width, height: value.size.height, child: VideoPlayer(_video)),
+                  ),
                 ),
-              ),
+                if (widget.author case final author?) AuthorOverlay(author, raised: visible),
+              ] else
+                Center(
+                  child: AspectRatio(
+                    aspectRatio: value.aspectRatio,
+                    // Le logo et le pseudo restent sur l'image elle-même, pas sur les bandes noires autour.
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        VideoPlayer(_video),
+                        if (widget.author case final author?) AuthorOverlay(author, raised: visible),
+                      ],
+                    ),
+                  ),
+                ),
               // Le nom change de place toutes les 10 s pour ne pas pouvoir être rogné.
               if (widget.viewer case final viewer?)
                 IgnorePointer(
@@ -324,24 +348,43 @@ class _SeekPainter extends CustomPainter {
   bool shouldRepaint(_SeekPainter old) => old.played != played || old.buffered != buffered;
 }
 
-/// Pseudo du créateur, à droite au milieu de l'image.
+/// Logo en haut à droite, tout petit, et pseudo du créateur à droite au milieu de l'image.
 class AuthorOverlay extends StatelessWidget {
-  const AuthorOverlay(this.author, {super.key, this.raised = false});
+  const AuthorOverlay(this.author, {super.key, this.raised = false, this.logo = true});
   final String author;
 
   /// Commandes affichées : le pseudo monte un peu pour ne pas passer sous les boutons.
   final bool raised;
 
+  /// Faux dans les Shorts, dont l'en-tête montre déjà le logo en haut à droite.
+  final bool logo;
+
   @override
   Widget build(BuildContext context) => IgnorePointer(
-    child: Align(
-      alignment: Alignment(1, raised ? -.24 : 0),
-      child: Padding(
-        padding: const EdgeInsets.only(right: 8),
-        child: Text(
-          '@$author',
-          style: const TextStyle(color: Color(0xE6FFFFFF), fontSize: 8 * 4 / 3, shadows: [Shadow(color: Color(0x99000000), offset: Offset(1, 1), blurRadius: 2)]),
-        ),
+    child: LayoutBuilder(
+      builder: (context, box) => Stack(
+        children: [
+          if (logo)
+            Positioned(
+              top: 8,
+              right: 8,
+              child: Opacity(opacity: .92, child: Image.asset('assets/images/logo-horizontal-clair.webp', width: (box.maxWidth * .14).clamp(40.0, 80.0))),
+            ),
+          Align(
+            alignment: Alignment(1, raised ? -.24 : 0),
+            child: Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: Text(
+                '@$author',
+                style: const TextStyle(
+                  color: Color(0xE6FFFFFF),
+                  fontSize: 8 * 4 / 3,
+                  shadows: [Shadow(color: Color(0x99000000), offset: Offset(1, 1), blurRadius: 2)],
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     ),
   );

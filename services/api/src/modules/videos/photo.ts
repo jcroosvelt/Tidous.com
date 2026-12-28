@@ -23,7 +23,7 @@ export async function brandPhoto(source: Buffer, author: string) {
     .flatten({ background: '#000' }).raw().toBuffer({ resolveWithObject: true });
   const { width: w, height: h } = base.info;
   const margin = even(w * 0.025);
-  const logoWidth = even(Math.min(w * 0.21, Math.max(w, h) * 0.15));
+  const logoWidth = even(Math.min(w * 0.15, Math.max(w, h) * 0.11));
   // Le logo à 85 % d'opacité : seul le canal de transparence est réduit.
   const logo = await sharp(LOGO).resize(logoWidth).ensureAlpha().linear([1, 1, 1, 0.85], [0, 0, 0, 0]).png().toBuffer();
   // 8 pt sur un téléphone, où l'image occupe environ 360 points de large.

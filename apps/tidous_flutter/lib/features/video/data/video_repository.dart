@@ -94,6 +94,7 @@ class Video {
       isStory = j['isStory'] as bool? ?? false,
       seen = j['seen'] as bool? ?? false,
       overlayAuthor = j['overlayAuthor'] as bool? ?? false,
+      isShort = j['short'] as bool? ?? false,
       saved = j['saved'] as bool? ?? false,
       mine = j['mine'] as bool? ?? false,
       likes = j['likes'] as int? ?? 0,
@@ -118,6 +119,9 @@ class Video {
 
   /// Le pseudo n'est pas incrusté dans la vidéo : le lecteur l'affiche.
   final bool overlayAuthor;
+
+  /// Vidéo verticale courte, lue au format « reels ».
+  final bool isShort;
 
   final String id, title, description, status, author, visibility;
   final String? rejectionReason, thumbnailUrl, playbackUrl, previewUrl;

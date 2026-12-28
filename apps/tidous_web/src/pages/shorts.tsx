@@ -55,6 +55,7 @@ function Short({ short, active }: { short: Video; active: boolean }) {
   const [muted, setMuted] = useState(true);
   const [ready, setReady] = useState(false);
   const [broken, setBroken] = useState(false);
+  const [tall, setTall] = useState(false);
   const failed = broken || (!!detail && !url) || (!detail && !!query.error);
   const picture = !!url && isPicture(url);
   useSource(player, picture ? null : url, () => setBroken(true));
@@ -73,15 +74,16 @@ function Short({ short, active }: { short: Video; active: boolean }) {
   };
   return (
     <div class="short" onClick={tap}>
-      {url && !picture && <video ref={player} loop muted={muted} playsInline disablePictureInPicture onLoadedData={() => setReady(true)} onError={() => setBroken(true)} />}
+      {url && !picture && <video ref={player} class={tall ? 'tall' : ''} loop muted={muted} playsInline disablePictureInPicture onLoadedMetadata={(e) => setTall(e.currentTarget.videoHeight >= e.currentTarget.videoWidth * 1.5)} onLoadedData={() => setReady(true)} onError={() => setBroken(true)} />}
       {picture && <img src={url} alt={video.title} onLoad={() => setReady(true)} onError={() => setBroken(true)} />}
       {video.overlayAuthor && <span class="by">{`@${video.author}`}</span>}
       {!ready && <span class="short-wait">{failed ? <p>{tr('Lecture impossible sur cet appareil.')}</p> : <Spinner />}</span>}
       <div class="short-over" onClick={(e) => e.stopPropagation()}>
         <div class="short-head">
-          <Brand height={26} />
           <strong>{tr('Shorts')}</strong>
           <IconButton icon="search" label={tr('Rechercher')} onClick={() => go('/explorer')} />
+          <span class="grow" />
+          <Brand height={17} />
         </div>
         <div class="short-foot">
           {video.locked && (

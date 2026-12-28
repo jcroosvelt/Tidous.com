@@ -158,7 +158,8 @@ dialog.dialog { width: min(360px, calc(100% - 48px)); border-radius: 28px; backg
 .video-card { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 0; border: 0; background: none; text-align: left; }
 .video-card .frame { position: relative; display: block; aspect-ratio: 16 / 10; margin-bottom: 4px; }
 .video-card .frame .thumb { position: absolute; inset: 0; }
-.video-card .mark { position: absolute; display: flex; padding: 2px 6px; border-radius: 6px; background: #000000a6; color: #fff; font-size: 11px; font-weight: 700; }
+.video-card .marked { position: relative; }
+.mark { position: absolute; display: flex; padding: 2px 6px; border-radius: 6px; background: #000000a6; color: #fff; font-size: 11px; font-weight: 700; }
 .video-card .mark.time { right: 6px; bottom: 6px; }
 .video-card .mark.lock { left: 6px; top: 6px; color: var(--pink); }
 .video-card strong { font-size: 13px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -183,12 +184,27 @@ dialog.dialog { width: min(360px, calc(100% - 48px)); border-radius: 28px; backg
 .description { margin-top: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* Lecteur */
-.player { position: relative; width: 100%; height: clamp(200px, var(--height, 56vw), 460px); background: #000; border-radius: 16px; overflow: hidden; user-select: none; touch-action: manipulation; container-type: size; }
+.player { position: relative; width: 100%; aspect-ratio: 16 / 9; max-height: 75dvh; background: #000; border-radius: 16px; overflow: hidden; user-select: none; touch-action: manipulation; container-type: size; }
+/* Short : format « reels », l'image remplit un cadre vertical. */
+.player-box.reel .player { aspect-ratio: auto; max-height: none; height: min(80dvh, 177.78cqw); max-width: 45dvh; margin: 0 auto; }
+.player-box.reel { container-type: inline-size; }
+.player-box.reel .player.tall:not(:fullscreen):not(.full) video { object-fit: cover; }
+.player-box.reel .player.tall:not(:fullscreen):not(.full) .frame { width: 100%; height: 100%; }
+/* Sur téléphone, la vidéo occupe toute la largeur, comme sur YouTube. */
+@media (max-width: 699px) {
+  .watch > .player-box { margin: -16px -16px 0; }
+  .watch > .player-box .player { border-radius: 0; }
+  .watch > .player-box.reel .player { max-width: none; }
+}
+.marked { position: relative; }
+.logo-mark { position: absolute; top: 8px; right: 8px; width: 56px; height: auto; opacity: .92; filter: drop-shadow(0 1px 2px #000a); pointer-events: none; }
+.player .frame { container-type: size; }
+.player .frame .logo-mark { width: clamp(40px, 14cqw, 80px); }
 /* Commandes affichées : le pseudo monte un peu pour ne pas passer sous les boutons. */
 .player:has(.middle) .by { top: 38%; }
 .player .frame { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: min(100cqw, 100cqh * var(--ar)); height: min(100cqh, 100cqw / var(--ar)); pointer-events: none; }
 .player video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
-.player:fullscreen, .player.full { border-radius: 0; height: 100%; }
+.player:fullscreen, .player.full, .player-box.reel .player:fullscreen, .player-box.reel .player.full { border-radius: 0; height: 100%; aspect-ratio: auto; max-width: none; max-height: none; }
 .player.full { position: fixed; inset: 0; z-index: 40; }
 .player .zones { position: absolute; inset: 0; display: flex; }
 .player .zones button { flex: 1; border: 0; background: none; cursor: default; }
@@ -298,11 +314,16 @@ textarea.input { resize: vertical; }
 .shorts > section { height: 100%; scroll-snap-align: start; scroll-snap-stop: always; }
 .short { position: relative; height: 100%; max-width: 640px; margin: 0 auto; overflow: hidden; background: #000; color: #fff; }
 .short video, .short > img:not(.spinner) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+/* Format « reels » : une image au moins aussi haute que 2:3 remplit le cadre. */
+.short video.tall { object-fit: cover; }
+/* Sur grand écran, une colonne verticale comme les reels. */
+@media (min-width: 700px) { .short { max-width: calc((100dvh - var(--banner, 0px) - 64px) * 9 / 16); } }
 .short-wait { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
 .short-over { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 14px; pointer-events: none; background: linear-gradient(#00000066, transparent 13%, transparent 62%, #000000e6); }
 .short-head, .short-foot > * { pointer-events: auto; }
 .short-head { display: flex; align-items: center; gap: 8px; }
 .short-head strong { font-size: 18px; }
+.short-head .grow { flex: 1; }
 .short-foot { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .short-author { display: flex; align-items: center; gap: 10px; max-width: 100%; }
 .short-counts { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0; border: 0; background: none; color: #fff; }

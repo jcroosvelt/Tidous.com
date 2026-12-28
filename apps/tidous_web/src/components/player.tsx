@@ -2,7 +2,7 @@ import { useEffect, useReducer, useRef, useState } from 'preact/hooks';
 import { clock } from '../lib/format';
 import { tr } from '../lib/i18n';
 import { useSource } from '../lib/media';
-import { Icon, IconButton, Menu, Spinner } from '../ui/ui';
+import { Icon, IconButton, Mark, Menu, Spinner } from '../ui/ui';
 
 const SPOTS = [
   ['10%', '25%'],
@@ -13,7 +13,8 @@ const SPOTS = [
 const EVENTS = ['play', 'pause', 'timeupdate', 'progress', 'volumechange', 'ratechange', 'durationchange', 'ended', 'waiting', 'playing', 'canplay', 'seeked'];
 
 /** Lecteur Tidous : commandes dessinées pour Tidous, plein écran compris. */
-export function Player({ url, viewer, author, onDownload }: { url: string; viewer?: string; author?: string; onDownload?: () => void }) {
+/** `reel` : format vertical des Shorts ; sinon le format 16:9 des vidéos. */
+export function Player({ url, viewer, author, reel, onDownload }: { url: string; viewer?: string; author?: string; reel?: boolean; onDownload?: () => void }) {
   const video = useRef<HTMLVideoElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const hide = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -99,11 +100,10 @@ export function Player({ url, viewer, author, onDownload }: { url: string; viewe
 
   const ratio = (value: number) => `${duration ? Math.min(1, value / duration) * 100 : 0}%`;
   const spot = SPOTS[Math.floor(position / 10) % SPOTS.length]!;
-  const size = element?.videoWidth ? `${(100 * element.videoHeight) / element.videoWidth}cqw` : undefined;
 
   return (
-    <div style={{ containerType: 'inline-size' }}>
-      <div ref={box} class={full ? 'player full' : 'player'} style={size && !fullscreen ? { '--height': size } : undefined} onPointerMove={(e) => e.pointerType === 'mouse' && show()} onContextMenu={(e) => e.preventDefault()}>
+    <div class={reel ? 'player-box reel' : 'player-box'}>
+      <div ref={box} class={`player${full ? ' full' : ''}${element && element.videoHeight >= element.videoWidth * 1.5 ? ' tall' : ''}`} onPointerMove={(e) => e.pointerType === 'mouse' && show()} onContextMenu={(e) => e.preventDefault()}>
         <video
           ref={video}
           playsInline
@@ -123,6 +123,7 @@ export function Player({ url, viewer, author, onDownload }: { url: string; viewe
             {/* Le pseudo reste sur l'image elle-même, pas sur les bandes noires autour. */}
             {author && (
               <span class="frame" style={{ '--ar': element && element.videoHeight ? element.videoWidth / element.videoHeight : 16 / 9 }}>
+                <Mark />
                 <span class="by">{`@${author}`}</span>
               </span>
             )}

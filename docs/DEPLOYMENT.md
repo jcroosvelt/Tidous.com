@@ -94,7 +94,7 @@ Avant de payer : faire confirmer par écrit au support Bunny que le contenu pour
 1. Copier la clé du compte Bunny (`https://dash.bunny.net/account/api-key`).
 2. Dans le projet Vercel `tidous-api`, créer la variable `BUNNY_API_KEY` avec cette valeur (jamais dans le dépôt ni dans une discussion), puis publier de nouveau.
 
-Au démarrage, le serveur (`integrations/storage/bunny-setup.ts`) choisit la bibliothèque « Tidous… » ou la crée, pose le filigrane, active le MP4, le webhook, les liens signés et les requêtes d'un autre domaine, bloque la lecture par les pages de Bunny, et crée une zone de fichiers privée. `/health` répond alors `"bunny":"prêt"`, ou `"bunny":"erreur : …"` avec l'étape en échec.
+Au démarrage, le serveur (`integrations/storage/bunny-setup.ts`) choisit la bibliothèque « Tidous… » ou la crée, retire son filigrane (le logo est dessiné par le lecteur), active le MP4, le webhook, les liens signés et les requêtes d'un autre domaine, bloque la lecture par les pages de Bunny, et crée une zone de fichiers privée. `/health` répond alors `"bunny":"prêt"`, ou `"bunny":"erreur : …"` avec l'étape en échec.
 
 Cette clé donne tous les droits sur le compte Bunny. Pour s'en passer, fournir à la place `BUNNY_STREAM_LIBRARY_ID`, `BUNNY_STREAM_API_KEY`, `BUNNY_STREAM_CDN_HOSTNAME`, `BUNNY_STREAM_TOKEN_KEY`, `BUNNY_STORAGE_ZONE`, `BUNNY_STORAGE_PASSWORD` (et `BUNNY_STORAGE_HOSTNAME` hors région par défaut), et faire les réglages ci-dessus à la main.
 
@@ -107,7 +107,7 @@ Cette clé donne tous les droits sur le compte Bunny. Pour s'en passer, fournir 
 5. Télécharger avec un compte abonné à Tidous.
 6. Envoyer une pièce d'identité et la voir en administration.
 
-À savoir : le pseudo des vidéos est affiché par le lecteur, il n'est pas dans le fichier téléchargé (le filigrane Bunny est le même pour toute la bibliothèque). Les photos et les messages vocaux passent par le serveur, limité à 4 Mo par fichier ; le site et l'application réduisent les photos avant l'envoi.
+À savoir : le logo et le pseudo des vidéos sont affichés par le lecteur, ils ne sont pas dans le fichier téléchargé. Le filigrane de Bunny se règle en pourcentage de chaque image, le même pour toute la bibliothèque : il devient géant ou déformé sur les vidéos verticales. Une vidéo mise en ligne avant le retrait garde l'ancien filigrane : la supprimer et la republier. Les photos et les messages vocaux passent par le serveur, limité à 4 Mo par fichier ; le site et l'application réduisent les photos avant l'envoi.
 
 ## Connexion Google (site ; réglée le 28/12/2026, contrôle réel à faire)
 

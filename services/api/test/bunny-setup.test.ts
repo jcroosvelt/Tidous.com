@@ -26,8 +26,8 @@ beforeAll(async () => {
       const json = () => JSON.parse(body.toString()) as Record<string, unknown>;
       if (path === '/videolibrary') return reply(200, { Items: [{ Id: 7, Name: 'Autre' }, library] });
       if (path === '/videolibrary/42/watermark') {
-        expect(body.subarray(0, 4).toString('hex')).toBe('89504e47');
-        library.HasWatermark = true;
+        expect(req.method).toBe('DELETE');
+        library.HasWatermark = false;
         return reply(204);
       }
       if (path === '/videolibrary/42') {
@@ -55,7 +55,7 @@ afterAll(() => new Promise<void>((done) => server.close(() => done())));
 beforeEach(() => {
   writes = [];
   refuse = false;
-  library = { Id: 42, Name: 'Tidous stream', ApiKey: 'cle-bibliotheque', PullZoneId: 9, HasWatermark: false, EnableMP4Fallback: false, BlockNoneReferrer: true, AllowDirectPlay: true, PlayerTokenAuthenticationEnabled: false, WebhookUrl: null };
+  library = { Id: 42, Name: 'Tidous stream', ApiKey: 'cle-bibliotheque', PullZoneId: 9, HasWatermark: true, EnableMP4Fallback: false, BlockNoneReferrer: true, AllowDirectPlay: true, PlayerTokenAuthenticationEnabled: false, WebhookUrl: null };
   zone = { Hostnames: [{ Value: 'videos.exemple.com', IsSystemHostname: false }, { Value: 'vz-abc.b-cdn.net', IsSystemHostname: true }], ZoneSecurityEnabled: false, ZoneSecurityKey: 'cle-des-liens', ZoneSecurityIncludeHashRemoteIP: false, EnableAccessControlOriginHeader: false, AccessControlOriginHeaderExtensions: ['woff2'] };
   // Une zone diffusée au public ne doit jamais recevoir les pièces d'identité.
   storageZones = [{ Name: 'tidous-public', Password: 'x', StorageHostname: 'storage.bunnycdn.com', Deleted: false, PullZones: [{ Id: 1 }] }];
@@ -74,7 +74,7 @@ describe('réglage automatique de Bunny', () => {
     expect(first.bunnyStream).toEqual({ apiUrl: 'https://video.bunnycdn.com', libraryId: '42', apiKey: 'cle-bibliotheque', cdnHost: 'vz-abc.b-cdn.net', tokenKey: 'cle-des-liens' });
     expect(first.bunnyStorage!.zone).toMatch(/^tidous-files-[0-9a-f]{8}$/);
     expect(first.bunnyStorage).toMatchObject({ url: 'https://storage.bunnycdn.com', password: 'mot-de-passe-neuf' });
-    expect(library).toMatchObject({ HasWatermark: true, EnableMP4Fallback: true, BlockNoneReferrer: false, AllowDirectPlay: false, PlayerTokenAuthenticationEnabled: true, WebhookUrl: 'https://api.exemple.com/v1/webhooks/bunny' });
+    expect(library).toMatchObject({ HasWatermark: false, EnableMP4Fallback: true, BlockNoneReferrer: false, AllowDirectPlay: false, PlayerTokenAuthenticationEnabled: true, WebhookUrl: 'https://api.exemple.com/v1/webhooks/bunny' });
     expect(zone).toMatchObject({ ZoneSecurityEnabled: true, EnableAccessControlOriginHeader: true });
     expect(zone.AccessControlOriginHeaderExtensions).toEqual(['woff2', 'mp4', 'm3u8', 'ts', 'm4s', 'webp', 'jpg']);
 

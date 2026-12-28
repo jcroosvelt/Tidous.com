@@ -32,8 +32,10 @@ export type Video = {
   thumbnailUrl: string | null;
   playbackUrl: string | null;
   previewUrl: string | null;
-  /** Vrai quand le pseudo n'est pas incrusté dans la vidéo : le lecteur l'affiche. */
+  /** Vrai quand le logo et le pseudo ne sont pas incrustés dans la vidéo : le lecteur les affiche. */
   overlayAuthor?: boolean;
+  /** Vidéo verticale courte. */
+  short?: boolean;
   groupCount: number;
   group: { id: string; kind: string; thumbnailUrl: string | null }[];
 };

@@ -23,7 +23,7 @@ const even = (n: number) => Math.max(2, Math.round(n / 2) * 2);
 function branded(width: number, height: number, max: number, author: string, y: 'bottom' | 'middle') {
   const ratio = Math.min(1, max / Math.max(width, height));
   const w = even(width * ratio), h = even(height * ratio);
-  const logo = even(Math.min(w * 0.21, Math.max(w, h) * 0.15));
+  const logo = even(Math.min(w * 0.15, Math.max(w, h) * 0.11));
   const margin = even(w * 0.025);
   // 8 pt sur un téléphone, où l'image occupe environ 360 points de large.
   const size = Math.max(8, Math.round((w * 8) / 360));

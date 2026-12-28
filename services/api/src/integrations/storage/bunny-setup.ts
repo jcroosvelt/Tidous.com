@@ -1,6 +1,4 @@
 import { randomBytes } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
-import { fileURLToPath } from 'node:url';
 import type { Config } from '../../config/env.js';
 
 /**
@@ -9,7 +7,6 @@ import type { Config } from '../../config/env.js';
  * Les champs suivent les types officiels « @bunny.net/openapi-client ».
  */
 
-const WATERMARK = fileURLToPath(new URL('../../../assets/watermark.png', import.meta.url));
 /** Extensions que le site lit ou télécharge depuis un autre domaine. */
 const CORS = ['mp4', 'm3u8', 'ts', 'm4s', 'webp', 'jpg'];
 
@@ -48,13 +45,13 @@ const items = <T>(page: Page<T>): T[] => (Array.isArray(page) ? page : (page.Ite
 class Step extends Error {}
 
 function client(account: NonNullable<Config['bunnyAccount']>) {
-  return async <T>(step: string, path: string, init: { method?: string; json?: unknown; body?: Uint8Array<ArrayBuffer>; type?: string } = {}): Promise<T> => {
+  return async <T>(step: string, path: string, init: { method?: string; json?: unknown } = {}): Promise<T> => {
     let response: Response;
     try {
       response = await fetch(`${account.apiUrl}${path}`, {
         method: init.method ?? 'GET',
-        headers: { AccessKey: account.apiKey, accept: 'application/json', ...(init.json !== undefined && { 'content-type': 'application/json' }), ...(init.type && { 'content-type': init.type }) },
-        body: init.json !== undefined ? JSON.stringify(init.json) : init.body,
+        headers: { AccessKey: account.apiKey, accept: 'application/json', ...(init.json !== undefined && { 'content-type': 'application/json' }) },
+        body: init.json !== undefined ? JSON.stringify(init.json) : undefined,
         signal: AbortSignal.timeout(10_000),
       });
     } catch {
@@ -76,10 +73,11 @@ async function stream(account: NonNullable<Config['bunnyAccount']>): Promise<Non
   found ??= await call<Library>('création de la bibliothèque', '/videolibrary', { method: 'POST', json: { Name: 'Tidous stream' } });
   let library = await call<Library>('lecture de la bibliothèque', `/videolibrary/${found.Id}`);
 
-  if (!library.HasWatermark) {
-    await call('filigrane', `/videolibrary/${library.Id}/watermark`, { method: 'PUT', body: new Uint8Array(await readFile(WATERMARK)), type: 'image/png' });
-    // En haut à droite, 20 % de la largeur, comme sur les photos.
-    await call('position du filigrane', `/videolibrary/${library.Id}`, { method: 'POST', json: { WatermarkPositionLeft: 77, WatermarkPositionTop: 3, WatermarkWidth: 20 } });
+  // Le filigrane de Bunny se règle en pourcentage de chaque image : il déforme le logo et le rend géant sur les
+  // vidéos verticales. Il est retiré ; le lecteur dessine le logo, petit, en haut à droite.
+  if (library.HasWatermark) {
+    await call('retrait du filigrane', `/videolibrary/${library.Id}/watermark`, { method: 'DELETE' });
+    library.HasWatermark = false;
   }
   const webhook = account.webhookUrl ?? library.WebhookUrl;
   // Sans jeton de lecteur et sans lecture directe désactivée, n'importe qui regarderait par la page de Bunny.

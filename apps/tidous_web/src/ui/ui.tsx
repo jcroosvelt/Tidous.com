@@ -13,6 +13,9 @@ export function Icon({ name, size = 24, label, color }: { name: IconName; size?:
   return <span class="icon" style={{ width: `${size}px`, height: `${size}px`, color }} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true} dangerouslySetInnerHTML={{ __html: icons[name] }} />;
 }
 
+/** Le logo posé sur une publication, petit, en haut à droite. */
+export const Mark = () => <img class="logo-mark" src={logo} alt="" />;
+
 export const Brand = ({ height = 32 }: { height?: number }) => <img class="brand" src={logo} alt="Tidous" style={{ height: `${height}px` }} />;
 
 type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'icon'> & { variant?: 'filled' | 'text' | 'outlined' | 'tonal'; icon?: IconName; small?: boolean; block?: boolean };

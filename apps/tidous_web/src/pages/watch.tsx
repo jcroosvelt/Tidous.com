@@ -14,7 +14,7 @@ import { PlaylistBar, PlaylistSheet } from '../components/playlists';
 import { Player, PlayerPlaceholder } from '../components/player';
 import { ReportSheet } from '../components/report';
 import { Suggestions } from '../components/suggestions';
-import { AppBar, Avatar, BackButton, Button, Center, Icon, IconButton, Spinner, Tile, toast } from '../ui/ui';
+import { AppBar, Avatar, BackButton, Button, Center, Icon, IconButton, Spinner, Tile, toast, Mark } from '../ui/ui';
 import type { IconName } from '../ui/icons';
 
 /** Le fichier est reçu par la page puis remis au navigateur, qui reste sur Tidous. */
@@ -110,9 +110,12 @@ function Publication({ video, playlist, user }: { video: Video; playlist: string
       ) : src ? (
         isPicture(src) ? (
           // Aperçu animé d'une vidéo verrouillée, ou montrée à un visiteur.
-          <img class="photo" src={src} alt={video.title} />
+          <div class="marked">
+            <img class="photo" src={src} alt={video.title} />
+            {video.overlayAuthor && <Mark />}
+          </div>
         ) : (
-          <Player key={sameMedia(src)} url={src} viewer={user?.username} author={video.overlayAuthor ? video.author : undefined} onDownload={video.status === 'published' && !video.locked ? () => void download() : undefined} />
+          <Player key={sameMedia(src)} url={src} viewer={user?.username} author={video.overlayAuthor ? video.author : undefined} reel={video.short} onDownload={video.status === 'published' && !video.locked ? () => void download() : undefined} />
         )
       ) : (
         <PlayerPlaceholder />

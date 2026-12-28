@@ -74,16 +74,19 @@ class _ShortState extends ConsumerState<_Short> {
     if (isPicture(url)) return;
     final controller = mediaController(url);
     _controller = controller;
-    controller.initialize().then((_) async {
-      if (!mounted) return;
-      await controller.setLooping(true);
-      // Sur le Web, la lecture automatique n'est permise que sans le son.
-      await controller.setVolume(0);
-      if (widget.active) await controller.play();
-      setState(() {});
-    }, onError: (Object _) {
-      if (mounted) setState(() => _failed = true);
-    });
+    controller.initialize().then(
+      (_) async {
+        if (!mounted) return;
+        await controller.setLooping(true);
+        // Sur le Web, la lecture automatique n'est permise que sans le son.
+        await controller.setVolume(0);
+        if (widget.active) await controller.play();
+        setState(() {});
+      },
+      onError: (Object _) {
+        if (mounted) setState(() => _failed = true);
+      },
+    );
   }
 
   @override
@@ -119,17 +122,25 @@ class _ShortState extends ConsumerState<_Short> {
         fit: StackFit.expand,
         children: [
           if (_url case final url? when isPicture(url))
-            Image.network(url, fit: BoxFit.contain, errorBuilder: (_, _, _) => const Icon(Icons.broken_image_outlined, size: 64, color: Colors.white))
+            Image.network(
+              url,
+              fit: BoxFit.contain,
+              errorBuilder: (_, _, _) => const Icon(Icons.broken_image_outlined, size: 64, color: Colors.white),
+            )
           else if (ready)
             FittedBox(
-              fit: BoxFit.contain,
+              // Format « reels » : une image au moins aussi haute que 2:3 remplit l'écran.
+              fit: controller.value.aspectRatio <= 2 / 3 ? BoxFit.cover : BoxFit.contain,
+              clipBehavior: Clip.hardEdge,
               child: SizedBox(width: controller.value.size.width, height: controller.value.size.height, child: VideoPlayer(controller)),
             )
           else if (_failed || (detail != null && _url == null) || ref.watch(videoProvider(widget.short.id)).hasError)
-            Center(child: Text(tr('Lecture impossible sur cet appareil.'), style: const TextStyle(color: Colors.white)))
+            Center(
+              child: Text(tr('Lecture impossible sur cet appareil.'), style: const TextStyle(color: Colors.white)),
+            )
           else
             const Center(child: Loading()),
-          if (video.overlayAuthor) AuthorOverlay(video.author),
+          if (video.overlayAuthor) AuthorOverlay(video.author, logo: false),
           // Voiles sombres pour que le texte reste lisible sur une image claire.
           const IgnorePointer(
             child: DecoratedBox(
@@ -151,8 +162,6 @@ class _ShortState extends ConsumerState<_Short> {
                 children: [
                   Row(
                     children: [
-                      const Brand(height: 26),
-                      const SizedBox(width: 8),
                       Text(
                         tr('Shorts'),
                         style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Colors.white),
@@ -162,6 +171,8 @@ class _ShortState extends ConsumerState<_Short> {
                         icon: const Icon(Icons.search, color: Colors.white),
                         onPressed: () => context.go('/explorer'),
                       ),
+                      const Spacer(),
+                      const Brand(height: 17),
                     ],
                   ),
                   const Spacer(),

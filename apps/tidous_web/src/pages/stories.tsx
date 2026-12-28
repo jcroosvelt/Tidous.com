@@ -5,7 +5,7 @@ import { invalidate } from '../lib/query';
 import { back } from '../lib/router';
 import { useStories, useVideo, type Video } from '../lib/video';
 import { ReportSheet } from '../components/report';
-import { Avatar, Center, Icon, IconButton, Spinner } from '../ui/ui';
+import { Avatar, Center, Icon, IconButton, Spinner, Mark } from '../ui/ui';
 
 /** Lecture plein écran des stories d'un auteur. */
 export function StoryPage({ author }: { author: string }) {
@@ -102,7 +102,12 @@ function Media({ id, paused, onDone }: { id: string; paused: boolean; onDone: ()
           {tr('Aperçu : contenu réservé')}
         </span>
       )}
-      {story.overlayAuthor && <span class="by">{`@${story.author}`}</span>}
+      {story.overlayAuthor && (
+        <>
+          <Mark />
+          <span class="by">{`@${story.author}`}</span>
+        </>
+      )}
       {!still && url && (
         <IconButton
           class="story-sound"
