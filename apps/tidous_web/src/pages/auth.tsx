@@ -181,6 +181,7 @@ export function LoginPage() {
         <>
           {link(tr('Mot de passe oublié ?'), () => go('/mot-de-passe'))}
           {link(tr('Créer un compte'), () => go('/inscription'))}
+          {link(tr('Aide'), () => go('/aide'))}
         </>
       }
     >

@@ -1296,4 +1296,5 @@ const translations = <String, List<String>>{
   ],
   'Tendances': ['Trending', 'Tendencias', 'Em alta'],
   'Récentes': ['Latest', 'Recientes', 'Recentes'],
+  'Aide': ['Help', 'Ayuda', 'Ajuda'],
 };

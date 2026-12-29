@@ -54,7 +54,8 @@ export function Drawer({ user }: { user: Profile }) {
     [tr('Mes achats'), 'receipt_long_outlined', '/achats'],
     [tr('Icône de l’app'), 'apps', '/icone'],
     [tr('Paramètres'), 'settings_outlined', '/parametres'],
-    [tr('Politique de confidentialité'), 'help_outline', null],
+    [tr('Aide'), 'help_outline', '/aide'],
+    [tr('Politique de confidentialité'), 'privacy_tip_outlined', null],
     ...(creator
       ? ([
           ['Studio', 'dashboard_outlined', '/studio'],

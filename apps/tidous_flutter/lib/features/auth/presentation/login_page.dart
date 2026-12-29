@@ -38,6 +38,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       children: [
         TextButton(onPressed: () => context.go('/mot-de-passe'), child: Text(tr('Mot de passe oublié ?'))),
         TextButton(onPressed: () => context.go('/inscription'), child: Text(tr('Créer un compte'))),
+        TextButton(onPressed: () => context.push('/aide'), child: Text(tr('Aide'))),
       ],
     ),
     children: [

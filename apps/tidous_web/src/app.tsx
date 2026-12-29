@@ -30,6 +30,7 @@ import { ShortsPage } from './pages/shorts';
 import { StoryPage } from './pages/stories';
 import { ExplorePage } from './pages/explore';
 import { adultConfirmed, AgeGate, previewOpened } from './pages/gate';
+import { HelpPage } from './pages/help';
 import { HomePage } from './pages/home';
 import { SharedPage } from './pages/shared';
 import { Splash } from './pages/splash';
@@ -47,6 +48,8 @@ function Page({ path, query, user }: { path: string; query: URLSearchParams; use
       return <RegisterPage />;
     case 'mot-de-passe':
       return <ForgotPasswordPage />;
+    case 'aide':
+      return <HelpPage user={user} />;
     case 'explorer':
       return <ExplorePage signedIn={!!user} />;
     case 'video': {

@@ -17,6 +17,7 @@ import '../../features/billing/presentation/finance_page.dart';
 import '../../features/billing/presentation/plans_page.dart';
 import '../../features/billing/presentation/purchases_page.dart';
 import '../../features/creator_channel/presentation/channel_page.dart';
+import '../../features/help/help_page.dart';
 import '../../features/legal/legal_pages.dart';
 import '../../features/discovery/presentation/explore_page.dart';
 import '../../features/home/presentation/home_page.dart';
@@ -54,8 +55,8 @@ import '../../features/requests/presentation/requests_page.dart';
 String? guard({required bool loading, required bool signedIn, required String path}) {
   if (loading) return path == '/chargement' ? null : '/chargement';
   final authPage = path == '/connexion' || path == '/inscription' || path == '/mot-de-passe';
-  // Sans compte : accueil, exploration, aperçus et confidentialité seulement.
-  final open = path == '/' || path == '/explorer' || path == '/confidentialite' || path == '/conditions' || path.startsWith('/video/') || path.startsWith('/c/');
+  // Sans compte : accueil, exploration, aperçus, aide et confidentialité seulement.
+  final open = path == '/' || path == '/explorer' || path == '/aide' || path == '/confidentialite' || path == '/conditions' || path.startsWith('/video/') || path.startsWith('/c/');
   if (!signedIn) {
     if (path == '/chargement') return '/';
     return authPage || open ? null : '/connexion';
@@ -92,6 +93,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     },
     errorBuilder: (_, _) => const NotFoundPage(),
     routes: [
+      GoRoute(path: '/aide', builder: (_, _) => const HelpPage()),
       GoRoute(path: '/confidentialite', builder: (_, _) => const LegalPage()),
       GoRoute(path: '/conditions', builder: (_, _) => const LegalPage(terms: true)),
       GoRoute(

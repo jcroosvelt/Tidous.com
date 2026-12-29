@@ -29,6 +29,7 @@ class AppDrawer extends ConsumerWidget {
     ('Mes achats', Icons.receipt_long_outlined, '/achats'),
     ('Icône de l’app', Icons.apps, '/icone'),
     ('Paramètres', Icons.settings_outlined, '/parametres'),
+    ('Aide', Icons.help_outline, '/aide'),
     ('Politique de confidentialité', Icons.privacy_tip_outlined, '/confidentialite'),
   ];
 

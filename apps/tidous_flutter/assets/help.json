@@ -1,0 +1,451 @@
+[
+ {
+  "title": {
+   "fr": "Votre compte",
+   "en": "Your account",
+   "es": "Su cuenta",
+   "pt": "Sua conta"
+  },
+  "items": [
+   {
+    "q": {
+     "fr": "Comment créer un compte ?",
+     "en": "How do I create an account?",
+     "es": "¿Cómo crear una cuenta?",
+     "pt": "Como criar uma conta?"
+    },
+    "a": {
+     "fr": "Sur l’écran de connexion, touchez « Créer un compte » ou utilisez Google. Vous donnez votre vraie date de naissance (18 ans ou plus) et vous choisissez un pseudo, que les autres verront.",
+     "en": "On the sign-in screen, tap “Create an account” or use Google. You give your real date of birth (18 or over) and choose a username, which others will see.",
+     "es": "En la pantalla de inicio de sesión, toque « Crear una cuenta » o use Google. Indica su fecha de nacimiento real (18 años o más) y elige un nombre de usuario, que verán los demás.",
+     "pt": "Na tela de entrada, toque em « Criar uma conta » ou use o Google. Você informa sua data de nascimento real (18 anos ou mais) e escolhe um nome de usuário, que os outros vão ver."
+    }
+   },
+   {
+    "q": {
+     "fr": "J’ai oublié mon mot de passe",
+     "en": "I forgot my password",
+     "es": "He olvidado mi contraseña",
+     "pt": "Esqueci minha senha"
+    },
+    "a": {
+     "fr": "Touchez « Mot de passe oublié ? » sur l’écran de connexion : un code vous est envoyé par e-mail. Si l’écran répond que l’envoi d’e-mails n’est pas encore activé, cette récupération n’est pas disponible pour l’instant.",
+     "en": "Tap “Forgot password?” on the sign-in screen: a code is sent to you by email. If the screen says that sending email is not switched on yet, this recovery is not available for now.",
+     "es": "Toque « ¿Olvidó su contraseña? » en la pantalla de inicio de sesión: recibirá un código por correo. Si la pantalla indica que el envío de correos aún no está activado, esta recuperación no está disponible por ahora.",
+     "pt": "Toque em « Esqueceu a senha? » na tela de entrada: um código é enviado por e-mail. Se a tela disser que o envio de e-mails ainda não está ativado, essa recuperação não está disponível por enquanto."
+    },
+    "to": "/mot-de-passe",
+    "label": "Mot de passe oublié ?",
+    "who": "visitor"
+   },
+   {
+    "q": {
+     "fr": "Comment protéger mon compte ?",
+     "en": "How do I protect my account?",
+     "es": "¿Cómo proteger mi cuenta?",
+     "pt": "Como proteger minha conta?"
+    },
+    "a": {
+     "fr": "Dans les Paramètres, vous pouvez changer votre mot de passe et voir les appareils connectés à votre compte. Déconnectez ceux que vous ne reconnaissez pas.",
+     "en": "In Settings, you can change your password and see the devices signed in to your account. Sign out the ones you don’t recognise.",
+     "es": "En Ajustes puede cambiar su contraseña y ver los dispositivos conectados a su cuenta. Desconecte los que no reconozca.",
+     "pt": "Nas Configurações, você pode mudar a senha e ver os aparelhos conectados à sua conta. Desconecte os que não reconhecer."
+    },
+    "to": "/appareils",
+    "label": "Mes appareils connectés",
+    "who": "member"
+   },
+   {
+    "q": {
+     "fr": "Comment changer la langue ?",
+     "en": "How do I change the language?",
+     "es": "¿Cómo cambiar el idioma?",
+     "pt": "Como mudar o idioma?"
+    },
+    "a": {
+     "fr": "Dans les Paramètres : français, anglais, espagnol ou portugais.",
+     "en": "In Settings: French, English, Spanish or Portuguese.",
+     "es": "En Ajustes: francés, inglés, español o portugués.",
+     "pt": "Nas Configurações: francês, inglês, espanhol ou português."
+    },
+    "to": "/parametres",
+    "label": "Paramètres",
+    "who": "member"
+   },
+   {
+    "q": {
+     "fr": "Comment supprimer mon compte ?",
+     "en": "How do I delete my account?",
+     "es": "¿Cómo eliminar mi cuenta?",
+     "pt": "Como excluir minha conta?"
+    },
+    "a": {
+     "fr": "Paramètres, puis « Supprimer mon compte ». Votre nom, votre e-mail et votre date de naissance sont effacés, vos publications et commentaires disparaissent. Les achats et ce que la loi oblige à garder sont conservés. Un créateur attend d’abord le paiement de ses revenus, et une commande privée payée doit être livrée ou remboursée.",
+     "en": "Settings, then “Delete my account”. Your name, email and date of birth are erased, and your posts and comments disappear. Purchases and whatever the law requires are kept. A creator is paid their earnings first, and a paid private order must be delivered or refunded.",
+     "es": "Ajustes y después « Eliminar mi cuenta ». Se borran su nombre, correo y fecha de nacimiento, y desaparecen sus publicaciones y comentarios. Se conservan las compras y lo que la ley obliga a guardar. Un creador cobra antes sus ingresos pendientes, y un encargo privado pagado debe entregarse o reembolsarse.",
+     "pt": "Configurações e depois « Excluir minha conta ». Seu nome, e-mail e data de nascimento são apagados, e suas publicações e comentários desaparecem. As compras e o que a lei obriga a guardar são mantidos. Um criador recebe antes a receita pendente, e uma encomenda privada paga precisa ser entregue ou reembolsada."
+    },
+    "to": "/supprimer-compte",
+    "label": "Supprimer mon compte",
+    "who": "member"
+   }
+  ]
+ },
+ {
+  "title": {
+   "fr": "Regarder",
+   "en": "Watching",
+   "es": "Ver contenido",
+   "pt": "Assistir"
+  },
+  "items": [
+   {
+    "q": {
+     "fr": "Faut-il un compte pour regarder ?",
+     "en": "Do I need an account to watch?",
+     "es": "¿Necesito una cuenta para ver?",
+     "pt": "É preciso ter conta para assistir?"
+    },
+    "a": {
+     "fr": "Sans compte, vous voyez l’accueil, l’exploration et des aperçus. Pour regarder une publication en entier, connectez-vous.",
+     "en": "Without an account you see the home page, Explore and previews. To watch a whole post, sign in.",
+     "es": "Sin cuenta puede ver el inicio, Explorar y vistas previas. Para ver una publicación entera, inicie sesión.",
+     "pt": "Sem conta você vê o início, o Explorar e prévias. Para assistir a uma publicação inteira, entre na sua conta."
+    }
+   },
+   {
+    "q": {
+     "fr": "Pourquoi une publication est-elle verrouillée ?",
+     "en": "Why is a post locked?",
+     "es": "¿Por qué está bloqueada una publicación?",
+     "pt": "Por que uma publicação está bloqueada?"
+    },
+    "a": {
+     "fr": "Son créateur l’a réservée à ses abonnés ou la vend à l’unité. Le prix est affiché avant l’achat.",
+     "en": "Its creator keeps it for their subscribers or sells it on its own. The price is shown before you buy.",
+     "es": "Su creador la reserva a sus suscriptores o la vende por separado. El precio se muestra antes de comprar.",
+     "pt": "O criador a reservou para os assinantes ou a vende separadamente. O preço aparece antes da compra."
+    }
+   },
+   {
+    "q": {
+     "fr": "Puis-je télécharger ou faire une capture d’écran ?",
+     "en": "Can I download or take a screenshot?",
+     "es": "¿Puedo descargar o hacer una captura de pantalla?",
+     "pt": "Posso baixar ou fazer captura de tela?"
+    },
+    "a": {
+     "fr": "Seulement avec l’abonnement Tidous, qui est différent de l’abonnement à un créateur. Les fichiers sont pour votre usage personnel : il est interdit de les redistribuer.",
+     "en": "Only with the Tidous subscription, which is not the same as subscribing to a creator. Files are for your own use: sharing them on is forbidden.",
+     "es": "Solo con la suscripción Tidous, que es distinta de la suscripción a un creador. Los archivos son para su uso personal: está prohibido redistribuirlos.",
+     "pt": "Só com a assinatura Tidous, que é diferente da assinatura de um criador. Os arquivos são para uso pessoal: é proibido redistribuí-los."
+    },
+    "to": "/abonnement",
+    "label": "Abonnements",
+    "who": "member"
+   },
+   {
+    "q": {
+     "fr": "Comment retrouver une vidéo ?",
+     "en": "How do I find a video again?",
+     "es": "¿Cómo volver a encontrar un vídeo?",
+     "pt": "Como encontrar um vídeo de novo?"
+    },
+    "a": {
+     "fr": "Touchez le signet sous la publication : elle va dans « Enregistrés ». Ce que vous avez regardé est dans « Historique ».",
+     "en": "Tap the bookmark under the post: it goes to “Saved”. What you have watched is in “History”.",
+     "es": "Toque el marcador bajo la publicación: va a « Guardados ». Lo que ha visto está en « Historial ».",
+     "pt": "Toque no marcador abaixo da publicação: ela vai para « Salvos ». O que você já assistiu está em « Histórico »."
+    },
+    "to": "/enregistres",
+    "label": "Enregistrés",
+    "who": "member"
+   }
+  ]
+ },
+ {
+  "title": {
+   "fr": "Achats et abonnements",
+   "en": "Purchases and subscriptions",
+   "es": "Compras y suscripciones",
+   "pt": "Compras e assinaturas"
+  },
+  "items": [
+   {
+    "q": {
+     "fr": "Quels sont les abonnements ?",
+     "en": "What subscriptions are there?",
+     "es": "¿Qué suscripciones hay?",
+     "pt": "Quais assinaturas existem?"
+    },
+    "a": {
+     "fr": "L’abonnement Tidous, au mois ou à l’année, permet de télécharger, de faire des captures d’écran et de changer l’icône de l’application. L’abonnement à un créateur ouvre les publications qu’il réserve à ses abonnés ; il en fixe le prix et la durée.",
+     "en": "The Tidous subscription, monthly or yearly, lets you download, take screenshots and change the app icon. A creator subscription opens the posts they keep for subscribers; the creator sets the price and length.",
+     "es": "La suscripción Tidous, mensual o anual, permite descargar, hacer capturas de pantalla y cambiar el icono de la aplicación. La suscripción a un creador abre las publicaciones que reserva a sus suscriptores; el creador fija el precio y la duración.",
+     "pt": "A assinatura Tidous, mensal ou anual, permite baixar, fazer capturas de tela e mudar o ícone do aplicativo. A assinatura de um criador abre as publicações reservadas aos assinantes; é o criador que define o preço e a duração."
+    }
+   },
+   {
+    "q": {
+     "fr": "Comment payer ?",
+     "en": "How do I pay?",
+     "es": "¿Cómo pagar?",
+     "pt": "Como pagar?"
+    },
+    "a": {
+     "fr": "En Haïti, les prix sont affichés en gourdes et en dollars ; ailleurs, en dollars. Au moment de payer, l’écran montre les moyens disponibles (MonCash, NatCash, carte bancaire). S’il indique que le paiement n’est pas encore activé, aucun achat n’est possible pour l’instant.",
+     "en": "In Haiti, prices are shown in gourdes and dollars; elsewhere, in dollars. When you pay, the screen shows the methods available (MonCash, NatCash, bank card). If it says payment is not switched on yet, nothing can be bought for now.",
+     "es": "En Haití los precios se muestran en gourdes y dólares; en otros países, en dólares. Al pagar, la pantalla muestra los medios disponibles (MonCash, NatCash, tarjeta bancaria). Si indica que el pago aún no está activado, por ahora no se puede comprar.",
+     "pt": "No Haiti os preços aparecem em gourdes e dólares; em outros países, em dólares. Na hora de pagar, a tela mostra os meios disponíveis (MonCash, NatCash, cartão). Se ela disser que o pagamento ainda não está ativado, por enquanto não é possível comprar."
+    }
+   },
+   {
+    "q": {
+     "fr": "Comment arrêter un abonnement ?",
+     "en": "How do I stop a subscription?",
+     "es": "¿Cómo cancelar una suscripción?",
+     "pt": "Como cancelar uma assinatura?"
+    },
+    "a": {
+     "fr": "Un abonnement se renouvelle tout seul. Pour l’arrêter, ouvrez « Mes achats » et annulez le renouvellement. Vous gardez l’accès jusqu’à la fin de la période payée.",
+     "en": "A subscription renews by itself. To stop it, open “My purchases” and cancel the renewal. You keep access until the end of the paid period.",
+     "es": "Una suscripción se renueva sola. Para detenerla, abra « Mis compras » y cancele la renovación. Conserva el acceso hasta el final del periodo pagado.",
+     "pt": "A assinatura se renova sozinha. Para parar, abra « Minhas compras » e cancele a renovação. O acesso continua até o fim do período pago."
+    },
+    "to": "/achats",
+    "label": "Mes achats",
+    "who": "member"
+   },
+   {
+    "q": {
+     "fr": "Comment commander des vidéos ou photos en privé ?",
+     "en": "How do I order private videos or photos?",
+     "es": "¿Cómo encargar vídeos o fotos en privado?",
+     "pt": "Como encomendar vídeos ou fotos em privado?"
+    },
+    "a": {
+     "fr": "Sur la chaîne d’un créateur qui prend des commandes, décrivez ce que vous voulez. Il propose un prix et un délai ; après votre paiement, vous seul verrez la livraison, dans « Commandes privées ». En cas de retard, vous pouvez demander un remboursement à l’équipe. La description n’est pas chiffrée.",
+     "en": "On the channel of a creator who takes orders, describe what you want. They offer a price and a delivery time; once you have paid, only you will see the delivery, in “Custom orders”. If it is late, you can ask the team for a refund. The description is not encrypted.",
+     "es": "En el canal de un creador que acepta encargos, describa lo que quiere. Él propone un precio y un plazo; tras el pago, solo usted verá la entrega, en « Pedidos privados ». Si se retrasa, puede pedir un reembolso al equipo. La descripción no está cifrada.",
+     "pt": "No canal de um criador que aceita encomendas, descreva o que você quer. Ele propõe um preço e um prazo; depois do pagamento, só você verá a entrega, em « Encomendas privadas ». Se atrasar, você pode pedir o reembolso à equipe. A descrição não é criptografada."
+    },
+    "to": "/commandes",
+    "label": "Commandes privées",
+    "who": "member"
+   }
+  ]
+ },
+ {
+  "title": {
+   "fr": "Publier",
+   "en": "Posting",
+   "es": "Publicar",
+   "pt": "Publicar"
+  },
+  "items": [
+   {
+    "q": {
+     "fr": "Comment devenir créateur ?",
+     "en": "How do I become a creator?",
+     "es": "¿Cómo ser creador?",
+     "pt": "Como virar criador?"
+    },
+    "a": {
+     "fr": "Ouvrez « Devenir créateur » et envoyez votre pièce d’identité. La vérification se fait une seule fois ; seul un administrateur voit la pièce. Sans elle, vous pouvez regarder et commenter, mais pas publier.",
+     "en": "Open “Become a creator” and send your ID document. It is checked once; only an administrator sees it. Without it you can watch and comment, but not post.",
+     "es": "Abra « Ser creador » y envíe su documento de identidad. Se verifica una sola vez; solo un administrador lo ve. Sin él puede ver y comentar, pero no publicar.",
+     "pt": "Abra « Tornar-se criador » e envie seu documento de identidade. Ele é verificado uma única vez; só um administrador o vê. Sem ele você pode assistir e comentar, mas não publicar."
+    },
+    "to": "/publier",
+    "label": "Devenir créateur",
+    "who": "viewer"
+   },
+   {
+    "q": {
+     "fr": "Que puis-je publier ?",
+     "en": "What can I post?",
+     "es": "¿Qué puedo publicar?",
+     "pt": "O que posso publicar?"
+    },
+    "a": {
+     "fr": "Des contenus dont vous avez les droits, avec uniquement des adultes déclarés et d’accord pour être filmés et montrés. Tout contenu montrant ou suggérant un mineur, ou diffusé sans accord, est interdit. Les règles complètes sont dans les Conditions d’utilisation.",
+     "en": "Content you own the rights to, showing only declared adults who agreed to be filmed and shown. Anything showing or suggesting a minor, or shared without consent, is forbidden. The full rules are in the Terms of use.",
+     "es": "Contenidos cuyos derechos tiene, solo con adultos declarados que aceptaron ser grabados y mostrados. Está prohibido todo lo que muestre o sugiera a un menor, o que se difunda sin consentimiento. Las reglas completas están en las Condiciones de uso.",
+     "pt": "Conteúdo sobre o qual você tem direitos, apenas com adultos declarados que aceitaram ser filmados e mostrados. É proibido tudo que mostre ou sugira um menor, ou que seja divulgado sem consentimento. As regras completas estão nos Termos de uso."
+    }
+   },
+   {
+    "q": {
+     "fr": "Quand ma publication apparaît-elle ?",
+     "en": "When does my post appear?",
+     "es": "¿Cuándo aparece mi publicación?",
+     "pt": "Quando minha publicação aparece?"
+    },
+    "a": {
+     "fr": "Dès que le traitement est fini, ou à l’heure choisie si vous l’avez programmée. Elle attend si une personne filmée n’a pas encore de pièce vérifiée, ou si un mot surveillé figure dans le titre ou la légende : l’équipe décide alors. Une story reste 24 heures et sa vidéo dure 2 minutes au maximum.",
+     "en": "As soon as processing is done, or at the time you chose if you scheduled it. It waits if someone filmed does not have a verified ID yet, or if a watched word is in the title or caption: the team then decides. A story stays up for 24 hours and its video lasts 2 minutes at most.",
+     "es": "En cuanto termina el procesamiento, o a la hora elegida si la programó. Espera si una persona filmada aún no tiene un documento verificado, o si el título o la leyenda contienen una palabra vigilada: entonces decide el equipo. Una historia dura 24 horas y su vídeo 2 minutos como máximo.",
+     "pt": "Assim que o processamento termina, ou na hora escolhida se você a programou. Ela espera se uma pessoa filmada ainda não tem documento verificado, ou se o título ou a legenda têm uma palavra monitorada: aí a equipe decide. Um story fica 24 horas e o vídeo tem no máximo 2 minutos."
+    }
+   },
+   {
+    "q": {
+     "fr": "Comment fixer mes prix ?",
+     "en": "How do I set my prices?",
+     "es": "¿Cómo fijar mis precios?",
+     "pt": "Como definir meus preços?"
+    },
+    "a": {
+     "fr": "Le prix de votre abonnement se règle dans « Mes tarifs ». Le prix d’une vidéo ou d’une photo à l’unité se choisit au moment de la publier.",
+     "en": "Your subscription price is set in “My rates”. The price of a single video or photo is chosen when you post it.",
+     "es": "El precio de su suscripción se fija en « Mis tarifas ». El de un vídeo o una foto por separado se elige al publicarlo.",
+     "pt": "O preço da sua assinatura é definido em « Meus preços ». O preço de um vídeo ou de uma foto avulsa é escolhido na hora de publicar."
+    },
+    "to": "/tarifs",
+    "label": "Mes tarifs",
+    "who": "creator"
+   },
+   {
+    "q": {
+     "fr": "Quand suis-je payé ?",
+     "en": "When do I get paid?",
+     "es": "¿Cuándo me pagan?",
+     "pt": "Quando recebo?"
+    },
+    "a": {
+     "fr": "Les ventes faites jusqu’au 24 du mois sont payées entre le 25 et le 5 du mois suivant, après la part retenue par Tidous. Indiquez dans « Mes revenus » comment les recevoir : MonCash, NatCash, virement bancaire, Western Union ou autre. Ne donnez jamais un numéro de carte ni un code secret.",
+     "en": "Sales made up to the 24th are paid between the 25th and the 5th of the next month, after Tidous’s share. In “My earnings”, say how to receive them: MonCash, NatCash, bank transfer, Western Union or other. Never give a card number or a secret code.",
+     "es": "Las ventas hechas hasta el día 24 se pagan entre el 25 y el 5 del mes siguiente, una vez descontada la parte de Tidous. En « Mis ingresos » indique cómo recibirlos: MonCash, NatCash, transferencia bancaria, Western Union u otro. Nunca dé un número de tarjeta ni un código secreto.",
+     "pt": "As vendas feitas até o dia 24 são pagas entre o dia 25 e o dia 5 do mês seguinte, já sem a parte da Tidous. Em « Minha receita », informe como receber: MonCash, NatCash, transferência bancária, Western Union ou outro. Nunca informe número de cartão nem código secreto."
+    },
+    "to": "/revenus",
+    "label": "Mes revenus",
+    "who": "creator"
+   }
+  ]
+ },
+ {
+  "title": {
+   "fr": "Messages, directs et appels",
+   "en": "Messages, lives and calls",
+   "es": "Mensajes, directos y llamadas",
+   "pt": "Mensagens, lives e chamadas"
+  },
+  "items": [
+   {
+    "q": {
+     "fr": "Qui peut écrire à un créateur ?",
+     "en": "Who can message a creator?",
+     "es": "¿Quién puede escribir a un creador?",
+     "pt": "Quem pode escrever a um criador?"
+    },
+    "a": {
+     "fr": "Ses abonnés et les autres créateurs. On envoie du texte, des messages vocaux, des stickers et des émoticônes, mais ni photo, ni vidéo, ni lien.",
+     "en": "Their subscribers and other creators. You can send text, voice messages, stickers and emojis, but no photos, videos or links.",
+     "es": "Sus suscriptores y los demás creadores. Se envían textos, mensajes de voz, stickers y emoticonos, pero no fotos, vídeos ni enlaces.",
+     "pt": "Os assinantes dele e os outros criadores. Dá para enviar texto, mensagens de voz, figurinhas e emojis, mas não fotos, vídeos nem links."
+    }
+   },
+   {
+    "q": {
+     "fr": "À quoi sert le mot de passe de messagerie ?",
+     "en": "What is the messaging password for?",
+     "es": "¿Para qué sirve la contraseña de mensajes?",
+     "pt": "Para que serve a senha das mensagens?"
+    },
+    "a": {
+     "fr": "Les messages sont chiffrés de bout en bout. Ce mot de passe sert à les relire sur un nouveau téléphone. Tidous ne le connaît pas et ne peut pas le retrouver : si vous le perdez, les anciens messages ne pourront plus être lus.",
+     "en": "Messages are end-to-end encrypted. This password lets you read them again on a new phone. Tidous does not know it and cannot recover it: if you lose it, old messages can no longer be read.",
+     "es": "Los mensajes están cifrados de extremo a extremo. Esta contraseña sirve para volver a leerlos en un teléfono nuevo. Tidous no la conoce ni puede recuperarla: si la pierde, los mensajes antiguos ya no se podrán leer.",
+     "pt": "As mensagens são criptografadas de ponta a ponta. Essa senha serve para lê-las de novo em um celular novo. A Tidous não a conhece nem consegue recuperá-la: se você a perder, as mensagens antigas não poderão mais ser lidas."
+    },
+    "to": "/messages",
+    "label": "Messages",
+    "who": "member"
+   },
+   {
+    "q": {
+     "fr": "Les directs et les appels vidéo",
+     "en": "Lives and video calls",
+     "es": "Directos y videollamadas",
+     "pt": "Lives e chamadas de vídeo"
+    },
+    "a": {
+     "fr": "Les directs sont dans « En direct » ; les appels vidéo à deux dans « Appels », au prix et pour la durée fixés par le créateur. Si l’écran indique que la fonction n’est pas encore disponible, ils ne sont pas encore ouverts. Il est interdit d’enregistrer un direct ou un appel.",
+     "en": "Lives are under “Live”; one-to-one video calls are under “Calls”, at the price and length set by the creator. If the screen says the feature is not available yet, they are not open. Recording a live or a call is forbidden.",
+     "es": "Los directos están en « En directo »; las videollamadas de dos en « Llamadas », con el precio y la duración que fija el creador. Si la pantalla indica que la función aún no está disponible, todavía no están abiertos. Está prohibido grabar un directo o una llamada.",
+     "pt": "As lives ficam em « Ao vivo »; as chamadas de vídeo a dois, em « Chamadas », com o preço e a duração definidos pelo criador. Se a tela disser que a função ainda não está disponível, elas ainda não estão abertas. É proibido gravar uma live ou uma chamada."
+    }
+   }
+  ]
+ },
+ {
+  "title": {
+   "fr": "Signaler et bloquer",
+   "en": "Reporting and blocking",
+   "es": "Denunciar y bloquear",
+   "pt": "Denunciar e bloquear"
+  },
+  "items": [
+   {
+    "q": {
+     "fr": "Comment signaler un contenu ?",
+     "en": "How do I report content?",
+     "es": "¿Cómo denunciar un contenido?",
+     "pt": "Como denunciar um conteúdo?"
+    },
+    "a": {
+     "fr": "Touchez le drapeau sur la publication, le direct ou la story, puis choisissez le motif. Pour un commentaire ou un message, ouvrez son menu et choisissez « Signaler ».",
+     "en": "Tap the flag on the post, live or story, then pick the reason. For a comment or a message, open its menu and choose “Report”.",
+     "es": "Toque la bandera en la publicación, el directo o la historia y elija el motivo. Para un comentario o un mensaje, abra su menú y elija « Denunciar ».",
+     "pt": "Toque na bandeira na publicação, na live ou no story e escolha o motivo. Em um comentário ou mensagem, abra o menu e escolha « Denunciar »."
+    }
+   },
+   {
+    "q": {
+     "fr": "On a publié une image de moi sans mon accord",
+     "en": "An image of me was posted without my consent",
+     "es": "Han publicado una imagen mía sin mi consentimiento",
+     "pt": "Publicaram uma imagem minha sem minha permissão"
+    },
+    "a": {
+     "fr": "Signalez la publication avec le drapeau et choisissez « Publié sans l’accord de la personne filmée ». Ajoutez dans les précisions que c’est vous. L’équipe peut retirer le contenu et suspendre le compte.",
+     "en": "Report the post with the flag and choose “Posted without the consent of the person filmed”. Say in the details that it is you. The team can remove the content and suspend the account.",
+     "es": "Denuncie la publicación con la bandera y elija « Publicado sin el consentimiento de la persona filmada ». Indique en los detalles que es usted. El equipo puede retirar el contenido y suspender la cuenta.",
+     "pt": "Denuncie a publicação com a bandeira e escolha o motivo sobre falta de consentimento da pessoa filmada. Escreva nos detalhes que é você. A equipe pode remover o conteúdo e suspender a conta."
+    }
+   },
+   {
+    "q": {
+     "fr": "Comment bloquer quelqu’un ?",
+     "en": "How do I block someone?",
+     "es": "¿Cómo bloquear a alguien?",
+     "pt": "Como bloquear alguém?"
+    },
+    "a": {
+     "fr": "Sur sa chaîne, ouvrez le menu et choisissez « Bloquer ». Vous ne verrez plus ses publications ni ses messages. La liste est dans les Paramètres, « Comptes bloqués ».",
+     "en": "On their channel, open the menu and choose “Block”. You will no longer see their posts or messages. The list is in Settings, “Blocked accounts”.",
+     "es": "En su canal, abra el menú y elija « Bloquear ». Ya no verá sus publicaciones ni sus mensajes. La lista está en Ajustes, « Cuentas bloqueadas ».",
+     "pt": "No canal da pessoa, abra o menu e escolha « Bloquear ». Você deixa de ver as publicações e mensagens dela. A lista fica nas Configurações, em « Contas bloqueadas »."
+    },
+    "to": "/bloques",
+    "label": "Comptes bloqués",
+    "who": "member"
+   },
+   {
+    "q": {
+     "fr": "Comment joindre l’équipe ?",
+     "en": "How do I contact the team?",
+     "es": "¿Cómo contactar con el equipo?",
+     "pt": "Como falar com a equipe?"
+    },
+    "a": {
+     "fr": "Une adresse de contact sera indiquée ici avant l’ouverture au public. Pour un contenu ou un comportement, utilisez le signalement : l’équipe le reçoit.",
+     "en": "A contact address will be given here before the public opening. For content or behaviour, use the report button: the team receives it.",
+     "es": "Antes de la apertura al público se indicará aquí una dirección de contacto. Para un contenido o un comportamiento, use la denuncia: el equipo la recibe.",
+     "pt": "Um endereço de contato será informado aqui antes da abertura ao público. Para um conteúdo ou um comportamento, use a denúncia: a equipe recebe."
+    }
+   }
+  ]
+ }
+]
