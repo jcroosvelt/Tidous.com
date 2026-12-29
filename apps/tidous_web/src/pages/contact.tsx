@@ -147,7 +147,7 @@ export function SupportInboxPage({ user }: { user: Profile }) {
       <AppBar leading={<BackButton />} title={tr('Messages reçus')} />
       <main class="content watch">
         {!admin ? (
-          <Center>{tr('Pas encore disponible.')}</Center>
+          <Center>{tr('Cette page est réservée à l’administrateur. Connectez-vous avec le compte administrateur.')}</Center>
         ) : (
           <Loaded query={inbox}>
             {({ open, closed }) => (

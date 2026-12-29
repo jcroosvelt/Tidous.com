@@ -88,7 +88,7 @@ export function ModerationPage({ user }: { user: Profile }) {
       <AppBar leading={<BackButton />} title={admin ? tr('Administration') : tr('Modération')} />
       <main class="content screen watch">
         {!allowed ? (
-          <Center>{tr('Pas encore disponible.')}</Center>
+          <Center>{tr('Cette page est réservée à l’administrateur. Connectez-vous avec le compte administrateur.')}</Center>
         ) : (
           <Loaded query={queue}>
             {({ performers = [], reports = [], commentReports = [], liveReports = [], messageReports = [], pictureReports = [] }) => (
@@ -576,7 +576,7 @@ export function FinancePage({ user }: { user: Profile }) {
       <AppBar leading={<BackButton />} title={tr('Finances')} />
       <main class="content screen watch">
         {!admin ? (
-          <Center>{tr('Pas encore disponible.')}</Center>
+          <Center>{tr('Cette page est réservée à l’administrateur. Connectez-vous avec le compte administrateur.')}</Center>
         ) : (
           <Loaded query={finance}>
             {(f) => (
@@ -735,7 +735,7 @@ export function AuditPage({ user }: { user: Profile }) {
       <AppBar leading={<BackButton />} title={tr('Journal d’administration')} />
       <main class="content screen watch">
         {!admin ? (
-          <Center>{tr('Pas encore disponible.')}</Center>
+          <Center>{tr('Cette page est réservée à l’administrateur. Connectez-vous avec le compte administrateur.')}</Center>
         ) : (
           <Loaded query={first}>
             {(data) => {

@@ -843,6 +843,8 @@ const translations = <String, List<String>>{
   'Paiement de test : aucun argent n’est prélevé.': ['Test payment: no money is taken.', 'Pago de prueba: no se cobra dinero.', 'Pagamento de teste: nenhum dinheiro é cobrado.'],
   'Payer (test)': ['Pay (test)', 'Pagar (prueba)', 'Pagar (teste)'],
   'Simuler un échec': ['Simulate a failure', 'Simular un fallo', 'Simular uma falha'],
+  'Cette page est réservée à l’administrateur. Connectez-vous avec le compte administrateur.': ['This page is for the administrator only. Sign in with the administrator account.', 'Esta página es solo para el administrador. Inicie sesión con la cuenta de administrador.', 'Esta página é só para o administrador. Entre com a conta de administrador.'],
+  'Cette vidéo n’appartient pas à ce compte.': ['This video does not belong to this account.', 'Este video no pertenece a esta cuenta.', 'Este vídeo não pertence a esta conta.'],
   'Ce montant est trop petit pour ce moyen de paiement (20 HTG au minimum).': ['This amount is too small for this payment method (20 HTG minimum).', 'Este importe es demasiado pequeño para este medio de pago (mínimo 20 HTG).', 'Este valor é pequeno demais para esta forma de pagamento (mínimo de 20 HTG).'],
   'Carte bancaire': ['Bank card', 'Tarjeta bancaria', 'Cartão bancário'],
   'Paiement': ['Payment', 'Pago', 'Pagamento'],

@@ -114,7 +114,7 @@ export function EditVideoPage({ id }: { id: string }) {
     <div class="screen">
       <AppBar leading={<BackButton />} title={tr('Modifier la publication')} />
       <main class="content screen watch">
-        <Loaded query={query}>{(video) => (video.mine ? <EditForm video={video} /> : <Center>{tr('Pas encore disponible.')}</Center>)}</Loaded>
+        <Loaded query={query}>{(video) => (video.mine ? <EditForm video={video} /> : <Center>{tr('Cette vidéo n’appartient pas à ce compte.')}</Center>)}</Loaded>
       </main>
     </div>
   );
