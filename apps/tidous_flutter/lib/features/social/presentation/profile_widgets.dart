@@ -34,7 +34,7 @@ Future<void> shareProfile(BuildContext context, String username) async {
   if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
 }
 
-/// Boutons secondaires du profil : sombres, comme sur le site.
+/// Boutons secondaires : sombres, comme sur le site.
 const _quiet = Color(0xFF2A2547);
 final quietButton = FilledButton.styleFrom(backgroundColor: _quiet, padding: const EdgeInsets.symmetric(horizontal: 14));
 final quietIconButton = IconButton.styleFrom(backgroundColor: _quiet, foregroundColor: Colors.white);

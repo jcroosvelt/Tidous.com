@@ -1,4 +1,5 @@
 import '../../../core/widgets/loading.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,6 +11,7 @@ import '../../library/data/library.dart';
 import '../../library/presentation/common.dart';
 import '../../video/data/video_repository.dart';
 import '../../video/presentation/video_tile.dart';
+import '../../social/presentation/profile_widgets.dart';
 import 'edit_video_page.dart';
 
 /// Tableau de bord du créateur : ses chiffres et la gestion de ses publications.
@@ -77,9 +79,10 @@ class StudioPage extends ConsumerWidget {
               runSpacing: 8,
               children: [
                 FilledButton.icon(onPressed: () => context.push('/publier'), icon: const Icon(Icons.upload), label: Text(tr('Publier'))),
-                FilledButton.tonalIcon(onPressed: () => context.push('/revenus'), icon: const Icon(Icons.account_balance_wallet_outlined), label: Text(tr('Mes revenus'))),
-                FilledButton.tonalIcon(onPressed: () => context.push('/tarifs'), icon: const Icon(Icons.sell_outlined), label: Text(tr('Mes tarifs'))),
-                FilledButton.tonalIcon(onPressed: () => context.push('/adresse'), icon: const Icon(Icons.link), label: Text(tr('Mon adresse'))),
+                FilledButton.tonalIcon(style: quietButton, onPressed: () => context.push('/statistiques'), icon: const Icon(Icons.bar_chart), label: Text(tr('Statistiques'))),
+                FilledButton.tonalIcon(style: quietButton, onPressed: () => context.push('/revenus'), icon: const Icon(Icons.account_balance_wallet_outlined), label: Text(tr('Mes revenus'))),
+                FilledButton.tonalIcon(style: quietButton, onPressed: () => context.push('/tarifs'), icon: const Icon(Icons.sell_outlined), label: Text(tr('Mes tarifs'))),
+                FilledButton.tonalIcon(style: quietButton, onPressed: () => context.push('/adresse'), icon: const Icon(Icons.link), label: Text(tr('Mon adresse'))),
               ],
             ),
             const SizedBox(height: 18),

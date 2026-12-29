@@ -19,6 +19,7 @@ import { EarningsPage, PlansPage, PurchasesPage } from './pages/billing';
 import { AddressPage, CreatorPricesPage } from './pages/creator';
 import { OrdersPage } from './pages/orders';
 import { PublishPage } from './pages/publish';
+import { StatisticsPage } from './pages/statistics';
 import { EditVideoPage, StudioPage } from './pages/studio';
 import { DeleteAccountPage, EditProfilePage, IconPage, PasswordPage, SessionsPage, SettingsPage } from './pages/account';
 import { HistoryPage, SavedPage } from './pages/library';
@@ -94,6 +95,8 @@ function Page({ path, query, user }: { path: string; query: URLSearchParams; use
         return <IconPage />;
       case 'publier':
         return <PublishPage key={query.toString()} story={query.get('story') === '1'} request={query.get('commande')} />;
+      case 'statistiques':
+        return <StatisticsPage />;
       case 'studio':
         return second ? <EditVideoPage key={second} id={second} /> : <StudioPage />;
       case 'tarifs':

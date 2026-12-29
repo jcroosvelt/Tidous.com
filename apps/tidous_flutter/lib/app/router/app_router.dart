@@ -40,6 +40,7 @@ import '../../features/settings/presentation/settings_page.dart';
 import '../../features/shell/presentation/splash_page.dart';
 import '../../features/shorts/presentation/shorts_page.dart';
 import '../../features/social/presentation/public_channel_page.dart';
+import '../../features/studio/presentation/statistics_page.dart';
 import '../../features/video/presentation/audit_page.dart';
 import '../../features/video/presentation/moderation_page.dart';
 import '../../features/shield/presentation/icon_page.dart';
@@ -127,6 +128,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: '/historique', builder: (_, _) => const HistoryPage()),
       GoRoute(path: '/studio', builder: (_, _) => const StudioPage()),
+      GoRoute(path: '/statistiques', builder: (_, _) => const StatisticsPage()),
       GoRoute(path: '/abonnement', builder: (_, _) => const PlansPage()),
       GoRoute(path: '/tarifs', builder: (_, _) => const CreatorPricesPage()),
       GoRoute(path: '/adresse', builder: (_, _) => const AddressPage()),

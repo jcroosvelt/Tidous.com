@@ -80,7 +80,17 @@ export class FeedDto {
   @IsOptional() @IsString() @MaxLength(60) q?: string;
   @IsOptional() @IsString() @MaxLength(30) author?: string;
   @IsOptional() @IsIn(['true']) shorts?: string;
+  /** Les plus regardées des 7 derniers jours. */
+  @IsOptional() @IsIn(['true']) trending?: string;
 }
+
+export class AnalyticsDto {
+  @IsOptional() @Type(() => Number) @IsIn([7, 28, 90]) days: number = 28;
+  /** Décalage de l'heure locale sur UTC, en minutes : les jours sont ceux du créateur. */
+  @IsOptional() @Type(() => Number) @IsInt() @Min(-840) @Max(840) offset: number = 0;
+}
+
+const DAY_MS = 86_400_000;
 
 const notFound = () => new Problem(404, 'video_not_found', 'Vidéo introuvable.');
 
@@ -137,18 +147,23 @@ export class VideosController {
   async feed(@CurrentUser() user: AuthUser | undefined, @Query() page: FeedDto) {
     await publishDue(this.db);
     let query = this.videos.base().where('videos.status', '=', 'published').where('videos.visibility', '=', 'public').where('videos.is_story', '=', false)
-      .orderBy('videos.published_at', 'desc').limit(page.limit);
+      .limit(page.limit);
     if (user) query = query.where(sql<boolean>`NOT EXISTS (SELECT 1 FROM user_blocks b WHERE (b.blocker_user_id = creator_accounts.user_id AND b.blocked_user_id = ${user.id}) OR (b.blocker_user_id = ${user.id} AND b.blocked_user_id = creator_accounts.user_id))`);
     if (page.q?.trim()) query = query.where((eb) => eb.or([eb('videos.title', 'ilike', like(page.q!.trim())), eb('user_profiles.username', 'ilike', like(page.q!.trim()))]));
     if (page.author) query = query.where(sql<string>`lower(user_profiles.username)`, '=', page.author.toLowerCase());
     // Short : vidéo verticale de 90 secondes au plus.
     if (page.shorts === 'true') query = query.where('videos.kind', '=', 'video').where('media_assets.duration_ms', '<=', '90000').where(sql<boolean>`media_assets.height > media_assets.width`);
     // Une publication à plusieurs médias n'apparaît qu'une fois, par son premier élément validé.
-    if (page.shorts !== 'true') query = query.where(sql<boolean>`videos.group_id IS NULL OR videos.id = (SELECT g.id FROM videos g WHERE g.group_id = videos.group_id AND g.status = 'published' AND g.visibility = 'public' AND g.deleted_at IS NULL ORDER BY g.created_at, g.id LIMIT 1)`);
-    if (page.before) query = query.where('videos.published_at', '<', new Date(page.before));
-    const rows = await query.execute();
+    if (page.shorts !== 'true') query = query.where(sql<boolean>`(videos.group_id IS NULL OR videos.id = (SELECT g.id FROM videos g WHERE g.group_id = videos.group_id AND g.status = 'published' AND g.visibility = 'public' AND g.deleted_at IS NULL ORDER BY g.created_at, g.id LIMIT 1))`);
+    // Tendances : un classement, sans page suivante.
+    const trending = page.trending === 'true';
+    if (trending) {
+      const recent = sql<string>`(SELECT count(*) FROM video_views w WHERE w.video_id = videos.id AND w.created_at > now() - interval '7 days')`;
+      query = query.where(sql<boolean>`${recent} > 0`).orderBy(recent, 'desc');
+    } else if (page.before) query = query.where('videos.published_at', '<', new Date(page.before));
+    const rows = await query.orderBy('videos.published_at', 'desc').execute();
     const open = user ? await this.videos.unlocked(user, rows) : null;
-    return { items: rows.map((r) => this.videos.view(r, open)), nextBefore: rows.length === page.limit ? rows.at(-1)!.published_at : null };
+    return { items: rows.map((r) => this.videos.view(r, open)), nextBefore: !trending && rows.length === page.limit ? rows.at(-1)!.published_at : null };
   }
 
   /** Stories de moins de 24 h : d'abord les chaînes suivies et la sienne. */
@@ -305,6 +320,43 @@ export class VideosController {
       (SELECT count(DISTINCT e.user_id) FROM entitlements e JOIN creator_accounts c ON c.id = e.creator_id WHERE c.user_id = ${user.id} AND e.kind = 'creator' AND e.ends_at > now()) AS subscribers
     `.execute(this.db);
     return Object.fromEntries(Object.entries(n!).map(([key, value]) => [key, Number(value)]));
+  }
+
+  /** L'évolution sur une période, comparée à la période d'avant de même durée. */
+  @Get('creator/analytics')
+  async analytics(@CurrentUser() user: AuthUser, @Query() { days, offset }: AnalyticsDto) {
+    await requireCreator(this.db, user.id);
+    const now = Date.now();
+    const shift = offset * 60_000;
+    // Minuit, heure du créateur, du premier jour de la période.
+    const from = new Date(Math.floor((now + shift) / DAY_MS) * DAY_MS - (days - 1) * DAY_MS - shift);
+    const before = { from: new Date(from.getTime() - days * DAY_MS), to: new Date(now - days * DAY_MS) };
+    const mine = sql`SELECT v.id FROM videos v JOIN creator_accounts c ON c.id = v.creator_id WHERE c.user_id = ${user.id} AND v.deleted_at IS NULL`;
+    const count = async (start: Date, end: Date) => {
+      const between = sql`created_at >= ${start} AND created_at <= ${end}`;
+      const { rows: [n] } = await sql<Record<string, string>>`SELECT
+        (SELECT count(*) FROM video_views WHERE video_id IN (${mine}) AND ${between}) AS views,
+        (SELECT count(*) FROM video_comments WHERE deleted_at IS NULL AND video_id IN (${mine}) AND ${between}) AS comments,
+        (SELECT count(*) FROM follows WHERE creator_user_id = ${user.id} AND ${between}) AS followers
+      `.execute(this.db);
+      return { views: Number(n!.views), comments: Number(n!.comments), followers: Number(n!.followers) };
+    };
+    const { rows: perDay } = await sql<{ day: string; views: string }>`
+      SELECT to_char((created_at AT TIME ZONE 'UTC') + make_interval(mins => ${offset}::int), 'YYYY-MM-DD') AS day, count(*) AS views
+      FROM video_views WHERE video_id IN (${mine}) AND created_at >= ${from} GROUP BY 1`.execute(this.db);
+    const byDay = new Map(perDay.map((r) => [r.day, Number(r.views)]));
+    const series = Array.from({ length: days }, (_, i) => {
+      const date = new Date(from.getTime() + shift + i * DAY_MS).toISOString().slice(0, 10);
+      return { date, views: byDay.get(date) ?? 0 };
+    });
+    const recent = sql<string>`(SELECT count(*) FROM video_views w WHERE w.video_id = videos.id AND w.created_at >= ${from})`;
+    const top = await this.videos.base().select(recent.as('period_views')).where('creator_accounts.user_id', '=', user.id)
+      .where(sql<boolean>`${recent} > 0`).orderBy(recent, 'desc').orderBy('videos.created_at', 'desc').limit(5).execute();
+    const open = await this.videos.unlocked(user, top);
+    return {
+      days, series, ...(await count(from, new Date(now))), previous: await count(before.from, before.to),
+      top: top.map((r) => ({ ...this.videos.view(r, open), periodViews: Number(r.period_views) })),
+    };
   }
 
   /** Le créateur modifie une publication ; les médias publiés ensemble changent ensemble. */

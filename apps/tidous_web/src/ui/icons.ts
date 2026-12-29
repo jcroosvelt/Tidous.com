@@ -118,6 +118,7 @@ import i119 from '@material-design-icons/svg/filled/verified.svg?raw';
 import i120 from '@material-design-icons/svg/filled/share.svg?raw';
 import i121 from '@material-design-icons/svg/outlined/calendar_today.svg?raw';
 import i122 from '@material-design-icons/svg/filled/collections.svg?raw';
+import i123 from '@material-design-icons/svg/filled/bar_chart.svg?raw';
 
 export const icons = {
   screenshot_outlined: i80,
@@ -128,6 +129,7 @@ export const icons = {
   attach_file: i85,
   visibility_outlined: i86,
   link: i87,
+  bar_chart: i123,
   query_stats: i88,
   check: i89,
   stop_circle_outlined: i90,

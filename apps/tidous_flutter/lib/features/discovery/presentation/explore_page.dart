@@ -12,6 +12,8 @@ import '../../../core/network/api_error.dart';
 import '../../../core/widgets/ui.dart';
 import '../../shell/presentation/nav_bar.dart';
 import '../../social/data/social.dart';
+import '../../video/data/video_repository.dart';
+import '../../video/presentation/suggestions.dart';
 import '../../video/presentation/video_tile.dart';
 
 class ExplorePage extends ConsumerStatefulWidget {
@@ -35,6 +37,28 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
   void _search(String value) {
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 350), () => setState(() => _query = value.trim()));
+  }
+
+  /// Les tendances, en grille, au-dessus des publications récentes.
+  List<Widget> _trending(BuildContext context, List<Video> videos) {
+    final columns = suggestionColumns(MediaQuery.sizeOf(context).width);
+    Widget heading(String text) => Padding(
+      padding: const EdgeInsets.only(top: 8, bottom: 10),
+      child: Text(text, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+    );
+    return [
+      heading(tr('Tendances')),
+      for (var i = 0; i < videos.length; i += columns)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 16),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 10,
+            children: [for (var j = i; j < i + columns; j++) Expanded(child: j < videos.length ? VideoCard(videos[j]) : const SizedBox())],
+          ),
+        ),
+      heading(tr('Récentes')),
+    ];
   }
 
   @override
@@ -61,6 +85,9 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
                       ? Center(child: Text(tr('Aucun résultat.')))
                       : ListView(
                           children: [
+                            // Les tendances ne se montrent que hors recherche.
+                            if (_query.isEmpty)
+                              if (ref.watch(trendingProvider).value case final top? when top.isNotEmpty) ..._trending(context, top),
                             for (final c in found.creators)
                               ListTile(
                                 contentPadding: EdgeInsets.zero,

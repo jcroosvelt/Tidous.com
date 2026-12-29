@@ -261,6 +261,35 @@ describe('réactions, commentaires, chaînes, recherche et Shorts', () => {
     expect((await call('GET', `/v1/videos/${id}/comments`, viewer)).json().items).toEqual([]);
   });
 
+  it('classe les tendances sur les vues récentes, sans page suivante', async () => {
+    const feed = async (query: string) => (await call('GET', `/v1/videos?${query}`, viewer)).json();
+    const all = (await feed('limit=50')).items as { id: string }[];
+    const [first, second] = [all.at(-1)!.id, all[0]!.id];
+    await sql.query('DELETE FROM video_views');
+    for (const name of ['un', 'deux']) await call('GET', `/v1/videos/${first}`, await account(`fan_${name}`));
+    await call('GET', `/v1/videos/${second}`, viewer);
+    expect((await feed('trending=true')).items.map((v: { id: string }) => v.id)).toEqual([first, second]);
+    expect((await feed('trending=true&limit=1')).nextBefore).toBeNull();
+    // Des vues anciennes ne comptent plus.
+    await sql.query("UPDATE video_views SET created_at = now() - interval '8 days' WHERE video_id = $1", [first]);
+    expect((await feed('trending=true')).items.map((v: { id: string }) => v.id)).toEqual([second]);
+  });
+
+  it('applique les filtres aux publications simples comme aux groupes', async () => {
+    const feed = async (query: string) => (await call('GET', `/v1/videos?limit=50&${query}`, viewer)).json().items as { id: string; publishedAt: string }[];
+    const all = await feed('');
+    // La page suivante ne redonne pas ce qui est déjà vu.
+    const next = await feed(`before=${encodeURIComponent(all[1]!.publishedAt)}`);
+    expect(next.map((v) => v.id)).toEqual(all.slice(2).map((v) => v.id));
+    // Une publication à plusieurs médias suit les mêmes filtres.
+    const group = '6f0c1a52-5f0e-4b6e-9a59-2f6a3d1c9b10';
+    await sql.query('UPDATE videos SET group_id = $1 WHERE id = $2', [group, all[0]!.id]);
+    expect((await feed('')).map((v) => v.id)).toContain(all[0]!.id);
+    expect(await feed('author=spectateur')).toEqual([]);
+    expect(await feed('q=introuvable')).toEqual([]);
+    await sql.query('UPDATE videos SET group_id = NULL WHERE group_id = $1', [group]);
+  });
+
   it('suit une chaîne et affiche ses compteurs', async () => {
     expect((await call('PUT', '/v1/creators/auteur/follow', author)).statusCode).toBe(400);
     expect((await call('PUT', '/v1/creators/auteur/follow', viewer)).statusCode).toBe(204);
@@ -517,8 +546,10 @@ describe('publication à plusieurs médias', () => {
       ids.push(res.json().id);
       await processed();
     }
-    const feed = (await call('GET', '/v1/videos?limit=50', viewer)).json().items as { id: string; groupCount: number }[];
-    expect(feed.filter((v) => ids.includes(v.id))).toEqual([expect.objectContaining({ id: ids[0], groupCount: 2 })]);
+    const feedOf = async (token: string) => ((await call('GET', '/v1/videos?limit=50', token)).json().items as { id: string; groupCount: number }[]).filter((v) => ids.includes(v.id));
+    expect(await feedOf(await account('passante'))).toEqual([expect.objectContaining({ id: ids[0], groupCount: 2 })]);
+    // « spectateur » a été bloqué par l'auteur plus haut : son fil ne montre pas ce groupe non plus.
+    expect(await feedOf(viewer)).toEqual([]);
     const detail = (await call('GET', `/v1/videos/${ids[1]}`, await account('dixieme'))).json();
     expect(detail.group.map((m: { id: string }) => m.id)).toEqual(ids);
     // Personne d'autre ne peut glisser un média dans ce groupe.
@@ -633,6 +664,24 @@ describe('bibliothèque et Studio', () => {
     // Studio : réservé au créateur ; lui seul modifie.
     expect((await call('GET', '/v1/creator/studio', reader)).statusCode).toBe(403);
     expect((await call('GET', '/v1/creator/studio', author)).json().publications).toBeGreaterThan(0);
+    // Statistiques : un jour par case, et la période d'avant à part.
+    expect((await call('GET', '/v1/creator/analytics', reader)).statusCode).toBe(403);
+    expect((await call('GET', '/v1/creator/analytics?days=5', author)).statusCode).toBe(400);
+    const stats = async () => (await call('GET', '/v1/creator/analytics?days=7&offset=-300', author)).json();
+    await sql.query('DELETE FROM video_views WHERE video_id = $1', [id]);
+    const start = await stats();
+    await call('GET', `/v1/videos/${id}`, reader);
+    const after = await stats();
+    expect(after.series).toHaveLength(7);
+    expect(after.views).toBe(start.views + 1);
+    expect(after.series.at(-1).views).toBe(start.series.at(-1).views + 1);
+    expect(after.top).toContainEqual(expect.objectContaining({ id, periodViews: 1 }));
+    await sql.query("UPDATE video_views SET created_at = now() - interval '10 days' WHERE video_id = $1", [id]);
+    const old = await stats();
+    expect(old.views).toBe(start.views);
+    expect(old.previous.views).toBe(start.previous.views + 1);
+    // Les chiffres d'un créateur ne montrent jamais ceux d'un autre.
+    expect((await call('GET', '/v1/creator/analytics?days=7', moderator)).json()).toMatchObject({ views: 0, top: [] });
     const edit = (body: object, who = author) => call('PUT', `/v1/videos/${id}`, who, { title: 'Nouveau titre', description: '', visibility: 'public', access: 'free', ...body });
     expect((await edit({}, reader)).statusCode).toBe(403);
     expect((await edit({}, moderator)).statusCode).toBe(404);

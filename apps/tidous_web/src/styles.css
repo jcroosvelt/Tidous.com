@@ -487,3 +487,26 @@ textarea.input { resize: vertical; }
 .not-found strong { font-size: 56px; line-height: 1; }
 .not-found h1 { font-size: 20px; margin: 0; }
 .not-found p { margin: 0; max-width: 320px; }
+
+/* Statistiques du créateur */
+.figures.three { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 12px; }
+.figures.three small { line-height: 1.3; }
+.chart { padding: 12px; border-radius: 14px; background: var(--surface); }
+.chart-readout { margin: 0 0 14px; font-weight: 700; }
+.chart-plot { display: flex; gap: 8px; height: 180px; }
+.chart-ticks { display: flex; flex-direction: column; justify-content: space-between; min-width: 20px; color: var(--muted); font-size: 11px; text-align: right; }
+.chart-ticks span { line-height: 0; }
+.chart-bars { flex: 1; display: flex; align-items: stretch; gap: 2px; min-width: 0; touch-action: pan-y; cursor: pointer;
+  background: linear-gradient(var(--surface-high), var(--surface-high)) 0 0 / 100% 1px no-repeat, linear-gradient(var(--surface-high), var(--surface-high)) 0 50% / 100% 1px no-repeat, linear-gradient(var(--muted), var(--muted)) 0 100% / 100% 1px no-repeat; }
+.chart-bars.dense { gap: 1px; }
+.chart-bars > span { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; min-width: 0; }
+.chart-bars > span.on { background: rgb(255 255 255 / 8%); }
+.chart-bars i { display: block; width: 100%; max-width: 24px; border-radius: 4px 4px 0 0; background: var(--pink); }
+.chart-days { display: flex; justify-content: space-between; margin: 8px 0 0 28px; color: var(--muted); font-size: 11px; }
+.chart-note { margin: 8px 0; font-size: 12px; }
+.chart-table { width: 100%; border-collapse: collapse; }
+.chart-table th, .chart-table td { padding: 6px 4px; border-top: 1px solid var(--surface-high); text-align: left; font-variant-numeric: tabular-nums; }
+.tile.ranked .thumb { position: relative; display: block; width: 80px; aspect-ratio: 16 / 10; overflow: hidden; border-radius: 8px; }
+.tile.ranked .thumb > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.grid.trending { margin-bottom: 8px; }
+.chart, .grid.trending { margin-top: 8px; }

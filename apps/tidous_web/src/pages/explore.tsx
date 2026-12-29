@@ -5,7 +5,7 @@ import { useQuery } from '../lib/query';
 import { go } from '../lib/router';
 import { videoList } from '../lib/video';
 import { NavBar } from '../components/nav';
-import { VideoTile } from '../components/video-tile';
+import { VideoCard, VideoTile } from '../components/video-tile';
 import { AppBar, Avatar, Center, Icon, Spinner, Tile } from '../ui/ui';
 
 export function ExplorePage({ signedIn }: { signedIn: boolean }) {
@@ -23,6 +23,9 @@ export function ExplorePage({ signedIn }: { signedIn: boolean }) {
     ]);
     return { creators: q ? creators.items : [], videos };
   });
+  // Les tendances ne se montrent que hors recherche.
+  const trending = useQuery('videos:trending', () => videoList('/v1/videos?trending=true&limit=6'));
+  const top = q ? [] : (trending.data ?? []);
   return (
     <div class="screen">
       <AppBar title={tr('Explorer')} />
@@ -42,6 +45,17 @@ export function ExplorePage({ signedIn }: { signedIn: boolean }) {
               {found.data.creators.map((c) => (
                 <Tile key={c.username} leading={<Avatar name={c.displayName} username={c.username} />} title={c.displayName} subtitle={`@${c.username}`} onClick={() => go(`/c/${c.username}`)} />
               ))}
+              {top.length > 0 && (
+                <>
+                  <h2 class="section sub">{tr('Tendances')}</h2>
+                  <div class="grid suggestions trending">
+                    {top.map((v) => (
+                      <VideoCard key={v.id} video={v} />
+                    ))}
+                  </div>
+                  <h2 class="section sub">{tr('Récentes')}</h2>
+                </>
+              )}
               {found.data.videos.map((v) => (
                 <VideoTile key={v.id} video={v} />
               ))}

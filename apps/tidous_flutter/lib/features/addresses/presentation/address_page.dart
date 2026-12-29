@@ -10,6 +10,7 @@ import '../../../app/theme/color_tokens.dart';
 import '../../../core/network/api_error.dart';
 import '../../../core/widgets/ui.dart';
 import '../../library/presentation/common.dart';
+import '../../social/presentation/profile_widgets.dart';
 import '../data/addresses.dart';
 
 /// « pseudo.tidous.com » et le nom de domaine du créateur.
@@ -129,7 +130,7 @@ class _FormState extends ConsumerState<_Form> {
             decoration: InputDecoration(hintText: 'exemple.com', helperText: tr('Un nom que vous avez acheté.')),
           ),
           const SizedBox(height: 8),
-          FilledButton.tonal(onPressed: () => _do(() => repository.setDomain(_domain.text.trim()), tr('Domaine enregistré.')), child: Text(tr('Relier ce domaine'))),
+          FilledButton.tonal(style: quietButton, onPressed: () => _do(() => repository.setDomain(_domain.text.trim()), tr('Domaine enregistré.')), child: Text(tr('Relier ce domaine'))),
           if (address.record case final record?) ...[
             const SizedBox(height: 16),
             Text(tr('Prouvez que ce domaine est à vous : chez votre vendeur de domaine, ajoutez un enregistrement DNS de type TXT, puis appuyez sur Vérifier.')),
@@ -143,10 +144,8 @@ class _FormState extends ConsumerState<_Form> {
               child: Text(tr('Vérifier')),
             ),
           ],
-          if (address.domainStatus == 'verified')
-            Padding(padding: const EdgeInsets.only(top: 16), child: Text(tr('Preuve reçue. L’équipe Tidous va relier le domaine.'))),
-          if (address.domainStatus == 'active')
-            Padding(padding: const EdgeInsets.only(top: 16), child: Text(tr('Votre domaine est relié.'))),
+          if (address.domainStatus == 'verified') Padding(padding: const EdgeInsets.only(top: 16), child: Text(tr('Preuve reçue. L’équipe Tidous va relier le domaine.'))),
+          if (address.domainStatus == 'active') Padding(padding: const EdgeInsets.only(top: 16), child: Text(tr('Votre domaine est relié.'))),
           if (address.domain != null)
             TextButton(
               onPressed: () async {

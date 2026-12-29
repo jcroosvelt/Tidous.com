@@ -8,6 +8,7 @@ import '../../../app/theme/color_tokens.dart';
 import '../../../core/widgets/ui.dart';
 import '../../auth/presentation/session_provider.dart';
 import '../../video/data/video_repository.dart';
+import '../../social/presentation/profile_widgets.dart';
 
 class AppDrawer extends ConsumerWidget {
   const AppDrawer({super.key});
@@ -87,7 +88,7 @@ class AppDrawer extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.all(12),
               child: FilledButton.tonalIcon(
-                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(46)),
+                style: quietButton.copyWith(minimumSize: const WidgetStatePropertyAll(Size.fromHeight(46))),
                 onPressed: () => ref.read(sessionProvider.notifier).logout(),
                 icon: const Icon(Icons.logout),
                 label: Text(tr('Se déconnecter')),

@@ -70,6 +70,9 @@ export function StudioPage() {
                 <Button icon="upload" onClick={() => go('/publier')}>
                   {tr('Publier')}
                 </Button>
+                <Button variant="tonal" icon="bar_chart" onClick={() => go('/statistiques')}>
+                  {tr('Statistiques')}
+                </Button>
                 <Button variant="tonal" icon="account_balance_wallet_outlined" onClick={() => go('/revenus')}>
                   {tr('Mes revenus')}
                 </Button>
