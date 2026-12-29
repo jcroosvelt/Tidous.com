@@ -25,6 +25,8 @@ Tests de l'API : `TEST_DATABASE_URL=postgres://… npm test` (la base indiquée 
 1. Compiler (sur demande seulement), APK universel (ARM et Intel, Android 7 ou plus, plein écran sur Chromebook) :
    `flutter build apk --release --dart-define=API_URL=https://tidous-api.vercel.app --dart-define=PUBLIC_URL=https://tidous-web.vercel.app`
 2. Signer avec la clé définitive (`apksigner`), ou déposer l'APK dans `releases/` et pousser : le workflow « Signer les APK » le re-signe.
+   Trois fichiers légers (18 à 22 Mo) au lieu d'un de 54 Mo : copier l'APK, retirer les autres processeurs (`zip -d copie.apk 'lib/x86_64/*' 'lib/armeabi-v7a/*'`), puis `zipalign -f 4` et signer.
+   Téléphones : `arm64-v8a` ; anciens téléphones : `armeabi-v7a` ; Chromebook Intel : `x86_64`. Ne pas utiliser `--split-per-abi`, qui change le numéro de version d'un fichier à l'autre.
    Chaque nouvelle version doit augmenter le numéro après « + » dans `pubspec.yaml`.
 3. Secrets GitHub à créer une fois : `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`.
 
