@@ -10,6 +10,7 @@ function page({ kind, actor, videoId } = {}) {
   if (kind === 'new_story' && actor) return `/stories/${name}`;
   if (kind === 'live') return '/direct';
   if (kind === 'renewed' || kind === 'renewal_failed') return '/achats';
+  if (kind === 'server_error') return '/moderation';
   if (kind === 'expiring') return actor ? `/c/${actor}` : '/abonnement';
   if (ORDERS.includes(kind)) return '/commandes';
   return videoId ? `/video/${encodeURIComponent(videoId)}` : '/notifications';

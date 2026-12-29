@@ -110,6 +110,6 @@ Sessions expirées : 30 jours. Événements bruts de paiement : durée légale c
 
 `web_push_subscriptions` : adresse de notification du navigateur, ses clés, compte, session, langue ; effacés avec la session ou le compte. Migration à appliquer à la base Neon avant la mise en ligne du serveur.
 
-## 0032 : rappel de fin d’abonnement
+## 0032 : rappel de fin d’abonnement et alerte d’erreur
 
-Type de notification `expiring`. Migration à appliquer à la base Neon avant la mise en ligne du serveur.
+Types de notification `expiring` et `server_error` (envoyé aux administrateurs, au plus une fois par heure). Migration à appliquer à la base Neon avant la mise en ligne du serveur.

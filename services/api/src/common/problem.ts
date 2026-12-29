@@ -12,7 +12,10 @@ export class Problem extends HttpException {
 export class ProblemFilter implements ExceptionFilter {
   private readonly logger = new Logger('HTTP');
 
-  catch(error: unknown, host: ArgumentsHost) {
+  /** `alert` : appelé sur une erreur imprévue, avant de répondre (l'hébergeur fige ensuite le programme). */
+  constructor(private readonly alert: () => Promise<unknown> = async () => {}) {}
+
+  async catch(error: unknown, host: ArgumentsHost) {
     const reply = host.switchToHttp().getResponse<FastifyReply>();
     let status = 500;
     let code = 'internal_error';
@@ -30,6 +33,7 @@ export class ProblemFilter implements ExceptionFilter {
       }
     } else {
       this.logger.error(error instanceof Error ? (error.stack ?? error.message) : String(error));
+      await this.alert().catch((e) => this.logger.error(`alerte : ${String(e)}`));
     }
     // Un code technique (ex. 42703, ERR_…) aide au diagnostic sans rien révéler ; le message reste dans les journaux.
     const raw = status >= 500 && !(error instanceof HttpException) ? (error as { code?: unknown } | null)?.code : undefined;

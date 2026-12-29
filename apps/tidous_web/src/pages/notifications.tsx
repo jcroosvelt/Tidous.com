@@ -31,6 +31,7 @@ function text({ kind, actor, title }: Notification): string {
     case 'removed': return tr('« {0} » a été retirée.', [title]);
     case 'renewed': return actor === null ? tr('Votre abonnement Tidous a été renouvelé.') : tr('Votre abonnement à @{0} a été renouvelé.', [actor]);
     case 'renewal_failed': return actor === null ? tr('Le renouvellement de votre abonnement Tidous a échoué.') : tr('Le renouvellement de votre abonnement à @{0} a échoué.', [actor]);
+    case 'server_error': return tr('Le serveur a rencontré une erreur.');
     case 'expiring': return actor === null ? tr('Votre abonnement Tidous se termine dans moins de 3 jours.') : tr('Votre abonnement à @{0} se termine dans moins de 3 jours.', [actor]);
     case 'request': return tr('@{0} vous a passé une commande privée.', [actor]);
     case 'quote': return tr('@{0} vous propose un prix pour votre commande.', [actor]);
@@ -47,7 +48,7 @@ const ORDERS = ['request', 'quote', 'request_paid', 'request_declined', 'deliver
 
 function iconOf(kind: string): IconName {
   if (ORDERS.includes(kind)) return 'photo_camera_outlined';
-  const icons: Record<string, IconName> = { follow: 'person_add_alt', comment: 'chat_bubble_outline', like: 'thumb_up_outlined', published: 'check_circle_outline', rejected: 'block', removed: 'block', new_story: 'motion_photos_on_outlined', live: 'sensors', renewed: 'autorenew', renewal_failed: 'autorenew', expiring: 'autorenew', support_reply: 'mail_outline' };
+  const icons: Record<string, IconName> = { follow: 'person_add_alt', comment: 'chat_bubble_outline', like: 'thumb_up_outlined', published: 'check_circle_outline', rejected: 'block', removed: 'block', new_story: 'motion_photos_on_outlined', live: 'sensors', renewed: 'autorenew', renewal_failed: 'autorenew', expiring: 'autorenew', server_error: 'info_outline', support_reply: 'mail_outline' };
   return icons[kind] ?? 'movie_outlined';
 }
 
@@ -57,6 +58,7 @@ function pageOf({ kind, actor, videoId }: Notification): string {
   if (kind === 'new_story') return `/stories/${actor}`;
   if (kind === 'live') return '/direct';
   if (kind === 'renewed' || kind === 'renewal_failed') return '/achats';
+  if (kind === 'server_error') return '/moderation';
   if (kind === 'expiring') return actor === null ? '/abonnement' : `/c/${actor}`;
   if (ORDERS.includes(kind)) return '/commandes';
   return `/video/${videoId}`;

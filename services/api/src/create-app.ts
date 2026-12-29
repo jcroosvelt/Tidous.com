@@ -6,7 +6,9 @@ import { NestFactory } from '@nestjs/core';
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
 import { AppModule } from './app.module.js';
 import { CleanInput } from './common/input.js';
+import { alertAdmins } from './common/alert.js';
 import { ProblemFilter } from './common/problem.js';
+import { DB, type Db } from './database/db.js';
 import type { Config } from './config/env.js';
 import type { EmailSender } from './integrations/email/email.sender.js';
 
@@ -39,7 +41,8 @@ export async function createApp(config: Config, options: { email?: EmailSender; 
   app.enableVersioning({ type: VersioningType.URI });
   app.enableCors({ origin: config.webOrigins, credentials: true, methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE'], allowedHeaders: ['authorization', 'content-type', 'x-tidous-client', 'x-tidous-player'] });
   app.useGlobalPipes(new CleanInput(), new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
-  app.useGlobalFilters(new ProblemFilter());
+  const db = app.get<Db>(DB);
+  app.useGlobalFilters(new ProblemFilter(() => alertAdmins(db)));
   app.enableShutdownHooks();
   return app;
 }
