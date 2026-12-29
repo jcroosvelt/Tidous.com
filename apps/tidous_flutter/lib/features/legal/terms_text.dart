@@ -12,10 +12,10 @@ const termsTitles = {
 };
 
 const termsDates = {
-  'fr': 'Dernière mise à jour : 28 décembre 2026',
-  'en': 'Last updated: 28 December 2026',
-  'es': 'Última actualización: 28 de diciembre de 2026',
-  'pt': 'Última atualização: 28 de dezembro de 2026',
+  'fr': 'Dernière mise à jour : 29 décembre 2026',
+  'en': 'Last updated: 29 December 2026',
+  'es': 'Última actualización: 29 de diciembre de 2026',
+  'pt': 'Última atualização: 29 de dezembro de 2026',
 };
 
 const Map<String, List<PrivacySection>> termsSections = {
@@ -64,7 +64,7 @@ const Map<String, List<PrivacySection>> termsSections = {
       'Chacun répond de ce qu’il publie. Tidous fait de son mieux pour que le service fonctionne, sans pouvoir promettre qu’il ne s’arrêtera jamais.',
     ]),
     ('Contact et changements', [
-      'L’adresse de contact, pour une question, une contestation ou un retrait de contenu, sera indiquée ici avant l’ouverture au public.',
+      'Pour une question, une contestation ou un retrait de contenu, écrivez-nous depuis la page « Nous contacter », avec ou sans compte.',
       'Si ces conditions changent, la date en haut de la page change aussi.',
     ]),
   ],
@@ -113,7 +113,7 @@ const Map<String, List<PrivacySection>> termsSections = {
       'Each person answers for what they publish. Tidous does its best to keep the service running, without being able to promise that it will never stop.',
     ]),
     ('Contact and changes', [
-      'The contact address, for a question, a dispute or a content removal request, will be shown here before the public opening.',
+      'For a question, a dispute or a content removal request, write to us from the “Contact us” page, with or without an account.',
       'If these terms change, the date at the top of the page changes too.',
     ]),
   ],
@@ -162,7 +162,7 @@ const Map<String, List<PrivacySection>> termsSections = {
       'Cada uno responde de lo que publica. Tidous hace lo posible para que el servicio funcione, sin poder prometer que nunca se detendrá.',
     ]),
     ('Contacto y cambios', [
-      'La dirección de contacto, para una pregunta, una reclamación o una retirada de contenido, se indicará aquí antes de la apertura al público.',
+      'Para una pregunta, una reclamación o una retirada de contenido, escríbanos desde la página «Contáctenos», con o sin cuenta.',
       'Si estas condiciones cambian, también cambia la fecha en la parte superior de la página.',
     ]),
   ],
@@ -211,7 +211,7 @@ const Map<String, List<PrivacySection>> termsSections = {
       'Cada um responde pelo que publica. O Tidous faz o possível para o serviço funcionar, sem poder prometer que ele nunca vai parar.',
     ]),
     ('Contato e mudanças', [
-      'O endereço de contato, para uma dúvida, uma contestação ou um pedido de retirada de conteúdo, será indicado aqui antes da abertura ao público.',
+      'Para uma dúvida, uma contestação ou um pedido de retirada de conteúdo, escreva para nós pela página “Fale conosco”, com ou sem conta.',
       'Se estes termos mudarem, a data no alto da página também muda.',
     ]),
   ],

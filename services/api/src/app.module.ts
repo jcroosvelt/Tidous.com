@@ -31,6 +31,7 @@ import { PaymentsController } from './modules/billing/payments.controller.js';
 import { Payments } from './integrations/payments/payments.js';
 import { PayoutsController } from './modules/billing/payouts.controller.js';
 import { SocialController } from './modules/social/social.controller.js';
+import { SupportController } from './modules/support/support.controller.js';
 import { DevicesController, KeyBackupController, MessagingController } from './modules/messaging/messaging.controller.js';
 import { CronController } from './modules/cron/cron.controller.js';
 import { Realtime } from './modules/realtime/realtime.service.js';
@@ -52,7 +53,7 @@ export class AppModule implements OnApplicationShutdown {
     return {
       module: AppModule,
       imports: [ThrottlerModule.forRoot({ throttlers: [{ limit: 120, ttl: 60_000 }], storage: new SharedRateLimits(db) })],
-      controllers: [AuthController, AccountController, ProfilesController, PicturesController, ConsentsController, ContextController, AdminController, HealthController, MediaController, PerformersController, VideosController, ModerationController, BillingController, PayoutsController, PaymentsController, RequestsController, SocialController, LibraryController, CommunicationController, CallsController, LiveController, MessagingController, DevicesController, KeyBackupController, NotificationsController, CronController, AddressesController],
+      controllers: [AuthController, AccountController, ProfilesController, PicturesController, ConsentsController, ContextController, AdminController, HealthController, MediaController, PerformersController, VideosController, ModerationController, BillingController, PayoutsController, PaymentsController, RequestsController, SocialController, LibraryController, CommunicationController, CallsController, LiveController, MessagingController, DevicesController, KeyBackupController, NotificationsController, CronController, AddressesController, SupportController],
       providers: [
         AccountService,
         { provide: CONFIG, useValue: config },

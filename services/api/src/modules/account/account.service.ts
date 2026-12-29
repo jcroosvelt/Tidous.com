@@ -72,7 +72,7 @@ export class AccountService {
     // Messages envoyés, sauf ceux qu'une personne a signalés.
     await sql`DELETE FROM messages WHERE sender_id = ${id} AND id NOT IN (SELECT message_id FROM message_reports)`.execute(trx);
     for (const table of ['message_audio'] as const) await trx.deleteFrom(table).where('sender_id', '=', id).execute();
-    for (const table of ['device_keys', 'key_backups', 'notifications', 'saved_videos', 'watch_history', 'playlists', 'video_reactions', 'comment_likes', 'one_time_tokens', 'sessions', 'user_roles', 'user_identities'] as const) {
+    for (const table of ['device_keys', 'key_backups', 'notifications', 'saved_videos', 'watch_history', 'playlists', 'video_reactions', 'comment_likes', 'one_time_tokens', 'sessions', 'user_roles', 'user_identities', 'support_messages'] as const) {
       await trx.deleteFrom(table).where('user_id', '=', id).execute();
     }
     await trx.deleteFrom('notifications').where('actor_id', '=', id).execute();

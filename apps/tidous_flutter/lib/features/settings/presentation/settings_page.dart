@@ -30,6 +30,7 @@ class SettingsPage extends ConsumerWidget {
           ListTile(leading: const Icon(Icons.block), title: Text(tr('Comptes bloqués')), onTap: () => context.push('/bloques')),
           ListTile(leading: const Icon(Icons.lock_outline), title: Text(tr('Changer mon mot de passe')), onTap: () => context.push('/securite')),
           ListTile(leading: const Icon(Icons.help_outline), title: Text(tr('Aide')), onTap: () => context.push('/aide')),
+          ListTile(leading: const Icon(Icons.mail_outline), title: Text(tr('Nous contacter')), onTap: () => context.push('/contact')),
           ListTile(leading: const Icon(Icons.privacy_tip_outlined), title: Text(tr('Politique de confidentialité')), onTap: () => context.push('/confidentialite')),
           ListTile(leading: const Icon(Icons.gavel), title: Text(tr('Conditions d’utilisation')), onTap: () => context.push('/conditions')),
           if (currency != null)

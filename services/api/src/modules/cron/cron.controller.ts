@@ -1,6 +1,7 @@
 import { timingSafeEqual } from 'node:crypto';
 import { Controller, Get, Headers, Inject } from '@nestjs/common';
 import { ModuleRef } from '@nestjs/core';
+import { sql } from 'kysely';
 import { Public } from '../../common/auth.guard.js';
 import { Problem } from '../../common/problem.js';
 import { CONFIG, type Config } from '../../config/env.js';
@@ -27,6 +28,8 @@ export class CronController {
     await publishDue(this.db);
     await purgeRemoved(this.db, this.storage);
     await this.db.deleteFrom('rate_limits').where('expires_at', '<', new Date()).execute();
+    // Les messages à l'équipe sont gardés un an après avoir été classés.
+    await sql`DELETE FROM support_messages WHERE closed_at < now() - interval '1 year'`.execute(this.db);
     // L'instance déjà en service, pour ne pas en créer une seconde avec sa propre minuterie.
     if (this.config.modules.video) await this.modules.get(CallsController).expire();
     return { ok: true };

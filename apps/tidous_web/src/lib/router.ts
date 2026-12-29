@@ -48,11 +48,11 @@ export function back(): void {
 /** Renvoie la page à afficher à la place de `path`, ou null pour la laisser. */
 export function guard(signedIn: boolean, path: string): string | null {
   const account = path === '/connexion' || path === '/inscription' || path === '/mot-de-passe';
-  // Sans compte : accueil, exploration, aperçus et aide seulement.
-  const open = path === '/' || path === '/explorer' || path === '/aide' || path.startsWith('/video/') || path.startsWith('/c/');
+  // Sans compte : accueil, exploration, aperçus, aide et contact seulement.
+  const open = path === '/' || path === '/explorer' || path === '/aide' || path === '/contact' || path.startsWith('/video/') || path.startsWith('/c/');
   if (!signedIn) return account || open ? null : '/connexion';
   return account ? '/' : null;
 }
 
 /** Les pages que voit un visiteur : la question de l'âge y est posée avant d'afficher quoi que ce soit. */
-export const isAccountPage = (path: string) => path === '/connexion' || path === '/inscription' || path === '/mot-de-passe' || path === '/aide';
+export const isAccountPage = (path: string) => path === '/connexion' || path === '/inscription' || path === '/mot-de-passe' || path === '/aide' || path === '/contact';

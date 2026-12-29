@@ -40,6 +40,7 @@ class HelpPage extends ConsumerWidget {
     final signedIn = ref.watch(sessionProvider).value != null;
     final creator = signedIn && ref.watch(creatorProvider);
     bool reaches(String? who) => switch (who) {
+      'all' => true,
       'visitor' => !signedIn,
       'viewer' => signedIn && !creator,
       'creator' => creator,

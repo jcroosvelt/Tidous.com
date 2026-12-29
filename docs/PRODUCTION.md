@@ -9,7 +9,7 @@ Le site et le serveur sont en ligne pour des essais. **Tidous n'est pas prêt à
 - [ ] Passer Vercel au plan Pro (le plan Hobby interdit l'usage commercial).
 - [ ] Obtenir par écrit, de chaque fournisseur (Vercel, Neon, vidéo, directs, paiement, e-mail), qu'un service pour adultes avec vérification d'âge est accepté.
 - [ ] Faire relire les conditions d'utilisation et la politique de confidentialité par un juriste : remboursements, droit applicable, durée de conservation des pièces d'identité, retrait d'un contenu illégal, protection des mineurs.
-- [ ] Choisir l'adresse de contact publique (pas une adresse personnelle).
+- [ ] Lire chaque jour « Messages reçus » (administration). Pour répondre aux personnes sans compte, prévoir une adresse publique (pas une adresse personnelle).
 - [ ] Acheter `tidous.com` (voir DEPLOYMENT.md, « Adresses des créateurs »).
 - [ ] Ouvrir les comptes : Bunny (envoi des vidéos et photos), LiveKit (directs et appels), MonCash, NatCash et carte (paiements), un service d'e-mail, un service de notifications.
 - [ ] Créer la clé de signature de l'APK et la garder en lieu sûr (DEPLOYMENT.md).

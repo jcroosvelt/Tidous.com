@@ -38,6 +38,8 @@ String _action(String code) => switch (code) {
   'subscription.grant' => tr('Abonnement accordé'),
   'call.grant' => tr('Appel accordé'),
   'domain.activate' => tr('Nom de domaine activé'),
+  'support.reply' => tr('Message reçu : répondu'),
+  'support.close' => tr('Message reçu : classé'),
   _ => code,
 };
 

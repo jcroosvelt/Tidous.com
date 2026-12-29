@@ -89,3 +89,7 @@ Sessions expirées : 30 jours. Événements bruts de paiement : durée légale c
 ## 0026 : effacement différé, notifications coupées
 
 `videos.purge_at` (posée à la suppression par l'auteur ou avec son compte, nulle pour un retrait par l'administration ; effacée une fois les fichiers supprimés) et `user_profiles.muted_notifications` (familles coupées).
+
+## 0027 : messages à l'équipe
+
+`support_messages` : sujet, texte, réponse, date de classement ; `user_id` pour un membre, sinon `email`. Effacés avec le compte, et un an après le classement (tâche quotidienne). Nouveau type de notification `support_reply`.

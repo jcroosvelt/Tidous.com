@@ -1,4 +1,5 @@
 import '../../../core/widgets/loading.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -27,7 +28,14 @@ class PurchasesPage extends ConsumerWidget {
           data: (orders) {
             final subscriptions = ref.watch(mySubscriptionsProvider).value ?? const [];
             if (orders.isEmpty && subscriptions.isEmpty) return Center(child: Text(tr('Aucun achat pour le moment.')));
-            return ListView(padding: const EdgeInsets.all(12), children: [for (final s in subscriptions) _SubscriptionTile(s), for (final o in orders) OrderTile(o)]);
+            return ListView(
+              padding: const EdgeInsets.all(12),
+              children: [
+                for (final s in subscriptions) _SubscriptionTile(s),
+                for (final o in orders) OrderTile(o),
+                TextButton(onPressed: () => context.push('/contact?sujet=payment'), child: Text(tr('Un problème avec un achat ? Écrivez à l’équipe.'))),
+              ],
+            );
           },
         ),
   );

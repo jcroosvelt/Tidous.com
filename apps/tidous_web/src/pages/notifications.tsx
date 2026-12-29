@@ -23,6 +23,7 @@ export function useInbox(signedIn: boolean) {
 function text({ kind, actor, title }: Notification): string {
   switch (kind) {
     case 'follow': return tr('@{0} vous suit.', [actor]);
+    case 'support_reply': return tr('L’équipe Tidous a répondu à votre message.');
     case 'comment': return tr('@{0} a commenté « {1} ».', [actor, title]);
     case 'like': return tr('@{0} aime « {1} ».', [actor, title]);
     case 'published': return tr('« {0} » est publiée.', [title]);
@@ -45,12 +46,13 @@ const ORDERS = ['request', 'quote', 'request_paid', 'request_declined', 'deliver
 
 function iconOf(kind: string): IconName {
   if (ORDERS.includes(kind)) return 'photo_camera_outlined';
-  const icons: Record<string, IconName> = { follow: 'person_add_alt', comment: 'chat_bubble_outline', like: 'thumb_up_outlined', published: 'check_circle_outline', rejected: 'block', removed: 'block', new_story: 'motion_photos_on_outlined', live: 'sensors', renewed: 'autorenew', renewal_failed: 'autorenew' };
+  const icons: Record<string, IconName> = { follow: 'person_add_alt', comment: 'chat_bubble_outline', like: 'thumb_up_outlined', published: 'check_circle_outline', rejected: 'block', removed: 'block', new_story: 'motion_photos_on_outlined', live: 'sensors', renewed: 'autorenew', renewal_failed: 'autorenew', support_reply: 'mail_outline' };
   return icons[kind] ?? 'movie_outlined';
 }
 
 function pageOf({ kind, actor, videoId }: Notification): string {
   if (kind === 'follow') return `/c/${actor}`;
+  if (kind === 'support_reply') return '/contact';
   if (kind === 'new_story') return `/stories/${actor}`;
   if (kind === 'live') return '/direct';
   if (kind === 'renewed' || kind === 'renewal_failed') return '/achats';

@@ -35,7 +35,8 @@ Statuts : NOT_STARTED, IN_PROGRESS, BLOCKED, TESTING, DONE.
 | 2 | Photos, logo incrusté, signalements, aperçu sans compte | TESTING | Bunny ; mêmes règles pour les directs |
 | 2 | Studio créateur, historique | TESTING | essai sur appareil ; vrai volume |
 | 2 | Statistiques du créateur, tendances | TESTING | essai sur appareil ; vrai volume |
-| 6 | Page d’aide | TESTING | adresse de contact à fournir ; essai sur appareil |
+| 6 | Page d’aide | TESTING | essai sur appareil |
+| 6 | Nous contacter | TESTING | essai sur appareil ; aux visiteurs sans compte, réponse par e-mail hors de Tidous |
 | 6 | Aspect et textes (audit « effet IA ») | TESTING | essai sur appareil |
 | 2 | Photo de profil et bannière, reprise de lecture, publication programmée | TESTING | essai sur appareil Android ; vrai volume |
 | 3 | Prix des créateurs, accès gratuit/abonnés/payant, offres mensuelle et annuelle, téléchargement, paiement mensuel des créateurs noté en administration | IN_PROGRESS | paiement MonCash, NatCash et carte (BLOCKED : comptes marchands) ; les droits ne sont accordés que par un administrateur |
@@ -59,7 +60,7 @@ Statuts : NOT_STARTED, IN_PROGRESS, BLOCKED, TESTING, DONE.
 - La date de naissance est déclarée par l'utilisateur : ce n'est pas une vérification d'identité.
 - Limites contre les robots comptées en base pour les routes sensibles (20 essais ou moins) ; la limite générale reste en mémoire, propre à chaque instance. Pas de CAPTCHA.
 - Pas de vérification d'e-mail active : l'inscription révèle qu'une adresse est déjà utilisée.
-- La politique de confidentialité est rédigée (à faire relire par un juriste ; adresse de contact à ajouter). Les conditions d'utilisation sont rédigées (à faire relire par un juriste).
+- La politique de confidentialité est rédigée (à faire relire par un juriste). Les conditions d'utilisation sont rédigées (à faire relire par un juriste).
 - Les fichiers d'une publication supprimée (ou d'un compte supprimé) sont effacés 30 jours après par la tâche quotidienne. Les publications supprimées avant la migration `0026` gardent leurs fichiers.
 - La lecture d'un PDF dans l'application Android est compilée mais pas encore essayée sur un téléphone.
 - Avec Bunny, les vidéos partent en morceaux et reprennent après une coupure ; un envoi interrompu par la fermeture de la page recommence. Pas encore essayé avec un vrai compte Bunny.

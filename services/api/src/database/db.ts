@@ -56,6 +56,7 @@ export interface Database {
   platform_settings: { id: Generated<boolean>; commission_bps: Nullable<number>; htg_per_usd: Nullable<string> };
   creator_addresses: { creator_id: string; handle: Nullable<string>; domain: Nullable<string>; domain_token: Nullable<string>; domain_status: Generated<'none' | 'pending' | 'verified' | 'active'>; updated_at: Generated<Date> };
   rate_limits: { key: string; hits: number; expires_at: Date };
+  support_messages: { id: Generated<string>; user_id: Nullable<string>; email: Nullable<string>; subject: 'account' | 'payment' | 'content' | 'privacy' | 'other'; body: string; reply: Nullable<string>; replied_at: Nullable<Date>; handled_by: Nullable<string>; closed_at: Nullable<Date>; created_at: Generated<Date> };
   audit_logs: { id: Generated<string>; actor_user_id: Nullable<string>; action: string; target_type: string; target_id: Nullable<string>; metadata_json: Generated<unknown>; ip_hash: Nullable<string>; created_at: Time };
 }
 

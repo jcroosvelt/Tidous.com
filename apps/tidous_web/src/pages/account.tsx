@@ -70,6 +70,7 @@ export function SettingsPage({ user }: { user: Profile }) {
         <Tile leading={<Icon name="block" />} title={tr('Comptes bloqués')} onClick={() => go('/bloques')} />
         <Tile leading={<Icon name="lock_outline" />} title={tr('Changer mon mot de passe')} onClick={() => go('/securite')} />
         <Tile leading={<Icon name="help_outline" />} title={tr('Aide')} onClick={() => go('/aide')} />
+        <Tile leading={<Icon name="mail_outline" />} title={tr('Nous contacter')} onClick={() => go('/contact')} />
         <Tile leading={<Icon name="privacy_tip_outlined" />} title={tr('Politique de confidentialité')} onClick={() => window.location.assign(`/confidentialite#${language.get()}`)} />
         <Tile leading={<Icon name="gavel" />} title={tr('Conditions d’utilisation')} onClick={() => window.location.assign(`/conditions#${language.get()}`)} />
         <Tile leading={<Icon name="payments_outlined" />} title={currency === 'HTG' ? tr('Devises : gourdes (HTG) et dollars (USD)') : tr('Devise : dollars américains (USD)')} />

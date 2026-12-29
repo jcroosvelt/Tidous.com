@@ -1,5 +1,6 @@
 import 'package:tidous_flutter/core/web/site.dart';
 import 'package:tidous_flutter/features/addresses/data/addresses.dart';
+
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -70,7 +71,15 @@ void main() {
   test('adresse d’un créateur : reconnue à la racine du site seulement', () {
     expect(creatorHost(Uri.parse('https://maria.tidous.com/')), 'maria.tidous.com');
     expect(creatorHost(Uri.parse('https://maria-officiel.com/#/')), 'maria-officiel.com');
-    for (final other in ['https://tidous.com/', 'https://www.tidous.com/', 'https://tidous-web.vercel.app/', 'http://localhost:8080/', 'file:///', 'https://maria.tidous.com/#/video/1', 'https://maria.tidous.com/confidentialite']) {
+    for (final other in [
+      'https://tidous.com/',
+      'https://www.tidous.com/',
+      'https://tidous-web.vercel.app/',
+      'http://localhost:8080/',
+      'file:///',
+      'https://maria.tidous.com/#/video/1',
+      'https://maria.tidous.com/confidentialite',
+    ]) {
       expect(creatorHost(Uri.parse(other)), isNull, reason: other);
     }
   });
@@ -229,6 +238,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Paramètres'));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Devises : gourdes (HTG) et dollars (USD)'), 100, scrollable: find.byType(Scrollable).last);
     expect(find.text('Devises : gourdes (HTG) et dollars (USD)'), findsOneWidget);
   });
 

@@ -22,6 +22,7 @@ class AppNotification {
 
   String get text => switch (kind) {
     'follow' => tr('@{0} vous suit.', [actor]),
+    'support_reply' => tr('L’équipe Tidous a répondu à votre message.'),
     'comment' => tr('@{0} a commenté « {1} ».', [actor, title]),
     'like' => tr('@{0} aime « {1} ».', [actor, title]),
     'published' => tr('« {0} » est publiée.', [title]),

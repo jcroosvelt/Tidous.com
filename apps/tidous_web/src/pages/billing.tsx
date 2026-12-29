@@ -3,6 +3,7 @@ import { api, errorMessage } from '../lib/api';
 import { dayLabel, money, percentLabel } from '../lib/format';
 import { tr } from '../lib/i18n';
 import { invalidate, useQuery } from '../lib/query';
+import { go } from '../lib/router';
 import { useCurrency } from '../lib/video';
 import { checkout } from '../components/checkout';
 import { dollars, netLabel, payoutMethods, useCommission, window as payWindow, type Order, type Payout } from '../components/money';
@@ -107,6 +108,9 @@ export function PurchasesPage() {
                 {items.map((o) => (
                   <OrderTile key={o.id} order={o} />
                 ))}
+                <Button variant="text" onClick={() => go('/contact?sujet=payment')}>
+                  {tr('Un problème avec un achat ? Écrivez à l’équipe.')}
+                </Button>
               </>
             )
           }

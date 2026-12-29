@@ -57,7 +57,14 @@ function RequestItem({ request: r }: { request: CustomRequest }) {
       <small class="muted">
         {[tr(statuses[r.status] ?? r.status), price, r.days !== null && open && tr('Livraison sous {0} jours', [r.days]), r.status === 'paid' && r.dueAt && tr('Attendue le {0}', [dayLabel(r.dueAt)])].filter(Boolean).join(' · ')}
       </small>
-      {late && <small class="pink">{tr('En retard. Vous pouvez demander un remboursement à l’équipe.')}</small>}
+      {late && (
+        <>
+          <small class="pink">{tr('En retard. Vous pouvez demander un remboursement à l’équipe.')}</small>
+          <Button variant="text" onClick={() => go('/contact?sujet=payment')}>
+            {tr('Écrire à l’équipe')}
+          </Button>
+        </>
+      )}
       {r.media.length > 0 && (
         <div class="request-media">
           {r.media.map((m) => (

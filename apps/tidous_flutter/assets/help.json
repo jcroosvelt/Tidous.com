@@ -409,11 +409,14 @@
      "pt": "Publicaram uma imagem minha sem minha permissão"
     },
     "a": {
-     "fr": "Signalez la publication avec le drapeau et choisissez « Publié sans l’accord de la personne filmée ». Ajoutez dans les précisions que c’est vous. L’équipe peut retirer le contenu et suspendre le compte.",
-     "en": "Report the post with the flag and choose “Posted without the consent of the person filmed”. Say in the details that it is you. The team can remove the content and suspend the account.",
-     "es": "Denuncie la publicación con la bandera y elija « Publicado sin el consentimiento de la persona filmada ». Indique en los detalles que es usted. El equipo puede retirar el contenido y suspender la cuenta.",
-     "pt": "Denuncie a publicação com a bandeira e escolha o motivo sobre falta de consentimento da pessoa filmada. Escreva nos detalhes que é você. A equipe pode remover o conteúdo e suspender a conta."
-    }
+     "fr": "Signalez la publication avec le drapeau et choisissez « Publié sans l’accord de la personne filmée ». Ajoutez dans les précisions que c’est vous. L’équipe peut retirer le contenu et suspendre le compte. Vous pouvez aussi écrire à l’équipe, avec ou sans compte.",
+     "en": "Report the post with the flag and choose “Posted without the consent of the person filmed”. Say in the details that it is you. The team can remove the content and suspend the account. You can also write to the team, with or without an account.",
+     "es": "Denuncie la publicación con la bandera y elija « Publicado sin el consentimiento de la persona filmada ». Indique en los detalles que es usted. El equipo puede retirar el contenido y suspender la cuenta. También puede escribir al equipo, con o sin cuenta.",
+     "pt": "Denuncie a publicação com a bandeira e escolha o motivo sobre falta de consentimento da pessoa filmada. Escreva nos detalhes que é você. A equipe pode remover o conteúdo e suspender a conta. Você também pode escrever para a equipe, com ou sem conta."
+    },
+    "to": "/contact",
+    "label": "Écrire à l’équipe",
+    "who": "all"
    },
    {
     "q": {
@@ -440,11 +443,14 @@
      "pt": "Como falar com a equipe?"
     },
     "a": {
-     "fr": "Une adresse de contact sera indiquée ici avant l’ouverture au public. Pour un contenu ou un comportement, utilisez le signalement : l’équipe le reçoit.",
-     "en": "A contact address will be given here before the public opening. For content or behaviour, use the report button: the team receives it.",
-     "es": "Antes de la apertura al público se indicará aquí una dirección de contacto. Para un contenido o un comportamiento, use la denuncia: el equipo la recibe.",
-     "pt": "Um endereço de contato será informado aqui antes da abertura ao público. Para um conteúdo ou um comportamento, use a denúncia: a equipe recebe."
-    }
+     "fr": "Écrivez-nous depuis « Nous contacter ». Avec un compte, la réponse arrive dans Tidous et dans vos notifications ; sans compte, à l’adresse e-mail que vous indiquez. Pour un contenu ou un comportement, le signalement reste le plus rapide.",
+     "en": "Write to us from “Contact us”. With an account, the reply arrives in Tidous and in your notifications; without one, at the email address you give. For content or behaviour, reporting it is still the fastest way.",
+     "es": "Escríbanos desde «Contáctenos». Con una cuenta, la respuesta llega a Tidous y a sus notificaciones; sin cuenta, al correo que indique. Para un contenido o un comportamiento, denunciarlo sigue siendo lo más rápido.",
+     "pt": "Escreva para nós em “Fale conosco”. Com uma conta, a resposta chega no Tidous e nas suas notificações; sem conta, no e-mail que você informar. Para um conteúdo ou um comportamento, a denúncia continua sendo o caminho mais rápido."
+    },
+    "to": "/contact",
+    "label": "Écrire à l’équipe",
+    "who": "all"
    }
   ]
  }

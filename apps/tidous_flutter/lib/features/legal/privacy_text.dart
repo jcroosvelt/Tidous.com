@@ -2,7 +2,7 @@
 // (web/confidentialite.html, écrite par `dart run tool/privacy_page.dart`).
 // Sans dépendance à Flutter. Toute nouvelle donnée collectée par le serveur doit être ajoutée ici.
 
-const privacyUpdated = '2026-12-28';
+const privacyUpdated = '2026-12-29';
 
 /// Un titre puis ses paragraphes.
 typedef PrivacySection = (String, List<String>);
@@ -15,10 +15,10 @@ const privacyTitles = {
 };
 
 const privacyDates = {
-  'fr': 'Dernière mise à jour : 28 décembre 2026',
-  'en': 'Last updated: 28 December 2026',
-  'es': 'Última actualización: 28 de diciembre de 2026',
-  'pt': 'Última atualização: 28 de dezembro de 2026',
+  'fr': 'Dernière mise à jour : 29 décembre 2026',
+  'en': 'Last updated: 29 December 2026',
+  'es': 'Última actualización: 29 de diciembre de 2026',
+  'pt': 'Última atualização: 29 de dezembro de 2026',
 };
 
 const Map<String, List<PrivacySection>> privacySections = {
@@ -60,7 +60,7 @@ const Map<String, List<PrivacySection>> privacySections = {
     ]),
     ('Vos choix', [
       'Vous pouvez modifier votre profil et votre mot de passe, effacer votre historique, déconnecter vos appareils, bloquer un compte, signaler un contenu et supprimer votre compte dans les Paramètres.',
-      'Vous pouvez aussi demander une copie de vos données ou leur correction. L’adresse de contact sera indiquée ici avant l’ouverture au public.',
+      'Vous pouvez aussi demander une copie de vos données ou leur correction. Écrivez-nous depuis la page « Nous contacter », avec ou sans compte. Vos messages à l’équipe (et l’adresse e-mail donnée sans compte) sont gardés un an après avoir été classés.',
     ]),
     ('Mineurs', [
       'Tidous est interdit aux moins de 18 ans. Tout contenu montrant un mineur doit être signalé : ces signalements passent en premier.',
@@ -107,7 +107,7 @@ const Map<String, List<PrivacySection>> privacySections = {
     ]),
     ('Your choices', [
       'You can edit your profile and password, clear your history, sign your devices out, block an account, report content and delete your account in Settings.',
-      'You can also ask for a copy of your data or its correction. The contact address will be shown here before the public opening.',
+      'You can also ask for a copy of your data or its correction. Write to us from the “Contact us” page, with or without an account. Your messages to the team (and the email address given without an account) are kept for one year after they are closed.',
     ]),
     ('Minors', [
       'Tidous is forbidden to people under 18. Any content showing a minor must be reported: these reports are handled first.',
@@ -154,7 +154,7 @@ const Map<String, List<PrivacySection>> privacySections = {
     ]),
     ('Sus opciones', [
       'Puede modificar su perfil y su contraseña, borrar su historial, desconectar sus dispositivos, bloquear una cuenta, denunciar un contenido y eliminar su cuenta en Ajustes.',
-      'También puede pedir una copia de sus datos o su corrección. La dirección de contacto se indicará aquí antes de la apertura al público.',
+      'También puede pedir una copia de sus datos o su corrección. Escríbanos desde la página «Contáctenos», con o sin cuenta. Sus mensajes al equipo (y el correo indicado sin cuenta) se conservan un año después de archivados.',
     ]),
     ('Menores', [
       'Tidous está prohibido a menores de 18 años. Todo contenido que muestre a un menor debe denunciarse: esas denuncias se tratan primero.',
@@ -201,7 +201,7 @@ const Map<String, List<PrivacySection>> privacySections = {
     ]),
     ('Suas escolhas', [
       'Você pode editar o perfil e a senha, apagar o histórico, desconectar os aparelhos, bloquear uma conta, denunciar um conteúdo e excluir a sua conta nas Configurações.',
-      'Você também pode pedir uma cópia dos seus dados ou a correção deles. O endereço de contato será indicado aqui antes da abertura ao público.',
+      'Você também pode pedir uma cópia dos seus dados ou a correção deles. Escreva para nós pela página “Fale conosco”, com ou sem conta. Suas mensagens para a equipe (e o e-mail informado sem conta) são guardadas por um ano depois de arquivadas.',
     ]),
     ('Menores', [
       'O Tidous é proibido a menores de 18 anos. Todo conteúdo que mostre um menor deve ser denunciado: essas denúncias são tratadas primeiro.',

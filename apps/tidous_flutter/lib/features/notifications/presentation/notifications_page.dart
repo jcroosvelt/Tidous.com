@@ -24,6 +24,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
   void _open(AppNotification n) {
     final path = switch (n.kind) {
       'follow' => '/c/${n.actor}',
+      'support_reply' => '/contact',
       'new_story' => '/stories/${n.actor}',
       'live' => '/direct',
       'renewed' || 'renewal_failed' => '/achats',
@@ -59,6 +60,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
                     tileColor: n.read ? null : TidousColors.surface,
                     leading: Icon(switch (n.kind) {
                       'follow' => Icons.person_add_alt,
+                      'support_reply' => Icons.mail_outline,
                       'comment' => Icons.chat_bubble_outline,
                       'like' => Icons.thumb_up_outlined,
                       'published' => Icons.check_circle_outline,

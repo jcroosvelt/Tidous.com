@@ -1,4 +1,5 @@
 import '../../../core/widgets/loading.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -85,7 +86,10 @@ class _RequestCard extends ConsumerWidget {
               ].join(' · '),
               style: const TextStyle(color: TidousColors.muted, fontSize: 12),
             ),
-            if (late) Text(tr('En retard. Vous pouvez demander un remboursement à l’équipe.'), style: const TextStyle(color: TidousColors.pink, fontSize: 12)),
+            if (late) ...[
+              Text(tr('En retard. Vous pouvez demander un remboursement à l’équipe.'), style: const TextStyle(color: TidousColors.pink, fontSize: 12)),
+              TextButton(onPressed: () => context.push('/contact?sujet=payment'), child: Text(tr('Écrire à l’équipe'))),
+            ],
             if (r.media.isNotEmpty)
               Wrap(
                 spacing: 8,

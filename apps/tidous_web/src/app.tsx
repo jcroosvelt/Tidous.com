@@ -14,6 +14,7 @@ import { LiveListPage, LiveRoomPage } from './pages/live';
 import { ChatPage, ConversationsPage } from './pages/messages';
 import { ForgotPasswordPage, LoginPage, RegisterPage } from './pages/auth';
 import { PublicChannelPage } from './pages/channel';
+import { ContactPage, SupportInboxPage } from './pages/contact';
 import { AuditPage, FinancePage, ModerationPage } from './pages/admin';
 import { EarningsPage, PlansPage, PurchasesPage } from './pages/billing';
 import { AddressPage, CreatorPricesPage } from './pages/creator';
@@ -50,6 +51,8 @@ function Page({ path, query, user }: { path: string; query: URLSearchParams; use
       return <ForgotPasswordPage />;
     case 'aide':
       return <HelpPage user={user} />;
+    case 'contact':
+      return <ContactPage key={query.toString()} user={user} subject={query.get('sujet')} />;
     case 'explorer':
       return <ExplorePage signedIn={!!user} />;
     case 'video': {
@@ -120,6 +123,8 @@ function Page({ path, query, user }: { path: string; query: URLSearchParams; use
         return <FinancePage user={user} />;
       case 'journal':
         return <AuditPage user={user} />;
+      case 'assistance':
+        return <SupportInboxPage user={user} />;
       case 'messages':
         return second ? <ChatPage key={second} id={second} user={user} /> : <ConversationsPage user={user} />;
       case 'direct':

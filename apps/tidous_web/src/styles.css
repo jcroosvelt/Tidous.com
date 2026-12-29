@@ -271,6 +271,8 @@ textarea.input { resize: vertical; }
 .switch input:checked::after { background: #fff; translate: 20px 0; }
 .tile.unread { background: var(--surface); padding-inline: 12px; }
 .tile.notice { padding-block: 10px; }
+.written { white-space: pre-wrap; overflow-wrap: anywhere; }
+.answer { display: flex; flex-direction: column; gap: 4px; padding-left: 12px; border-left: 2px solid var(--pink); }
 .app-icon { width: 48px; height: 48px; border-radius: 12px; }
 
 /* Profil, à la manière d'un réseau social */

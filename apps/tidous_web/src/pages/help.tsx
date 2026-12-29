@@ -6,7 +6,7 @@ import { useCreator } from '../lib/video';
 import { AppBar, BackButton, Button, Loaded } from '../ui/ui';
 
 type Text = Record<'fr' | 'en' | 'es' | 'pt', string>;
-type Audience = 'visitor' | 'member' | 'viewer' | 'creator';
+type Audience = 'all' | 'visitor' | 'member' | 'viewer' | 'creator';
 type Section = { title: Text; items: { q: Text; a: Text; to?: string; label?: string; who?: Audience }[] };
 
 /** Les mêmes questions que dans l'application : un seul fichier, chargé à l'ouverture de la page. */
@@ -14,7 +14,7 @@ export function HelpPage({ user }: { user: Profile | null }) {
   const sections = useQuery('help', async () => (await import('../../../tidous_flutter/assets/help.json')).default as Section[]);
   const creator = useCreator(!!user);
   const current = language.get();
-  const reaches = (who?: Audience) => who === 'visitor' ? !user : who === 'viewer' ? !!user && !creator : who === 'creator' ? creator : !!user;
+  const reaches = (who?: Audience) => who === 'all' ? true : who === 'visitor' ? !user : who === 'viewer' ? !!user && !creator : who === 'creator' ? creator : !!user;
   return (
     <div class="screen">
       <AppBar leading={<BackButton />} title={tr('Aide')} />

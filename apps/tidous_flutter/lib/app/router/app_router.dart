@@ -18,6 +18,7 @@ import '../../features/billing/presentation/plans_page.dart';
 import '../../features/billing/presentation/purchases_page.dart';
 import '../../features/creator_channel/presentation/channel_page.dart';
 import '../../features/help/help_page.dart';
+import '../../features/support/support_page.dart';
 import '../../features/legal/legal_pages.dart';
 import '../../features/discovery/presentation/explore_page.dart';
 import '../../features/home/presentation/home_page.dart';
@@ -55,8 +56,9 @@ import '../../features/requests/presentation/requests_page.dart';
 String? guard({required bool loading, required bool signedIn, required String path}) {
   if (loading) return path == '/chargement' ? null : '/chargement';
   final authPage = path == '/connexion' || path == '/inscription' || path == '/mot-de-passe';
-  // Sans compte : accueil, exploration, aperçus, aide et confidentialité seulement.
-  final open = path == '/' || path == '/explorer' || path == '/aide' || path == '/confidentialite' || path == '/conditions' || path.startsWith('/video/') || path.startsWith('/c/');
+  // Sans compte : accueil, exploration, aperçus, aide, contact et confidentialité seulement.
+  final open =
+      path == '/' || path == '/explorer' || path == '/aide' || path == '/contact' || path == '/confidentialite' || path == '/conditions' || path.startsWith('/video/') || path.startsWith('/c/');
   if (!signedIn) {
     if (path == '/chargement') return '/';
     return authPage || open ? null : '/connexion';
@@ -94,6 +96,10 @@ final routerProvider = Provider<GoRouter>((ref) {
     errorBuilder: (_, _) => const NotFoundPage(),
     routes: [
       GoRoute(path: '/aide', builder: (_, _) => const HelpPage()),
+      GoRoute(
+        path: '/contact',
+        builder: (_, state) => ContactPage(subject: state.uri.queryParameters['sujet']),
+      ),
       GoRoute(path: '/confidentialite', builder: (_, _) => const LegalPage()),
       GoRoute(path: '/conditions', builder: (_, _) => const LegalPage(terms: true)),
       GoRoute(
@@ -138,6 +144,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/achats', builder: (_, _) => const PurchasesPage()),
       GoRoute(path: '/finances', builder: (_, _) => const FinancePage()),
       GoRoute(path: '/journal', builder: (_, _) => const AuditPage()),
+      GoRoute(path: '/assistance', builder: (_, _) => const SupportInboxPage()),
       GoRoute(path: '/revenus', builder: (_, _) => const EarningsPage()),
       GoRoute(
         path: '/publier',

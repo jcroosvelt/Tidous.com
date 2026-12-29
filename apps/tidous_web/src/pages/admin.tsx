@@ -99,6 +99,7 @@ export function ModerationPage({ user }: { user: Profile }) {
                     <AdminPayouts />
                     <AdminDomains />
                     <Tile leading={<Icon name="query_stats" />} title={tr('Finances et remboursements')} trailing={<Icon name="chevron_right" />} onClick={() => go('/finances')} />
+                    <Tile leading={<Icon name="mail_outline" />} title={tr('Messages reçus')} trailing={<Icon name="chevron_right" />} onClick={() => go('/assistance')} />
                     <Tile leading={<Icon name="history" />} title={tr('Journal d’administration')} trailing={<Icon name="chevron_right" />} onClick={() => go('/journal')} />
                     <ModerationWords />
                   </>
@@ -673,6 +674,8 @@ const auditLabels: Record<string, string> = {
   'subscription.grant': 'Abonnement accordé',
   'call.grant': 'Appel accordé',
   'domain.activate': 'Nom de domaine activé',
+  'support.reply': 'Message reçu : répondu',
+  'support.close': 'Message reçu : classé',
 };
 const roleLabels: Record<string, string> = { creator: 'Créateur', moderator: 'Modérateur', admin: 'Administrateur' };
 

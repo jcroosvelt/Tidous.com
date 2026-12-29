@@ -107,6 +107,14 @@ class ModerationPage extends ConsumerWidget {
                   if (admin)
                     ListTile(
                       contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.mail_outline),
+                      title: Text(tr('Messages reçus')),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => context.push('/assistance'),
+                    ),
+                  if (admin)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
                       leading: const Icon(Icons.history),
                       title: Text(tr('Journal d’administration')),
                       trailing: const Icon(Icons.chevron_right),
