@@ -12,7 +12,7 @@ Le site et le serveur sont en ligne pour des essais. **Tidous n'est pas prêt à
 - [ ] Lire chaque jour « Messages reçus » (administration). Pour répondre aux personnes sans compte, prévoir une adresse publique (pas une adresse personnelle).
 - [ ] Acheter `tidous.com` (voir DEPLOYMENT.md, « Adresses des créateurs »).
 - [ ] Ouvrir les comptes : Bunny (envoi des vidéos et photos), LiveKit (directs et appels), MonCash, NatCash et carte (paiements), un service d'e-mail, un service de notifications.
-- [ ] Garder la clé de signature de l'APK (créée le 29/12/2026) en deux endroits sûrs et ajouter les trois secrets GitHub (DEPLOYMENT.md).
+- [ ] Garder la clé de signature de l'APK (créée le 29/12/2026) en deux endroits sûrs. Les trois secrets GitHub sont posés et vérifiés.
 - [ ] Sauvegarder la base chaque jour (ci-dessous) : Neon gratuit ne permet de revenir en arrière que de 6 heures.
 
 ## Le jour de l'ouverture
