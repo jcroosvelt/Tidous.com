@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'preact/hooks';
-import { api } from '../lib/api';
+import { api, errorMessage } from '../lib/api';
 import { tr } from '../lib/i18n';
 import { invalidate, useQuery } from '../lib/query';
 import { go } from '../lib/router';
 import type { IconName } from '../ui/icons';
-import { AppBar, BackButton, Center, Icon, IconButton, Loaded, Tile } from '../ui/ui';
+import { AppBar, BackButton, Button, Center, Icon, IconButton, Loaded, Tile, toast } from '../ui/ui';
 
 type Notification = { kind: string; actor: string | null; videoId: string | null; title: string | null; read: boolean; createdAt: string };
-type Inbox = { items: Notification[]; unread: number | null; unreadMessages: number | null };
+type Inbox = { more?: boolean; items: Notification[]; unread: number | null; unreadMessages: number | null };
 
 /** Rechargée chaque minute tant qu'un écran l'affiche. */
 export function useInbox(signedIn: boolean) {
@@ -76,16 +76,37 @@ export function NotificationsPage() {
     // Ouvrir la page vaut lecture.
     if (inbox.data.unread) void api('POST', '/v1/notifications/read').then(() => invalidate('inbox'), () => {});
   }, [inbox.data, inbox.loading, shown]);
+  /** Ajoute les plus anciennes sans toucher à celles déjà affichées (et à leur marque de nouveauté). */
+  const older = async () => {
+    if (!shown) return;
+    try {
+      const data = await api<Inbox>('GET', `/v1/notifications?limit=${Math.min(shown.items.length + 50, 500)}`);
+      const oldest = shown.items.at(-1)?.createdAt ?? '';
+      const added = data.items.filter((n) => n.createdAt < oldest);
+      setShown({ ...shown, more: data.more && added.length > 0, items: [...shown.items, ...added] });
+    } catch (error) {
+      toast(errorMessage(error));
+    }
+  };
   return (
     <div class="screen">
       <AppBar leading={<BackButton />} title={tr('Notifications')} actions={<IconButton icon="tune" label={tr('Choix des notifications')} onClick={() => go('/reglages-notifications')} />} />
       <main class="content screen watch">
         <Loaded query={{ ...inbox, data: shown }}>
-          {({ items }) =>
+          {({ items, more }) =>
             items.length === 0 ? (
               <Center>{tr('Aucune notification.')}</Center>
             ) : (
-              items.map((n, i) => <Tile key={i} class={n.read ? 'notice' : 'notice unread'} leading={<Icon name={iconOf(n.kind)} color="var(--pink)" />} title={text(n)} subtitle={when(n.createdAt)} onClick={() => go(pageOf(n))} />)
+              <>
+                {items.map((n, i) => (
+                  <Tile key={i} class={n.read ? 'notice' : 'notice unread'} leading={<Icon name={iconOf(n.kind)} color="var(--pink)" />} title={text(n)} subtitle={when(n.createdAt)} onClick={() => go(pageOf(n))} />
+                ))}
+                {more && (
+                  <Button variant="text" onClick={() => void older()}>
+                    {tr('Voir les notifications précédentes')}
+                  </Button>
+                )}
+              </>
             )
           }
         </Loaded>

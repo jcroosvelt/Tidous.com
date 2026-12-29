@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_client.dart';
+import '../../../core/network/list_limit.dart';
 import '../../auth/presentation/session_provider.dart';
 import '../../video/data/video_repository.dart';
 
@@ -24,7 +25,7 @@ class Comment {
   final bool liked, edited, mine, canDelete;
 }
 
-typedef Comments = ({bool enabled, List<Comment> items});
+typedef Comments = ({bool enabled, int total, bool more, List<Comment> items});
 typedef CommentsKey = ({String videoId, String sort});
 
 class Channel {
@@ -66,9 +67,10 @@ class SocialRepository {
   ];
 
   Future<void> react(String videoId, int value) => api.dio.put<void>('/v1/videos/$videoId/reaction', data: {'value': value});
-  Future<Comments> comments(String videoId, String sort) async {
-    final data = await _get('/v1/videos/$videoId/comments', {'sort': sort});
-    return (enabled: data['enabled'] as bool? ?? true, items: [for (final item in data['items'] as List) Comment.fromJson(item as Map<String, dynamic>)]);
+  Future<Comments> comments(String videoId, String sort, int limit) async {
+    final data = await _get('/v1/videos/$videoId/comments', {'sort': sort, 'limit': limit});
+    final items = [for (final item in data['items'] as List) Comment.fromJson(item as Map<String, dynamic>)];
+    return (enabled: data['enabled'] as bool? ?? true, total: data['total'] as int? ?? items.length, more: data['more'] as bool? ?? false, items: items);
   }
 
   Future<void> addComment(String videoId, String body, {String? parentId}) => api.dio.post<void>('/v1/videos/$videoId/comments', data: {'body': body, 'parentId': ?parentId});
@@ -98,10 +100,12 @@ class SocialRepository {
 
 final socialRepositoryProvider = Provider((ref) => SocialRepository(ref.watch(apiClientProvider)));
 
+final commentsLimitProvider = NotifierProvider.autoDispose.family<ListLimit, int, String>((_) => ListLimit(50));
+
 /// Rechargées quand l'utilisateur change.
 final commentsProvider = FutureProvider.autoDispose.family<Comments, CommentsKey>((ref, key) {
   ref.watch(sessionProvider);
-  return ref.watch(socialRepositoryProvider).comments(key.videoId, key.sort);
+  return ref.watch(socialRepositoryProvider).comments(key.videoId, key.sort, ref.watch(commentsLimitProvider(key.videoId)));
 });
 final channelProvider = FutureProvider.autoDispose.family<Channel, String>((ref, username) {
   ref.watch(sessionProvider);

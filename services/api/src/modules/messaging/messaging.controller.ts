@@ -1,7 +1,7 @@
-import { Body, Controller, Get, HttpCode, Inject, Param, ParseUUIDPipe, Post, Put } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Inject, Param, ParseUUIDPipe, Post, Put, Query } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { Type } from 'class-transformer';
-import { IsDefined, IsIn, IsObject, IsString, IsUUID, Length, Matches, MaxLength, ValidateNested } from 'class-validator';
+import { IsDefined, IsIn, IsInt, IsObject, IsOptional, IsString, IsUUID, Length, Matches, Max, MaxLength, Min, ValidateNested } from 'class-validator';
 import { sql } from 'kysely';
 import { CurrentUser, type AuthUser } from '../../common/auth.guard.js';
 import { Problem } from '../../common/problem.js';
@@ -85,6 +85,11 @@ export class KeyBackupController {
 }
 
 /** Messages privés entre deux comptes. Seuls les deux participants y ont accès. */
+export class ThreadDto {
+  /** Nombre des derniers messages demandés. */
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(2000) limit: number = 100;
+}
+
 @Controller({ path: 'conversations', version: '1' })
 export class MessagingController {
   constructor(@Inject(DB) private readonly db: Db, private readonly videos: VideoQueries, private readonly push: Push) {}
@@ -120,17 +125,20 @@ export class MessagingController {
   }
 
   @Get(':id')
-  async show(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
+  async show(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Query() { limit }: ThreadDto) {
     const other = await this.other(user, id);
     await this.db.updateTable('messages').set({ read_at: new Date() }).where('conversation_id', '=', id).where('sender_id', '<>', user.id).where('read_at', 'is', null).execute();
     const profile = await this.db.selectFrom('user_profiles').select(['username', 'display_name as displayName']).where('user_id', '=', other).executeTakeFirstOrThrow();
-    const rows = await this.db.selectFrom('messages').select(['id', 'sender_id', 'body', 'created_at', 'read_at']).where('conversation_id', '=', id).orderBy('created_at', 'desc').limit(100).execute();
+    const rows = await this.db.selectFrom('messages').select(['id', 'sender_id', 'body', 'created_at', 'read_at']).where('conversation_id', '=', id).orderBy('created_at', 'desc').limit(limit + 1).execute();
+    const more = rows.length > limit;
+    if (more) rows.pop();
     const blocks = await this.db.selectFrom('user_blocks').select('blocker_user_id').where('blocker_user_id', '=', user.id).where('blocked_user_id', '=', other).executeTakeFirst();
     const all = await this.db.selectFrom('device_keys').selectAll().where('user_id', 'in', [user.id, other]).execute();
     const keys = new Map(all.map((k) => [`${k.user_id}:${k.device_id}`, k.public_key]));
     return {
       userId: other, ...profile, gone: !(await this.active(other)), canWrite: (await this.active(other)) && (await this.canWrite(user.id, other)), iBlocked: Boolean(blocks), blocked: await this.videos.blocked(user.id, other),
       devices: await this.devices(user.id, other),
+      more,
       items: rows.reverse().map((m) => {
         const envelope = JSON.parse(m.body) as EnvelopeDto;
         return { id: m.id, mine: m.sender_id === user.id, senderId: m.sender_id, envelope, senderKey: keys.get(`${m.sender_id}:${envelope.from}`) ?? null, createdAt: m.created_at, read: m.read_at !== null };

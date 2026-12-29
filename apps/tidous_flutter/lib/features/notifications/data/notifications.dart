@@ -54,11 +54,18 @@ String notificationPath(String kind, String? actor, String? videoId) => switch (
   _ => videoId == null ? '/notifications' : '/video/$videoId',
 };
 
-typedef Inbox = ({List<AppNotification> items, int unread, int unreadMessages});
+typedef Inbox = ({List<AppNotification> items, bool more, int unread, int unreadMessages});
+
+/// Les avis plus anciens que ceux déjà affichés.
+Future<({List<AppNotification> items, bool more})> olderNotifications(ApiClient api, List<AppNotification> shown) async {
+  final data = (await api.dio.get<Map<String, dynamic>>('/v1/notifications', queryParameters: {'limit': (shown.length + 50).clamp(1, 500)})).data!;
+  final items = [for (final item in data['items'] as List) AppNotification.fromJson(item as Map<String, dynamic>)].where((n) => n.at.isBefore(shown.last.at)).toList();
+  return (items: items, more: (data['more'] as bool? ?? false) && items.isNotEmpty);
+}
 
 /// Rechargée toutes les 20 s tant qu'un écran l'affiche.
 final inboxProvider = FutureProvider.autoDispose<Inbox>((ref) async {
-  const empty = (items: <AppNotification>[], unread: 0, unreadMessages: 0);
+  const empty = (items: <AppNotification>[], more: false, unread: 0, unreadMessages: 0);
   if (ref.watch(sessionProvider).value == null) return empty;
   Timer? timer;
   ref.onDispose(() => timer?.cancel());
@@ -66,5 +73,5 @@ final inboxProvider = FutureProvider.autoDispose<Inbox>((ref) async {
   if (data['unread'] == null) return empty;
   // Une relecture peut avoir remplacé celle-ci pendant l'attente : elle ne programme alors rien.
   if (ref.mounted) timer = Timer(const Duration(seconds: 60), ref.invalidateSelf);
-  return (items: [for (final item in data['items'] as List) AppNotification.fromJson(item as Map<String, dynamic>)], unread: data['unread'] as int, unreadMessages: data['unreadMessages'] as int);
+  return (items: [for (final item in data['items'] as List) AppNotification.fromJson(item as Map<String, dynamic>)], more: data['more'] as bool? ?? false, unread: data['unread'] as int, unreadMessages: data['unreadMessages'] as int);
 });

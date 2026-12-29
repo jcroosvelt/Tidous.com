@@ -120,10 +120,10 @@ export async function conversations(me: Identity): Promise<Conversation[]> {
 }
 
 export type Message = { id: string; mine: boolean; content: Content | null; at: string; read: boolean };
-export type Thread = { userId: string; username: string; displayName: string; blocked: boolean; iBlocked: boolean; canWrite: boolean; gone: boolean; devices: DeviceKey[]; items: Message[] };
+export type Thread = { userId: string; username: string; displayName: string; blocked: boolean; iBlocked: boolean; canWrite: boolean; gone: boolean; devices: DeviceKey[]; more: boolean; items: Message[] };
 
-export async function thread(id: string, me: Identity): Promise<Thread> {
-  const data = await api<Omit<Thread, 'items'> & { items: (Sealed & { id: string; mine: boolean; createdAt: string; read: boolean })[] }>('GET', `/v1/conversations/${id}`);
+export async function thread(id: string, me: Identity, limit: number): Promise<Thread> {
+  const data = await api<Omit<Thread, 'items'> & { items: (Sealed & { id: string; mine: boolean; createdAt: string; read: boolean })[] }>('GET', `/v1/conversations/${id}?limit=${limit}`);
   const items = await Promise.all(data.items.map(async (m) => ({ id: m.id, mine: m.mine, content: await read(m, id, me), at: m.createdAt, read: m.read })));
   return { ...data, items };
 }

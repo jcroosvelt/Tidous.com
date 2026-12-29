@@ -211,6 +211,8 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                               ],
                             ),
                           ),
+                        // La liste est inversée : le dernier élément s'affiche tout en haut.
+                        if (thread.more) TextButton(onPressed: () => ref.read(threadLimitProvider(widget.id).notifier).more(), child: Text(tr('Voir les messages précédents'))),
                       ],
                     ),
                   ),

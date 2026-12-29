@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_client.dart';
+import '../../../core/network/list_limit.dart';
 import '../../auth/presentation/session_provider.dart';
 import 'content.dart';
 import 'device_identity.dart';
@@ -12,7 +13,7 @@ import 'e2ee.dart';
 
 typedef Conversation = ({String id, String username, String displayName, String last, DateTime lastAt, int unread});
 typedef Message = ({String id, bool mine, MessageContent? content, DateTime at, bool read});
-typedef Thread = ({String userId, String username, String displayName, bool blocked, bool iBlocked, bool canWrite, bool gone, List<DeviceKey> devices, List<Message> items});
+typedef Thread = ({String userId, String username, String displayName, bool blocked, bool iBlocked, bool canWrite, bool gone, List<DeviceKey> devices, bool more, List<Message> items});
 
 /// Ce qui lie un message chiffré à sa conversation et à son expéditeur.
 String messageContext(String conversationId, String senderId) => '$conversationId|$senderId';
@@ -45,9 +46,9 @@ class MessagingRepository {
 
   Future<String> start(String username) async => (await api.dio.post<Map<String, dynamic>>('/v1/conversations', data: {'username': username})).data!['id'] as String;
 
-  Future<Thread> thread(String id) async {
+  Future<Thread> thread(String id, int limit) async {
     await identity; // la clé de cet appareil doit être connue du serveur avant de lire la liste
-    final j = await _get('/v1/conversations/$id');
+    final j = await _get('/v1/conversations/$id?limit=$limit');
     return (
       userId: j['userId'] as String,
       username: j['username'] as String,
@@ -56,6 +57,7 @@ class MessagingRepository {
       iBlocked: j['iBlocked'] as bool,
       canWrite: j['canWrite'] as bool? ?? true,
       gone: j['gone'] as bool? ?? false,
+      more: j['more'] as bool? ?? false,
       devices: [for (final d in j['devices'] as List) (userId: d['userId'] as String, deviceId: d['deviceId'] as String, publicKey: d['publicKey'] as String)],
       items: [
         for (final m in (j['items'] as List).cast<Map<String, dynamic>>())
@@ -100,7 +102,9 @@ final conversationsProvider = FutureProvider.autoDispose((ref) {
   ref.watch(sessionProvider);
   return ref.watch(messagingRepositoryProvider).conversations();
 });
+final threadLimitProvider = NotifierProvider.autoDispose.family<ListLimit, int, String>((_) => ListLimit(100));
+
 final threadProvider = FutureProvider.autoDispose.family<Thread, String>((ref, id) {
   ref.watch(sessionProvider);
-  return ref.watch(messagingRepositoryProvider).thread(id);
+  return ref.watch(messagingRepositoryProvider).thread(id, ref.watch(threadLimitProvider(id)));
 });

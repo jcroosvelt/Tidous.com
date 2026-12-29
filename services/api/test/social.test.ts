@@ -163,3 +163,44 @@ describe('temps réel, signalement de message et suspension', () => {
     expect(await seen()).toBe(200);
   });
 });
+
+describe('voir plus', () => {
+  it('rend les listes longues page après page', async () => {
+    const author = await account('longauteur');
+    const reader = await account('longlecteur');
+    const [a, r] = [await id('longauteur'), await id('longlecteur')];
+    const one = async (text: string, values: unknown[]) => (await sql.query(text, values)).rows[0].id as string;
+    const channel = await one('INSERT INTO creator_accounts (user_id) VALUES ($1) RETURNING id', [a]);
+    const upload = await one("INSERT INTO uploads (owner_user_id, kind, mime_type, size_bytes, storage_key, status) VALUES ($1, 'video', 'video/mp4', 10, 'originals/longue', 'used') RETURNING id", [a]);
+    const media = await one("INSERT INTO media_assets (owner_user_id, upload_id, playback_key, preview_key, thumbnail_key, processing_status) VALUES ($1, $2, 'm', 'm', 'm', 'ready') RETURNING id", [a, upload]);
+    const video = await one("INSERT INTO videos (creator_id, media_asset_id, title, visibility, status, no_people, published_at) VALUES ($1, $2, 'Longue', 'public', 'in_review', true, now()) RETURNING id", [channel, media]);
+    await sql.query("INSERT INTO video_comments (video_id, user_id, body, created_at) SELECT $1, $2, 'avis ' || n, now() - (60 - n) * interval '1 minute' FROM generate_series(1, 53) n", [video, r]);
+    await sql.query("INSERT INTO video_comments (video_id, user_id, parent_id, body) SELECT $1, $2, id, 'réponse' FROM video_comments WHERE body = 'avis 53'", [video, a]);
+    const comments = async (query = '') => (await call('GET', `/v1/videos/${video}/comments${query}`, author)).json();
+    const first = await comments();
+    expect(first).toMatchObject({ more: true, total: 54 });
+    expect(first.items.filter((c: { parentId: string | null }) => c.parentId === null)).toHaveLength(50);
+    expect(first.items.map((c: { body: string }) => c.body)).toContain('réponse');
+    const all = await comments('?limit=100');
+    expect(all).toMatchObject({ more: false, total: 54 });
+    expect(all.items).toHaveLength(54);
+    expect((await call('GET', `/v1/videos/${video}/comments?limit=100000`, author)).statusCode).toBe(400);
+
+    const [ua, ub] = [a, r].sort();
+    const conversation = (await sql.query('INSERT INTO conversations (user_a, user_b) VALUES ($1, $2) RETURNING id', [ua, ub])).rows[0].id as string;
+    const envelope = JSON.stringify({ v: 1, from: 'x', eph: 'x', box: 'x', keys: {} });
+    await sql.query("INSERT INTO messages (conversation_id, sender_id, body, created_at) SELECT $1, $2, $3, now() - (200 - n) * interval '1 second' FROM generate_series(1, 120) n", [conversation, a, envelope]);
+    const thread = async (query = '') => (await call('GET', `/v1/conversations/${conversation}${query}`, reader)).json();
+    expect(await thread()).toMatchObject({ more: true });
+    expect((await thread()).items).toHaveLength(100);
+    expect(await thread('?limit=200')).toMatchObject({ more: false });
+    expect((await thread('?limit=200')).items).toHaveLength(120);
+
+    await sql.query("INSERT INTO notifications (user_id, actor_id, kind) SELECT $1, $2, 'comment' FROM generate_series(1, 55)", [a, r]);
+    const inbox = async (query = '') => (await call('GET', `/v1/notifications${query}`, author)).json();
+    const page = await inbox();
+    expect(page.more).toBe(true);
+    expect(page.items).toHaveLength(50);
+    expect((await inbox('?limit=500')).more).toBe(false);
+  });
+});

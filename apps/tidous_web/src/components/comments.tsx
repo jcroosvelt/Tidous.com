@@ -19,7 +19,8 @@ export function Comments({ videoId, signedIn, locked, owner }: { videoId: string
   const [reporting, setReporting] = useState<Comment | null>(null);
   const [text, setText] = useState('');
   const input = useRef<HTMLTextAreaElement>(null);
-  const query = useQuery(`comments:${videoId}:${sort}`, () => api<{ enabled?: boolean; items: Comment[] }>('GET', `/v1/videos/${videoId}/comments?sort=${sort}`));
+  const limit = useRef(50);
+  const query = useQuery(`comments:${videoId}:${sort}`, () => api<{ enabled?: boolean; total: number; more: boolean; items: Comment[] }>('GET', `/v1/videos/${videoId}/comments?sort=${sort}&limit=${limit.current}`));
   const enabled = query.data?.enabled ?? true;
   const items = query.data?.items;
 
@@ -88,7 +89,7 @@ export function Comments({ videoId, signedIn, locked, owner }: { videoId: string
   return (
     <section class="comments">
       <div class="section-head">
-        <h2>{tr('Commentaires') + (items ? ` (${items.length})` : '')}</h2>
+        <h2>{tr('Commentaires') + (query.data ? ` (${query.data.total ?? query.data.items.length})` : '')}</h2>
         <Menu
           label={tr('Options des commentaires')}
           trigger={<Icon name="tune" />}
@@ -152,6 +153,18 @@ export function Comments({ videoId, signedIn, locked, owner }: { videoId: string
           {items.length === 0 && enabled && <p class="muted">{tr('Aucun commentaire.')}</p>}
           {/* Chaque commentaire est suivi de ses réponses, les plus anciennes d'abord. */}
           {expanded ? top.flatMap((c) => [tile(c), ...[...items].reverse().filter((r) => r.parentId === c.id).map(tile)]) : latest && tile(latest)}
+          {expanded && query.data?.more && (
+            <Button
+              variant="text"
+              style={{ alignSelf: 'flex-start' }}
+              onClick={() => {
+                limit.current += 50;
+                invalidate(`comments:${videoId}:${sort}`);
+              }}
+            >
+              {tr('Voir plus de commentaires')}
+            </Button>
+          )}
           {items.length > 1 && (
             <Button variant="text" style={{ alignSelf: 'flex-start' }} onClick={() => setExpanded(!expanded)}>
               {expanded ? tr('Voir moins') : tr('Voir plus')}

@@ -185,7 +185,7 @@ class _CommentsSectionState extends ConsumerState<CommentsSection> {
         Row(
           children: [
             Expanded(
-              child: Text('${tr('Commentaires')}${data == null ? '' : ' (${data.items.length})'}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+              child: Text('${tr('Commentaires')}${data == null ? '' : ' (${data.total})'}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
             ),
             PopupMenuButton<String>(
               tooltip: tr('Options des commentaires'),
@@ -253,6 +253,7 @@ class _CommentsSectionState extends ConsumerState<CommentsSection> {
               ]
             else if (_latest(data.items) case final last?)
               _tile(last, signedIn),
+            if (_expanded && data.more) TextButton(onPressed: () => ref.read(commentsLimitProvider(widget.videoId).notifier).more(), child: Text(tr('Voir plus de commentaires'))),
             if (data.items.length > 1) TextButton(onPressed: () => setState(() => _expanded = !_expanded), child: Text(_expanded ? tr('Voir moins') : tr('Voir plus'))),
           ],
         ),

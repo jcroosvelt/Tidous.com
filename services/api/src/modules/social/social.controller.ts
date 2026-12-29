@@ -2,7 +2,8 @@ import { Trim } from '../../common/input.js';
 import { gourdes } from '../../database/money.js';
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, ParseUUIDPipe, Post, Put, Query } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
-import { IsBoolean, IsIn, IsOptional, IsString, IsUUID, Length, MaxLength } from 'class-validator';
+import { Type } from 'class-transformer';
+import { IsBoolean, IsIn, IsInt, IsOptional, IsString, IsUUID, Length, Max, MaxLength, Min } from 'class-validator';
 import { sql } from 'kysely';
 import { CurrentUser, OptionalAuth, type AuthUser } from '../../common/auth.guard.js';
 import { Problem } from '../../common/problem.js';
@@ -20,6 +21,8 @@ export class CommentDto {
 
 export class SortDto {
   @IsOptional() @IsIn(['recent', 'top']) sort: 'recent' | 'top' = 'recent';
+  /** Commentaires principaux demandés ; leurs réponses viennent avec eux. */
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(1000) limit: number = 50;
 }
 
 export class LikeDto {
@@ -62,20 +65,30 @@ export class SocialController {
   async comments(@CurrentUser() user: AuthUser | undefined, @Param('id', ParseUUIDPipe) id: string, @Query() dto: SortDto) {
     const video = await this.videos.visible(user, id);
     const me = user?.id ?? '00000000-0000-0000-0000-000000000000';
-    let query = this.db.selectFrom('video_comments').innerJoin('user_profiles', 'user_profiles.user_id', 'video_comments.user_id')
+    const visible = () => {
+      let base = this.db.selectFrom('video_comments').where('video_id', '=', id).where('deleted_at', 'is', null);
+      if (user) base = base.where(sql<boolean>`NOT EXISTS (SELECT 1 FROM user_blocks b WHERE (b.blocker_user_id = video_comments.user_id AND b.blocked_user_id = ${user.id}) OR (b.blocker_user_id = ${user.id} AND b.blocked_user_id = video_comments.user_id))`);
+      return base;
+    };
+    const full = () => visible().innerJoin('user_profiles', 'user_profiles.user_id', 'video_comments.user_id')
       .select(['video_comments.id', 'parent_id as parentId', 'body', 'edited_at', 'video_comments.created_at as createdAt', 'username as author', 'video_comments.user_id as authorId'])
       .select([
         sql<string>`(SELECT count(*) FROM comment_likes l WHERE l.comment_id = video_comments.id)`.as('likes'),
         sql<boolean>`EXISTS (SELECT 1 FROM comment_likes l WHERE l.comment_id = video_comments.id AND l.user_id = ${me})`.as('liked'),
-      ])
-      .where('video_id', '=', id).where('deleted_at', 'is', null).limit(200);
-    if (dto.sort === 'top') query = query.orderBy(sql`likes`, 'desc');
-    query = query.orderBy('video_comments.created_at', 'desc');
-    if (user) query = query.where(sql<boolean>`NOT EXISTS (SELECT 1 FROM user_blocks b WHERE (b.blocker_user_id = video_comments.user_id AND b.blocked_user_id = ${user.id}) OR (b.blocker_user_id = ${user.id} AND b.blocked_user_id = video_comments.user_id))`);
+      ]);
+    let roots = full().where('parent_id', 'is', null).limit(dto.limit + 1);
+    if (dto.sort === 'top') roots = roots.orderBy(sql`likes`, 'desc');
+    const first = await roots.orderBy('video_comments.created_at', 'desc').execute();
+    const more = first.length > dto.limit;
+    const shown = first.slice(0, dto.limit);
+    const replies = shown.length ? await full().where('parent_id', 'in', shown.map((c) => c.id)).orderBy('video_comments.created_at', 'desc').limit(2000).execute() : [];
+    const { total } = await visible().select((eb) => eb.fn.countAll().as('total')).executeTakeFirstOrThrow();
     const staff = user?.roles.some((r) => r === 'admin' || r === 'moderator') ?? false;
-    const rows = await query.execute();
+    const rows = [...shown, ...replies];
     return {
       enabled: video.comments_enabled,
+      total: Number(total),
+      more,
       items: rows.map(({ authorId, edited_at, likes, ...c }) => ({ ...c, authorId, likes: Number(likes), edited: edited_at !== null, mine: authorId === user?.id, canDelete: staff || authorId === user?.id || video.ownerId === user?.id })),
     };
   }

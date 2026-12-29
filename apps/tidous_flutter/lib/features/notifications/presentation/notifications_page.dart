@@ -23,6 +23,18 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
 
   void _open(AppNotification n) => context.push(notificationPath(n.kind, n.actor, n.videoId));
 
+  /// Ajoute les plus anciens sans toucher à ceux déjà affichés (et à leur marque de nouveauté).
+  Future<void> _older() async {
+    final shown = _shown;
+    if (shown == null || shown.items.isEmpty) return;
+    try {
+      final older = await olderNotifications(ref.read(apiClientProvider), shown.items);
+      if (mounted) setState(() => _shown = (items: [...shown.items, ...older.items], more: older.more, unread: shown.unread, unreadMessages: shown.unreadMessages));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorMessage(e))));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final inbox = ref.watch(inboxProvider);
@@ -67,6 +79,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
                     ),
                     onTap: () => _open(n),
                   ),
+                if (_shown!.more) TextButton(onPressed: _older, child: Text(tr('Voir les notifications précédentes'))),
               ],
             ),
     );

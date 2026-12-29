@@ -154,13 +154,14 @@ export function ChatPage({ id, user }: { id: string; user: Profile }) {
 }
 
 function Chat({ id, user, identity }: { id: string; user: Profile; identity: Identity }) {
-  const query = useQuery(`thread:${id}:${identity.deviceId}`, () => thread(id, identity));
+  const limit = useRef(100);
+  const query = useQuery(`thread:${id}:${identity.deviceId}`, () => thread(id, identity, limit.current));
   const video = useModules()?.video;
   const [code, setCode] = useState<string | null>(null);
   const [reporting, setReporting] = useState<Message | null>(null);
   const to = query.data;
   const bottom = useRef<HTMLDivElement>(null);
-  const count = to?.items.length ?? 0;
+  const last = to?.items.at(-1)?.id;
   useEffect(() => {
     const timer = setInterval(() => invalidate(`thread:${id}`), 20_000);
     return () => {
@@ -169,7 +170,7 @@ function Chat({ id, user, identity }: { id: string; user: Profile; identity: Ide
     };
   }, [id]);
   // Un nouveau message : la liste descend jusqu'à lui.
-  useEffect(() => bottom.current?.scrollIntoView({ block: 'end' }), [count]);
+  useEffect(() => bottom.current?.scrollIntoView({ block: 'end' }), [last]);
 
   /** Envoie et rend vrai si le message est parti. */
   const deliver = async (send: (to: Thread) => Promise<void>) => {
@@ -221,6 +222,17 @@ function Chat({ id, user, identity }: { id: string; user: Profile; identity: Ide
         <>
           <p class="e2ee-note">{tr('Messages chiffrés de bout en bout : Tidous ne peut pas les lire.')}</p>
           <main class="bubbles">
+            {to.more && (
+              <Button
+                variant="text"
+                onClick={() => {
+                  limit.current += 100;
+                  invalidate(`thread:${id}`);
+                }}
+              >
+                {tr('Voir les messages précédents')}
+              </Button>
+            )}
             {to.items.map((m) => (
               <div key={m.id} class={m.mine ? 'line mine' : 'line'}>
                 {!m.mine && <Avatar name={to.displayName} username={to.username} radius={14} />}
