@@ -49,6 +49,15 @@ export class ProfilesController {
     return { id: row.id, username: row.username, displayName: row.display_name, bio: row.bio };
   }
 
+  /** Les comptes que l'on a bloqués : le seul endroit d'où les débloquer à coup sûr, leur chaîne étant cachée. */
+  @Get('users/blocked')
+  async blocked(@CurrentUser() user: AuthUser) {
+    const items = await this.db.selectFrom('user_blocks').innerJoin('user_profiles', 'user_profiles.user_id', 'user_blocks.blocked_user_id')
+      .select(['user_blocks.blocked_user_id as id', 'username', 'display_name as displayName'])
+      .where('blocker_user_id', '=', user.id).orderBy('username').limit(500).execute();
+    return { items };
+  }
+
   @Put('users/:id/block') @HttpCode(204)
   async block(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
     if (id === user.id) throw new Problem(400, 'cannot_block_self', 'Vous ne pouvez pas vous bloquer.');

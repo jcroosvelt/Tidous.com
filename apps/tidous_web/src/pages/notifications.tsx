@@ -4,7 +4,7 @@ import { tr } from '../lib/i18n';
 import { invalidate, useQuery } from '../lib/query';
 import { go } from '../lib/router';
 import type { IconName } from '../ui/icons';
-import { AppBar, BackButton, Center, Icon, Loaded, Tile } from '../ui/ui';
+import { AppBar, BackButton, Center, Icon, IconButton, Loaded, Tile } from '../ui/ui';
 
 type Notification = { kind: string; actor: string | null; videoId: string | null; title: string | null; read: boolean; createdAt: string };
 type Inbox = { items: Notification[]; unread: number | null; unreadMessages: number | null };
@@ -76,7 +76,7 @@ export function NotificationsPage() {
   }, [inbox.data, inbox.loading, shown]);
   return (
     <div class="screen">
-      <AppBar leading={<BackButton />} title={tr('Notifications')} />
+      <AppBar leading={<BackButton />} title={tr('Notifications')} actions={<IconButton icon="tune" label={tr('Choix des notifications')} onClick={() => go('/reglages-notifications')} />} />
       <main class="content screen watch">
         <Loaded query={{ ...inbox, data: shown }}>
           {({ items }) =>

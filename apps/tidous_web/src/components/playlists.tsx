@@ -1,10 +1,10 @@
 import { useState } from 'preact/hooks';
-import { api, errorMessage } from '../lib/api';
+import { api } from '../lib/api';
 import { tr } from '../lib/i18n';
-import { invalidate, useQuery } from '../lib/query';
+import { useQuery } from '../lib/query';
 import { go, replace } from '../lib/router';
 import { toVideo, useCreator, type Video } from '../lib/video';
-import { Button, Field, Icon, IconButton, Modal, Tile } from '../ui/ui';
+import { Button, Field, Icon, IconButton, Modal } from '../ui/ui';
 
 export type Playlist = { id: string; title: string; public: boolean; count: number; contains?: boolean };
 export type PlaylistDetail = { title: string; public: boolean; owner: string; mine: boolean; items: Video[] };
@@ -46,53 +46,6 @@ export function PlaylistForm({ initial, onDone, onClose }: { initial?: { title: 
           <Button type="submit">{tr('Valider')}</Button>
         </div>
       </form>
-    </Modal>
-  );
-}
-
-/** Ajouter une publication à ses listes, ou l'en retirer. */
-export function PlaylistSheet({ videoId, onClose }: { videoId: string; onClose: () => void }) {
-  const query = useQuery(`playlists:for:${videoId}`, () => api<{ items: Playlist[] }>('GET', `/v1/playlists?video=${videoId}`));
-  const [error, setError] = useState<string | null>(null);
-  const [creating, setCreating] = useState(false);
-  const apply = async (action: () => Promise<unknown>) => {
-    try {
-      await action();
-      setError(null);
-    } catch (e) {
-      setError(errorMessage(e));
-    }
-    invalidate('playlists');
-    invalidate('playlist:');
-  };
-  const put = (id: string, present: boolean) => api('PUT', `/v1/playlists/${id}/videos/${videoId}`, { present });
-
-  if (creating) {
-    return (
-      <PlaylistForm
-        onClose={() => setCreating(false)}
-        onDone={(list) => {
-          setCreating(false);
-          void apply(async () => put((await api<{ id: string }>('POST', '/v1/playlists', list)).id, true));
-        }}
-      />
-    );
-  }
-  return (
-    <Modal label={tr('Ajouter à une liste')} onClose={onClose}>
-      <h3 style={{ fontSize: '16px', fontWeight: 800 }}>{tr('Ajouter à une liste')}</h3>
-      {error && <p class="error">{error}</p>}
-      {!!query.error && <p class="error">{errorMessage(query.error)}</p>}
-      {query.data?.items.map((list) => (
-        <label key={list.id} class="tile">
-          <Icon name={list.public ? 'public' : 'lock_outline'} />
-          <span class="tile-text">
-            <span class="tile-title">{list.title}</span>
-          </span>
-          <input type="checkbox" style={{ width: '18px', height: '18px', accentColor: 'var(--pink)' }} checked={list.contains} onChange={(e) => void apply(() => put(list.id, e.currentTarget.checked))} />
-        </label>
-      ))}
-      <Tile leading={<Icon name="add" />} title={tr('Nouvelle liste')} onClick={() => setCreating(true)} />
     </Modal>
   );
 }

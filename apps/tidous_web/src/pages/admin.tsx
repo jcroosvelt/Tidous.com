@@ -70,10 +70,9 @@ export function ModerationPage({ user }: { user: Profile }) {
   // La pièce n'a pas d'adresse publique : elle est lue avec le jeton, puis montrée.
   const view = async (file: { id: string; mime: string }) => {
     try {
-      if (file.mime === 'application/pdf') return setDocument({ url: '', pdf: true });
       const response = await fetch(`${apiUrl}/v1/moderation/documents/${file.id}`, { headers: { authorization: `Bearer ${accessToken()}`, 'x-tidous-client': 'web' }, credentials: 'include' });
       if (!response.ok) throw new Error(String(response.status));
-      setDocument({ url: URL.createObjectURL(await response.blob()), pdf: false });
+      setDocument({ url: URL.createObjectURL(await response.blob()), pdf: file.mime === 'application/pdf' });
     } catch (error) {
       toast(errorMessage(error));
     }
@@ -211,7 +210,14 @@ export function ModerationPage({ user }: { user: Profile }) {
       </main>
       {document && (
         <Modal dialog label={tr('Pièce d’identité')} onClose={closeDocument}>
-          {document.pdf ? <p>{tr('Document PDF : l’aperçu n’est pas encore disponible.')}</p> : <img class="document" src={document.url} alt={tr('Pièce d’identité')} />}
+          {document.pdf ? (
+            // Le navigateur du téléphone n'affiche pas un PDF dans la page : il l'ouvre comme un fichier.
+            <a class="btn filled block" href={document.url} download="piece-identite.pdf">
+              {tr('Ouvrir le PDF')}
+            </a>
+          ) : (
+            <img class="document" src={document.url} alt={tr('Pièce d’identité')} />
+          )}
           <div class="modal-actions">
             <Button onClick={closeDocument}>{tr('Fermer')}</Button>
           </div>

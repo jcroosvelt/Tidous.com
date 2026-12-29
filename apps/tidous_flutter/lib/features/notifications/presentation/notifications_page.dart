@@ -46,6 +46,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
       appBar: AppBar(
         leading: IconButton(tooltip: tr('Retour'), icon: const Icon(Icons.arrow_back), onPressed: () => context.canPop() ? context.pop() : context.go('/')),
         title: Text(tr('Notifications')),
+        actions: [IconButton(tooltip: tr('Choix des notifications'), icon: const Icon(Icons.tune), onPressed: () => context.push('/reglages-notifications'))],
       ),
       body: items == null
           ? Center(child: inbox.hasError ? Text(errorMessage(inbox.error!)) : const Loading())

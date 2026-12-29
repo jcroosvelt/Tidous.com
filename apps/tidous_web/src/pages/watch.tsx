@@ -10,7 +10,7 @@ import { statusLabel, useCurrency, useVideo, type Video } from '../lib/video';
 import { checkout } from '../components/checkout';
 import { Comments } from '../components/comments';
 import { FollowButton } from '../components/follow';
-import { PlaylistBar, PlaylistSheet } from '../components/playlists';
+import { PlaylistBar } from '../components/playlists';
 import { Player, PlayerPlaceholder } from '../components/player';
 import { VideoReportSheet } from '../components/report';
 import { Suggestions } from '../components/suggestions';
@@ -47,7 +47,6 @@ export function WatchPage({ id, playlist, user }: { id: string; playlist: string
 function Publication({ video, playlist, user }: { video: Video; playlist: string | null; user: Profile | null }) {
   const currency = useCurrency();
   const [reporting, setReporting] = useState(false);
-  const [listing, setListing] = useState(false);
   const signedIn = !!user;
   const photo = video.kind === 'photo';
 
@@ -166,7 +165,6 @@ function Publication({ video, playlist, user }: { video: Video; playlist: string
           {counted('thumb_down', video.dislikes, tr('Je n’aime pas'), -1)}
           {signedIn && <IconButton class="tonal" icon="reply" size={20} label={tr('Partager')} onClick={() => void share()} />}
           {signedIn && <IconButton class="tonal" icon={video.saved ? 'bookmark' : 'bookmark_border'} size={20} active={video.saved} label={video.saved ? tr('Enregistré') : tr('Enregistrer')} onClick={() => void act(() => api('PUT', `/v1/videos/${video.id}/saved`, { saved: !video.saved }))} />}
-          {signedIn && !video.isStory && <IconButton class="tonal" icon="playlist_add" size={20} label={tr('Ajouter à une liste')} onClick={() => setListing(true)} />}
           {signedIn && !video.locked && <IconButton class="tonal" icon="download" size={20} label={tr('Télécharger')} onClick={() => void download()} />}
           <IconButton class="tonal" icon="flag_outlined" size={20} label={tr('Signaler')} onClick={() => (signedIn ? setReporting(true) : go('/connexion'))} />
         </div>
@@ -180,7 +178,6 @@ function Publication({ video, playlist, user }: { video: Video; playlist: string
       {video.status === 'published' && <Comments videoId={video.id} signedIn={signedIn} locked={video.locked} owner={video.mine} />}
       {video.status === 'published' && <Suggestions current={video.id} />}
       {reporting && <VideoReportSheet videoId={video.id} onClose={() => setReporting(false)} />}
-      {listing && <PlaylistSheet videoId={video.id} onClose={() => setListing(false)} />}
     </main>
   );
 }

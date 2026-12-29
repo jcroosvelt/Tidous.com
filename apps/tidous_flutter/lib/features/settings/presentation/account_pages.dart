@@ -99,6 +99,7 @@ class _DeleteAccountPageState extends ConsumerState<DeleteAccountPage> {
         for (final line in [
           tr('Votre nom, votre e-mail et votre date de naissance sont effacés.'),
           tr('Vos publications et commentaires disparaissent et vos messages envoyés sont effacés.'),
+          tr('Les fichiers de vos publications sont effacés 30 jours plus tard, sauf ceux qui ont été signalés.'),
           tr('Vos abonnements s’arrêtent, sans remboursement de la période en cours.'),
           if (creator) tr('Vos abonnés n’auront plus accès à vos publications.'),
           tr('Les achats et ce que la loi oblige à garder sont conservés.'),

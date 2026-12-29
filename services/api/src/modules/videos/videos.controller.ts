@@ -13,6 +13,7 @@ import { MAX_PRICE } from '../billing/billing.controller.js';
 import { like } from '../social/social.controller.js';
 import { claimUpload } from '../performers/performers.controller.js';
 import { Processor } from './processor.service.js';
+import { purgeDate } from './purge.js';
 import { publishDue, publishReady, STORY_MS, VideoQueries, type VideoRow } from './videos.service.js';
 import { flaggedWords } from '../moderation/words.js';
 
@@ -351,7 +352,8 @@ export class VideosController {
   async remove(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
     const sold = await this.db.selectFrom('videos').innerJoin('custom_requests as r', 'r.id', 'videos.request_id').select('r.id').where('videos.id', '=', id).where('r.status', '=', 'delivered').executeTakeFirst();
     if (sold) throw new Problem(409, 'request_delivered', 'Ce média a été livré à un client : il ne se supprime plus.');
-    const result = await this.db.updateTable('videos').set({ deleted_at: new Date(), status: 'removed' }).where('id', '=', id).where('deleted_at', 'is', null)
+    // Les fichiers seront effacés plus tard ; pas ceux d'une publication que l'administration avait retirée.
+    const result = await this.db.updateTable('videos').set({ deleted_at: new Date(), status: 'removed', purge_at: sql<Date | null>`CASE WHEN status = 'removed' THEN NULL ELSE ${purgeDate()}::timestamptz END` }).where('id', '=', id).where('deleted_at', 'is', null)
       .where('creator_id', 'in', (eb) => eb.selectFrom('creator_accounts').select('id').where('user_id', '=', user.id)).executeTakeFirst();
     if (!result.numUpdatedRows) throw notFound();
   }

@@ -10,6 +10,9 @@ import '../../../core/network/api_error.dart';
 import '../../../core/widgets/pictures.dart';
 import '../../../core/widgets/ui.dart';
 import '../../video/presentation/report_sheet.dart';
+import '../../video/data/video_repository.dart';
+import '../../library/presentation/common.dart';
+import '../../../core/network/api_client.dart';
 import '../../auth/presentation/session_provider.dart';
 import '../../billing/data/billing.dart';
 import '../../home/presentation/home_page.dart';
@@ -27,6 +30,21 @@ class PublicChannelPage extends ConsumerWidget {
   const PublicChannelPage({super.key, required this.username});
   final String username;
 
+  Future<void> _block(BuildContext context, WidgetRef ref) async {
+    final api = ref.read(apiClientProvider).dio;
+    if (!await confirm(context, tr('Bloquer @{0} ? Vous ne verrez plus ses publications ni ses messages.', [username]), action: tr('Bloquer')) || !context.mounted) return;
+    final done = await run(context, () async {
+      final id = (await api.get<Map<String, dynamic>>('/v1/profiles/${Uri.encodeComponent(username)}')).data!['id'] as String;
+      await api.put<void>('/v1/users/$id/block');
+    });
+    if (!done || !context.mounted) return;
+    // Ses publications disparaissent partout.
+    ref.invalidate(feedProvider);
+    ref.invalidate(channelProvider(username));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('@{0} est bloqué : vous ne verrez plus ses publications ni ses messages.', [username]))));
+    context.go('/');
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final currency = ref.watch(currencyProvider).value ?? 'USD';
@@ -36,6 +54,8 @@ class PublicChannelPage extends ConsumerWidget {
         leading: IconButton(tooltip: tr('Retour'), icon: const Icon(Icons.arrow_back), onPressed: () => context.canPop() ? context.pop() : context.go('/')),
         title: Text('@$username'),
         actions: [
+          if (ref.watch(sessionProvider).value != null && ref.watch(channelProvider(username)).value?.self == false)
+            IconButton(tooltip: tr('Bloquer @{0}', [username]), icon: const Icon(Icons.block), onPressed: () => _block(context, ref)),
           if (ref.watch(channelProvider(username)).value case final c? when !c.self && (c.hasAvatar || c.hasBanner))
             IconButton(
               tooltip: tr('Signaler la photo'),

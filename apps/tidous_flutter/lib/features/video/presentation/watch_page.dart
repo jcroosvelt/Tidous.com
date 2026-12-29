@@ -14,7 +14,6 @@ import '../../../core/widgets/ui.dart';
 import '../../auth/presentation/session_provider.dart';
 import '../../billing/data/billing.dart';
 import '../../home/presentation/home_page.dart';
-import '../../library/presentation/playlist_form.dart';
 import '../../library/presentation/playlist_page.dart';
 import '../../social/data/social.dart';
 import '../../social/presentation/comments_section.dart';
@@ -286,7 +285,6 @@ class WatchPage extends ConsumerWidget {
                                   () => _save(context, ref, !video.saved),
                                   active: video.saved,
                                 ),
-                              if (signedIn && !video.isStory) _iconAction(Icons.playlist_add, tr('Ajouter à une liste'), () => showPlaylistSheet(context, video.id)),
                               if (signedIn && !video.locked) _iconAction(Icons.download, tr('Télécharger'), () => _download(context, ref, video.isPhoto)),
                               _iconAction(Icons.flag_outlined, tr('Signaler'), () => showReportSheet(context, video.id)),
                             ],

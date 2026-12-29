@@ -63,7 +63,7 @@ export class MediaController {
     if (Number(length) !== Number(upload.size_bytes)) throw new Problem(400, 'upload_failed', 'Fichier différent de la taille annoncée.');
     const head = await this.storage.write(upload.storage_key, body, Number(upload.size_bytes));
     if (!matchesMime(head, upload.mime_type)) {
-      await this.storage.remove(upload.storage_key);
+      await this.storage.remove(upload.storage_key).catch(() => {});
       throw new Problem(400, 'content_mismatch', 'Le contenu du fichier ne correspond pas à son type.');
     }
     await this.db.updateTable('uploads').set({ status: 'received' }).where('id', '=', id).execute();

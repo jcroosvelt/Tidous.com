@@ -69,8 +69,10 @@ export class BunnyStream {
     return response.ok ? ((await response.json()) as BunnyVideo) : null;
   }
 
+  /** « Introuvable » vaut effacé. */
   async remove(guid: string) {
-    await this.video(`/${encodeURIComponent(guid)}`, { method: 'DELETE' });
+    const response = await this.video(`/${encodeURIComponent(guid)}`, { method: 'DELETE' });
+    if (!response.ok && response.status !== 404) throw unavailable();
   }
 
   /** Autorisation d'envoi direct (protocole TUS) : la clé de la bibliothèque reste sur le serveur. */
@@ -116,6 +118,7 @@ export class BunnyFiles {
   }
 
   async remove(key: string) {
-    await call(this.url(key), { method: 'DELETE', headers: { AccessKey: this.config.password } });
+    const response = await call(this.url(key), { method: 'DELETE', headers: { AccessKey: this.config.password } });
+    if (!response.ok && response.status !== 404) throw unavailable();
   }
 }

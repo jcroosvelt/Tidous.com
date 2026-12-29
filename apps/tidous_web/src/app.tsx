@@ -23,6 +23,7 @@ import { EditVideoPage, StudioPage } from './pages/studio';
 import { DeleteAccountPage, EditProfilePage, IconPage, PasswordPage, SessionsPage, SettingsPage } from './pages/account';
 import { HistoryPage, PlaylistPage, PlaylistsPage, SavedPage } from './pages/library';
 import { MyChannelPage } from './pages/my-channel';
+import { BlockedPage, NotificationChoicesPage } from './pages/preferences';
 import { NotificationsPage } from './pages/notifications';
 import { ShortsPage } from './pages/shorts';
 import { StoryPage } from './pages/stories';
@@ -83,6 +84,10 @@ function Page({ path, query, user }: { path: string; query: URLSearchParams; use
         return <SettingsPage user={user} />;
       case 'appareils':
         return <SessionsPage />;
+      case 'bloques':
+        return <BlockedPage />;
+      case 'reglages-notifications':
+        return <NotificationChoicesPage />;
       case 'securite':
         return <PasswordPage user={user} />;
       case 'supprimer-compte':

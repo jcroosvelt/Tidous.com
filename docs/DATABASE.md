@@ -85,3 +85,7 @@ Sessions expirées : 30 jours. Événements bruts de paiement : durée légale c
 ## 0025 : photos, reprise de lecture, programmation
 
 `user_profiles.avatar_key` et `banner_key` (fichiers effacés avec le compte), `watch_history.position_s`, `videos.publish_at` (nulle : dès que possible) et `picture_reports` (un signalement ouvert par compte signalé et par auteur).
+
+## 0026 : effacement différé, notifications coupées
+
+`videos.purge_at` (posée à la suppression par l'auteur ou avec son compte, nulle pour un retrait par l'administration ; effacée une fois les fichiers supprimés) et `user_profiles.muted_notifications` (familles coupées).

@@ -144,3 +144,6 @@ Le moteur de Flutter Web pèse environ 3 Mo compressés. La porte d'âge est don
 | D89 | Photo de profil et bannière : créateurs vérifiés seulement, recadrées et sans métadonnées sur le serveur, visibles par tous si le profil est public. Un signalement retire les deux après décision de l'administration. |
 | D90 | Reprise de lecture : la position est gardée avec l'historique du compte ; on ne reprend ni les 5 premières secondes ni les 5 dernières. |
 | D91 | Publication programmée : 90 jours au plus, seulement avant la première mise en ligne. Les contrôles (pièce, mots surveillés) restent les mêmes ; la mise en ligne se fait à la première consultation après l'heure, et au plus tard par la tâche quotidienne. |
+| D92 | Fichiers d'une publication supprimée par son auteur (ou avec son compte) : effacés 30 jours après. Gardés si la publication est signalée (signalement non écarté) ou retirée par l'administration. Les suppressions antérieures ne sont pas touchées. |
+| D93 | Notifications coupées par famille (nouveautés, commentaires, J'aime, fans), filtrées à la lecture : rien n'est perdu si on les réactive. Paiements, commandes et modération arrivent toujours. |
+| D94 | Bouton « Ajouter à une liste » retiré de la page de lecture (demande du propriétaire). Les listes existantes restent lisibles. |

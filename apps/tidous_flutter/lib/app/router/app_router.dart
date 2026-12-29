@@ -31,6 +31,8 @@ import '../../features/communication/ui/live_list_page.dart';
 import '../../features/communication/ui/live_room_page.dart';
 import '../../features/messaging/presentation/chat_page.dart';
 import '../../features/messaging/presentation/conversations_page.dart';
+import '../../features/notifications/presentation/notification_choices_page.dart';
+import '../../features/settings/presentation/blocked_page.dart';
 import '../../features/notifications/presentation/notifications_page.dart';
 import '../../features/stories/presentation/story_page.dart';
 import '../../features/profile/presentation/edit_profile_page.dart';
@@ -97,9 +99,18 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/',
         builder: (_, _) => const AgeGate(child: HomePage()),
       ),
-      GoRoute(path: '/connexion', builder: (_, _) => const AgeGate(preview: false, child: LoginPage())),
-      GoRoute(path: '/inscription', builder: (_, _) => const AgeGate(preview: false, child: RegisterPage())),
-      GoRoute(path: '/mot-de-passe', builder: (_, _) => const AgeGate(preview: false, child: ForgotPasswordPage())),
+      GoRoute(
+        path: '/connexion',
+        builder: (_, _) => const AgeGate(preview: false, child: LoginPage()),
+      ),
+      GoRoute(
+        path: '/inscription',
+        builder: (_, _) => const AgeGate(preview: false, child: RegisterPage()),
+      ),
+      GoRoute(
+        path: '/mot-de-passe',
+        builder: (_, _) => const AgeGate(preview: false, child: ForgotPasswordPage()),
+      ),
       GoRoute(path: '/chargement', builder: (_, _) => const SplashPage()),
       GoRoute(
         path: '/explorer',
@@ -148,7 +159,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/moderation', builder: (_, _) => const ModerationPage()),
       GoRoute(path: '/shorts', builder: (_, _) => const ShortsPage()),
       GoRoute(path: '/direct', builder: (_, _) => const LiveListPage()),
-      GoRoute(path: '/direct/:id', builder: (_, state) => LiveRoomPage(id: state.pathParameters['id']!, access: state.extra as LiveAccess?)),
+      GoRoute(
+        path: '/direct/:id',
+        builder: (_, state) => LiveRoomPage(id: state.pathParameters['id']!, access: state.extra as LiveAccess?),
+      ),
       GoRoute(path: '/appels', builder: (_, _) => const CallsPage()),
       GoRoute(
         path: '/appel',
@@ -168,6 +182,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/profil', builder: (_, _) => const EditProfilePage()),
       GoRoute(path: '/parametres', builder: (_, _) => const SettingsPage()),
       GoRoute(path: '/appareils', builder: (_, _) => const SessionsPage()),
+      GoRoute(path: '/bloques', builder: (_, _) => const BlockedPage()),
+      GoRoute(path: '/reglages-notifications', builder: (_, _) => const NotificationChoicesPage()),
       GoRoute(path: '/securite', builder: (_, _) => const PasswordPage()),
       GoRoute(path: '/supprimer-compte', builder: (_, _) => const DeleteAccountPage()),
     ],

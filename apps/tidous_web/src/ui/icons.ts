@@ -49,7 +49,6 @@ import i46 from '@material-design-icons/svg/filled/fullscreen_exit.svg?raw';
 import i47 from '@material-design-icons/svg/filled/thumb_up.svg?raw';
 import i48 from '@material-design-icons/svg/filled/thumb_down.svg?raw';
 import i49 from '@material-design-icons/svg/filled/reply.svg?raw';
-import i50 from '@material-design-icons/svg/filled/playlist_add.svg?raw';
 import i51 from '@material-design-icons/svg/outlined/flag.svg?raw';
 import i52 from '@material-design-icons/svg/filled/more_vert.svg?raw';
 import i53 from '@material-design-icons/svg/filled/tune.svg?raw';
@@ -182,7 +181,6 @@ export const icons = {
   thumb_up: i47,
   thumb_down: i48,
   reply: i49,
-  playlist_add: i50,
   flag_outlined: i51,
   more_vert: i52,
   tune: i53,

@@ -66,6 +66,8 @@ export function SettingsPage({ user }: { user: Profile }) {
           <LanguagePicker />
         </div>
         <Tile leading={<Icon name="devices" />} title={tr('Mes appareils connectés')} onClick={() => go('/appareils')} />
+        <Tile leading={<Icon name="notifications_none" />} title={tr('Choix des notifications')} onClick={() => go('/reglages-notifications')} />
+        <Tile leading={<Icon name="block" />} title={tr('Comptes bloqués')} onClick={() => go('/bloques')} />
         <Tile leading={<Icon name="lock_outline" />} title={tr('Changer mon mot de passe')} onClick={() => go('/securite')} />
         <Tile leading={<Icon name="privacy_tip_outlined" />} title={tr('Politique de confidentialité')} onClick={() => window.location.assign(`/confidentialite#${language.get()}`)} />
         <Tile leading={<Icon name="gavel" />} title={tr('Conditions d’utilisation')} onClick={() => window.location.assign(`/conditions#${language.get()}`)} />
@@ -162,6 +164,7 @@ export function DeleteAccountPage({ user }: { user: Profile }) {
         <ul class="consequences">
           <li>{tr('Votre nom, votre e-mail et votre date de naissance sont effacés.')}</li>
           <li>{tr('Vos publications et commentaires disparaissent et vos messages envoyés sont effacés.')}</li>
+          <li>{tr('Les fichiers de vos publications sont effacés 30 jours plus tard, sauf ceux qui ont été signalés.')}</li>
           <li>{tr('Vos abonnements s’arrêtent, sans remboursement de la période en cours.')}</li>
           {user.roles?.includes('creator') && <li>{tr('Vos abonnés n’auront plus accès à vos publications.')}</li>}
           <li>{tr('Les achats et ce que la loi oblige à garder sont conservés.')}</li>

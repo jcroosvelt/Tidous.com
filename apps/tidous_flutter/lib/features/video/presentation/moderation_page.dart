@@ -59,7 +59,7 @@ class ModerationPage extends ConsumerWidget {
                 context: context,
                 builder: (context) => Dialog(
                   child: file['mime'] == 'application/pdf'
-                      ? Padding(padding: EdgeInsets.all(24), child: Text(tr('Document PDF : l’aperçu n’est pas encore disponible.')))
+                      ? Padding(padding: EdgeInsets.all(24), child: Text(tr('Document PDF : ouvrez-le depuis le site Tidous, dans l’administration.')))
                       : InteractiveViewer(child: Image.memory(bytes)),
                 ),
               );

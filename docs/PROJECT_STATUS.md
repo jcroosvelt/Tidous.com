@@ -56,9 +56,11 @@ Statuts : NOT_STARTED, IN_PROGRESS, BLOCKED, TESTING, DONE.
 - Limites contre les robots comptées en base pour les routes sensibles (20 essais ou moins) ; la limite générale reste en mémoire, propre à chaque instance. Pas de CAPTCHA.
 - Pas de vérification d'e-mail active : l'inscription révèle qu'une adresse est déjà utilisée.
 - La politique de confidentialité est rédigée (à faire relire par un juriste ; adresse de contact à ajouter). Les conditions d'utilisation sont rédigées (à faire relire par un juriste).
-- Supprimer un compte n'efface pas encore les fichiers envoyés du stockage (à faire avec Bunny).
+- Les fichiers d'une publication supprimée (ou d'un compte supprimé) sont effacés 30 jours après par la tâche quotidienne. Les publications supprimées avant la migration `0026` gardent leurs fichiers.
+- Une pièce d'identité en PDF s'ouvre depuis le site ; l'application Android renvoie vers le site.
+- Les listes de lecture ne peuvent plus être remplies : le bouton « Ajouter à une liste » a été retiré à la demande du propriétaire.
 - Avec Bunny, les vidéos partent en morceaux et reprennent après une coupure ; un envoi interrompu par la fermeture de la page recommence. Pas encore essayé avec un vrai compte Bunny.
-- La base Neon « tidous » a les migrations `0001` à `0023`.
+- La base Neon « tidous » a les migrations `0001` à `0026`.
 - Appels et directs affichent « pas encore disponible » tant que LiveKit n'est pas configuré. Pas de cadeaux ni de page d'aide.
 - Un appel acheté et jamais fait n'est pas remboursé automatiquement. Les appels et directs ne sont pas enregistrés : la modération d'un direct se fait pendant le direct.
 - Messagerie : sans le mot de passe de messagerie, un nouveau téléphone ne lit pas les anciens messages ; un mot de passe faible pourrait être deviné par qui détient la base. L'équipe ne lit que le texte qu'une personne joint à un signalement, sans pouvoir le vérifier. L'interdiction des liens est appliquée par l'application, le serveur ne pouvant pas lire les messages. Sur le Web, le chiffrement dépend du code servi par le site.

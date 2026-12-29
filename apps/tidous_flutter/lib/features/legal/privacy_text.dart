@@ -53,10 +53,10 @@ const Map<String, List<PrivacySection>> privacySections = {
       'Nos prestataires techniques traitent les données pour faire fonctionner le service : Vercel (hébergement), Neon (base de données, située aux États-Unis) et Bunny (vidéos et fichiers). Votre navigateur télécharge certains caractères, comme les émoticônes, chez Google (Google Fonts). Les moyens de paiement seront ajoutés ici quand ils seront activés.',
     ]),
     ('Combien de temps', [
-      'Vos données sont gardées tant que votre compte existe. Une publication supprimée est retirée du site ; une copie peut être conservée pour répondre à un signalement ou à la loi.',
+      'Vos données sont gardées tant que votre compte existe. Une publication supprimée est retirée du site aussitôt, et ses fichiers (vidéo, photo, vignette) sont effacés du stockage 30 jours plus tard, sauf si elle a été signalée ou retirée par la modération : une copie est alors conservée pour répondre au signalement ou à la loi.',
       'Les achats et le journal des actions de l’équipe sont gardés pour la comptabilité et la sécurité.',
       'Quand vous supprimez votre compte, votre nom, votre e-mail, votre date de naissance, vos listes, votre historique, vos clés de messagerie et les messages que vous avez envoyés sont effacés ; votre photo de profil et votre bannière sont effacées ; vos publications et commentaires ne sont plus montrés.',
-      'Restent alors : les achats et le registre des revenus (comptabilité), les pièces d’identité des créateurs et des personnes filmées, les fichiers publiés et leurs descriptions (obligations légales), les contenus et messages signalés (modération). Des copies de secours de la base peuvent garder les données effacées quelques jours.',
+      'Restent alors : les achats et le registre des revenus (comptabilité), les pièces d’identité des créateurs et des personnes filmées, les descriptions des publications (obligations légales), les contenus et messages signalés ou retirés par la modération. Les fichiers de vos autres publications sont effacés du stockage après 30 jours. Des copies de secours de la base peuvent garder les données effacées quelques jours.',
     ]),
     ('Vos choix', [
       'Vous pouvez modifier votre profil et votre mot de passe, effacer votre historique, déconnecter vos appareils, bloquer un compte, signaler un contenu et supprimer votre compte dans les Paramètres.',
@@ -100,10 +100,10 @@ const Map<String, List<PrivacySection>> privacySections = {
       'Our technical providers process data to run the service: Vercel (hosting), Neon (database, located in the United States) and Bunny (videos and files). Your browser downloads some characters, such as emoji, from Google (Google Fonts). Payment methods will be added here when they are turned on.',
     ]),
     ('How long', [
-      'Your data is kept as long as your account exists. A deleted publication is removed from the site; a copy may be kept to answer a report or the law.',
+      'Your data is kept as long as your account exists. A deleted publication is removed from the site at once, and its files (video, photo, thumbnail) are erased from storage 30 days later, unless it was reported or removed by moderation: a copy is then kept to answer the report or the law.',
       'Purchases and the log of team actions are kept for accounting and security.',
       'When you delete your account, your name, email address, date of birth, playlists, history, messaging keys and the messages you sent are erased; your profile photo and banner are erased; your publications and comments are no longer shown.',
-      'What remains: purchases and the earnings ledger (accounting), ID documents of creators and people filmed, published files and their descriptions (legal duties), reported content and messages (moderation). Backup copies of the database may keep erased data for a few days.',
+      'What remains: purchases and the earnings ledger (accounting), ID documents of creators and people filmed, publication descriptions (legal duties), content and messages reported or removed by moderation. The files of your other publications are erased from storage after 30 days. Backup copies of the database may keep erased data for a few days.',
     ]),
     ('Your choices', [
       'You can edit your profile and password, clear your history, sign your devices out, block an account, report content and delete your account in Settings.',
@@ -147,10 +147,10 @@ const Map<String, List<PrivacySection>> privacySections = {
       'Nuestros proveedores técnicos tratan los datos para que el servicio funcione: Vercel (alojamiento), Neon (base de datos, en Estados Unidos) y Bunny (videos y archivos). Su navegador descarga algunos caracteres, como los emojis, desde Google (Google Fonts). Los medios de pago se añadirán aquí cuando se activen.',
     ]),
     ('Cuánto tiempo', [
-      'Sus datos se guardan mientras exista su cuenta. Una publicación eliminada se retira del sitio; puede conservarse una copia para responder a una denuncia o a la ley.',
+      'Sus datos se guardan mientras exista su cuenta. Una publicación eliminada se retira del sitio de inmediato y sus archivos (vídeo, foto, miniatura) se borran del almacenamiento 30 días después, salvo si fue denunciada o retirada por la moderación: en ese caso se conserva una copia para responder a la denuncia o a la ley.',
       'Las compras y el registro de acciones del equipo se guardan por contabilidad y seguridad.',
       'Cuando elimina su cuenta, se borran su nombre, correo, fecha de nacimiento, listas, historial, claves de mensajería y los mensajes que envió; su foto de perfil y su portada se borran; sus publicaciones y comentarios dejan de mostrarse.',
-      'Se conservan: las compras y el registro de ingresos (contabilidad), los documentos de identidad de los creadores y de las personas filmadas, los archivos publicados y sus descripciones (obligaciones legales), los contenidos y mensajes denunciados (moderación). Las copias de seguridad de la base pueden conservar los datos borrados unos días.',
+      'Se conservan: las compras y el registro de ingresos (contabilidad), los documentos de identidad de los creadores y de las personas filmadas, las descripciones de las publicaciones (obligaciones legales), los contenidos y mensajes denunciados o retirados por la moderación. Los archivos de sus demás publicaciones se borran del almacenamiento a los 30 días. Las copias de seguridad de la base pueden conservar los datos borrados unos días.',
     ]),
     ('Sus opciones', [
       'Puede modificar su perfil y su contraseña, borrar su historial, desconectar sus dispositivos, bloquear una cuenta, denunciar un contenido y eliminar su cuenta en Ajustes.',
@@ -194,10 +194,10 @@ const Map<String, List<PrivacySection>> privacySections = {
       'Nossos fornecedores técnicos tratam os dados para o serviço funcionar: Vercel (hospedagem), Neon (banco de dados, nos Estados Unidos) e Bunny (vídeos e arquivos). Seu navegador baixa alguns caracteres, como os emojis, do Google (Google Fonts). Os meios de pagamento serão acrescentados aqui quando forem ativados.',
     ]),
     ('Por quanto tempo', [
-      'Seus dados são guardados enquanto a sua conta existir. Uma publicação apagada é retirada do site; uma cópia pode ser conservada para responder a uma denúncia ou à lei.',
+      'Seus dados são guardados enquanto a sua conta existir. Uma publicação apagada é retirada do site na hora, e seus arquivos (vídeo, foto, miniatura) são apagados do armazenamento 30 dias depois, salvo se ela tiver sido denunciada ou retirada pela moderação: nesse caso uma cópia é conservada para responder à denúncia ou à lei.',
       'As compras e o registro das ações da equipe são guardados para contabilidade e segurança.',
       'Quando você exclui a conta, são apagados o seu nome, e-mail, data de nascimento, listas, histórico, chaves de mensagens e as mensagens que você enviou; sua foto de perfil e sua capa são apagadas; suas publicações e comentários deixam de ser mostrados.',
-      'Permanecem: as compras e o registro de ganhos (contabilidade), os documentos de identidade dos criadores e das pessoas filmadas, os arquivos publicados e suas descrições (obrigações legais), os conteúdos e mensagens denunciados (moderação). Cópias de segurança do banco podem conservar os dados apagados por alguns dias.',
+      'Permanecem: as compras e o registro de ganhos (contabilidade), os documentos de identidade dos criadores e das pessoas filmadas, as descrições das publicações (obrigações legais), os conteúdos e mensagens denunciados ou retirados pela moderação. Os arquivos das suas outras publicações são apagados do armazenamento após 30 dias. Cópias de segurança do banco podem conservar os dados apagados por alguns dias.',
     ]),
     ('Suas escolhas', [
       'Você pode editar o perfil e a senha, apagar o histórico, desconectar os aparelhos, bloquear uma conta, denunciar um conteúdo e excluir a sua conta nas Configurações.',

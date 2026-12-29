@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks';
 import { api, errorMessage } from '../lib/api';
 import { money } from '../lib/format';
 import { tr } from '../lib/i18n';
-import { useQuery } from '../lib/query';
+import { resetQueries, useQuery } from '../lib/query';
 import { go } from '../lib/router';
 import { useCurrency, videoList } from '../lib/video';
 import { CallOfferCard } from '../components/call-offer';
@@ -12,7 +12,7 @@ import { FollowButton, subscribeTo, useChannel } from '../components/follow';
 import type { Playlist } from '../components/playlists';
 import { VideoTile } from '../components/video-tile';
 import { RequestCard } from './orders';
-import { AppBar, Avatar, BackButton, Button, Center, Icon, IconButton, Spinner, Tile } from '../ui/ui';
+import { AppBar, Avatar, BackButton, Button, Center, Confirm, Icon, IconButton, Spinner, Tile, toast } from '../ui/ui';
 import { Picture } from '../components/picture';
 import { pictureReasons, ReportSheet } from '../components/report';
 
@@ -20,6 +20,16 @@ import { pictureReasons, ReportSheet } from '../components/report';
 export function PublicChannelPage({ username, signedIn }: { username: string; signedIn: boolean }) {
   const query = useChannel(username);
   const [reporting, setReporting] = useState(false);
+  const [blocking, setBlocking] = useState(false);
+  const block = () =>
+    void run(async () => {
+      const { id } = await api<{ id: string }>('GET', `/v1/profiles/${encodeURIComponent(username)}`);
+      await api('PUT', `/v1/users/${id}/block`);
+      // Ses publications disparaissent partout.
+      resetQueries();
+      toast(tr('@{0} est bloqué : vous ne verrez plus ses publications ni ses messages.', [username]));
+      go('/');
+    });
   const channel = query.data;
   const currency = useCurrency();
   const videos = useQuery(`videos:author:${username}`, () => videoList(`/v1/videos?author=${encodeURIComponent(username)}`)).data ?? [];
@@ -30,7 +40,15 @@ export function PublicChannelPage({ username, signedIn }: { username: string; si
       <AppBar
         leading={<BackButton />}
         title={`@${username}`}
-        actions={channel && !channel.self && (channel.pictures?.avatar || channel.pictures?.banner) && <IconButton icon="flag_outlined" label={tr('Signaler la photo')} onClick={() => (signedIn ? setReporting(true) : go('/connexion'))} />}
+        actions={
+          channel &&
+          !channel.self && (
+            <>
+              {(channel.pictures?.avatar || channel.pictures?.banner) && <IconButton icon="flag_outlined" label={tr('Signaler la photo')} onClick={() => (signedIn ? setReporting(true) : go('/connexion'))} />}
+              {signedIn && <IconButton icon="block" label={tr('Bloquer @{0}', [username])} onClick={() => setBlocking(true)} />}
+            </>
+          )
+        }
       />
       {!channel ? (
         <Center>{query.error ? errorMessage(query.error) : <Spinner />}</Center>
@@ -77,6 +95,7 @@ export function PublicChannelPage({ username, signedIn }: { username: string; si
         </main>
       )}
       {reporting && <ReportSheet title={tr('Signaler la photo')} path={`/v1/profiles/${encodeURIComponent(username)}/picture-reports`} reasons={pictureReasons} details={false} onClose={() => setReporting(false)} />}
+      {blocking && <Confirm question={tr('Bloquer @{0} ? Vous ne verrez plus ses publications ni ses messages.', [username])} action={tr('Bloquer')} onYes={block} onClose={() => setBlocking(false)} />}
     </div>
   );
 }

@@ -10,6 +10,7 @@ import { CONFIG, type Config } from '../../config/env.js';
 import { DB, type Database, type Db } from '../../database/db.js';
 import { verifyGoogle } from '../auth/google.js';
 import { payoutLines } from '../billing/payouts.controller.js';
+import { purgeDate } from '../videos/purge.js';
 
 /** Mots de passe faux acceptés pour un compte en 15 minutes. */
 const TRIES = 10;
@@ -63,7 +64,8 @@ export class AccountService {
     await sql`UPDATE communication_sessions SET status = 'ended', ended_at = now() WHERE status IN ('ringing','active') AND (created_by = ${id} OR peer_id = ${id})`.execute(trx);
 
     // Publications et commentaires ne sont plus montrés ; le texte des commentaires est effacé.
-    await sql`UPDATE videos SET status = 'removed', deleted_at = ${now} WHERE creator_id IN ${creator} AND deleted_at IS NULL`.execute(trx);
+    await sql`UPDATE videos SET purge_at = CASE WHEN status = 'removed' THEN NULL ELSE ${purgeDate()}::timestamptz END, status = 'removed', deleted_at = ${now}
+      WHERE creator_id IN ${creator} AND deleted_at IS NULL`.execute(trx);
     await sql`UPDATE video_comments SET deleted_at = ${now} WHERE deleted_at IS NULL AND (user_id = ${id} OR parent_id IN (SELECT id FROM video_comments WHERE user_id = ${id}))`.execute(trx);
     await sql`UPDATE video_comments SET body = '—' WHERE user_id = ${id} AND id NOT IN (SELECT comment_id FROM comment_reports)`.execute(trx);
 
@@ -81,7 +83,7 @@ export class AccountService {
     await trx.updateTable('creator_accounts').set({ status: 'suspended' }).where('user_id', '=', id).execute();
     await trx.updateTable('user_consents').set({ ip_hash: null }).where('user_id', '=', id).execute();
 
-    await trx.updateTable('user_profiles').set({ username: `supprime_${randomToken().replace(/[^a-zA-Z0-9]/g, '').slice(0, 16).toLowerCase()}`, display_name: 'Compte supprimé', bio: '', visibility: 'private', country_code: null, avatar_key: null, banner_key: null, updated_at: now }).where('user_id', '=', id).execute();
+    await trx.updateTable('user_profiles').set({ username: `supprime_${randomToken().replace(/[^a-zA-Z0-9]/g, '').slice(0, 16).toLowerCase()}`, display_name: 'Compte supprimé', bio: '', visibility: 'private', country_code: null, avatar_key: null, banner_key: null, muted_notifications: [], updated_at: now }).where('user_id', '=', id).execute();
     // La date de naissance est obligatoire dans la table : on la remplace par une date sans signification.
     await sql`UPDATE users SET email = ${`supprime+${id}@compte.invalid`}, phone = NULL, password_hash = ${passwordHash}, date_of_birth = '1900-01-01',
       email_verified_at = NULL, status = 'deleted', deleted_at = ${now}, updated_at = ${now} WHERE id = ${id}`.execute(trx);
