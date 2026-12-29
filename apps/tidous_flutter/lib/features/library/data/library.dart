@@ -39,7 +39,17 @@ class LibraryRepository {
     return (publications: n('publications'), views: n('views'), views28: n('views28'), likes: n('likes'), comments: n('comments'), followers: n('followers'), subscribers: n('subscribers'));
   }
 
-  Future<void> editVideo(String id, {required String title, required String description, required bool private, required String access, int? priceHtg, int? priceUsd}) => api.dio.put<void>(
+  Future<void> editVideo(
+    String id, {
+    required String title,
+    required String description,
+    required bool private,
+    required String access,
+    int? priceHtg,
+    int? priceUsd,
+    bool reschedule = false,
+    DateTime? publishAt,
+  }) => api.dio.put<void>(
     '/v1/videos/$id',
     data: {
       'title': title,
@@ -47,6 +57,8 @@ class LibraryRepository {
       'visibility': private ? 'private' : 'public',
       'access': access,
       if (access == 'paid') ...{'priceHtg': priceHtg, 'priceUsd': priceUsd},
+      // Nul avec [reschedule] : publier sans attendre.
+      if (reschedule) 'publishAt': publishAt?.toUtc().toIso8601String(),
     },
   );
 

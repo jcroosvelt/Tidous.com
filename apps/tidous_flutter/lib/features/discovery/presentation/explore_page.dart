@@ -64,7 +64,7 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
                             for (final c in found.creators)
                               ListTile(
                                 contentPadding: EdgeInsets.zero,
-                                leading: Avatar(c.displayName),
+                                leading: Avatar(c.displayName, username: c.username),
                                 title: Text(c.displayName),
                                 subtitle: Text('@${c.username}', style: const TextStyle(color: TidousColors.muted)),
                                 onTap: () => context.push('/c/${c.username}'),

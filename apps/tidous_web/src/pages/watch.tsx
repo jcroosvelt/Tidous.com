@@ -12,10 +12,13 @@ import { Comments } from '../components/comments';
 import { FollowButton } from '../components/follow';
 import { PlaylistBar, PlaylistSheet } from '../components/playlists';
 import { Player, PlayerPlaceholder } from '../components/player';
-import { ReportSheet } from '../components/report';
+import { VideoReportSheet } from '../components/report';
 import { Suggestions } from '../components/suggestions';
 import { AppBar, Avatar, BackButton, Button, Center, Icon, IconButton, Spinner, Tile, toast, Mark } from '../ui/ui';
 import type { IconName } from '../ui/icons';
+
+/** Retient où la lecture s'est arrêtée ; un échec du réseau est sans conséquence. */
+const remember = (id: string, seconds: number) => void api('PUT', `/v1/videos/${id}/position`, { seconds }).catch(() => {});
 
 /** Le fichier est reçu par la page puis remis au navigateur, qui reste sur Tidous. */
 async function saveFile(url: string, photo: boolean): Promise<void> {
@@ -115,7 +118,7 @@ function Publication({ video, playlist, user }: { video: Video; playlist: string
             {video.overlayAuthor && <Mark />}
           </div>
         ) : (
-          <Player key={sameMedia(src)} url={src} viewer={user?.username} author={video.overlayAuthor ? video.author : undefined} reel={video.short} onDownload={video.status === 'published' && !video.locked ? () => void download() : undefined} />
+          <Player key={sameMedia(src)} url={src} viewer={user?.username} author={video.overlayAuthor ? video.author : undefined} reel={video.short} start={video.resumeAt} onPosition={signedIn && video.playbackUrl ? (seconds) => remember(video.id, seconds) : undefined} onDownload={video.status === 'published' && !video.locked ? () => void download() : undefined} />
         )
       ) : (
         <PlayerPlaceholder />
@@ -152,7 +155,7 @@ function Publication({ video, playlist, user }: { video: Video; playlist: string
       <p class="muted" style={{ marginTop: '10px' }}>{tr(video.views > 1 ? '{0} vues' : '{0} vue', [video.views])}</p>
       <div class="author-row">
         <button type="button" class="author" onClick={() => go(`/c/${video.author}`)}>
-          <Avatar name={video.author} />
+          <Avatar name={video.author} username={video.author} />
           <span class="ellipsis">{`@${video.author}`}</span>
         </button>
         <FollowButton username={video.author} signedIn={signedIn} />
@@ -176,7 +179,7 @@ function Publication({ video, playlist, user }: { video: Video; playlist: string
       {video.description && <p class="description">{video.description}</p>}
       {video.status === 'published' && <Comments videoId={video.id} signedIn={signedIn} locked={video.locked} owner={video.mine} />}
       {video.status === 'published' && <Suggestions current={video.id} />}
-      {reporting && <ReportSheet videoId={video.id} onClose={() => setReporting(false)} />}
+      {reporting && <VideoReportSheet videoId={video.id} onClose={() => setReporting(false)} />}
       {listing && <PlaylistSheet videoId={video.id} onClose={() => setListing(false)} />}
     </main>
   );

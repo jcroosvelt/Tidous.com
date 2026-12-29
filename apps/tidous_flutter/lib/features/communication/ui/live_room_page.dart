@@ -1,4 +1,5 @@
 import '../../../core/widgets/loading.dart';
+
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -95,9 +96,7 @@ class _LiveRoomPageState extends ConsumerState<LiveRoomPage> {
       builder: (context) => SafeArea(
         child: ListView(
           shrinkWrap: true,
-          children: [
-            for (final entry in liveReasons.entries) ListTile(title: Text(tr(entry.value)), onTap: () => Navigator.pop(context, entry.key)),
-          ],
+          children: [for (final entry in liveReasons.entries) ListTile(title: Text(tr(entry.value)), onTap: () => Navigator.pop(context, entry.key))],
         ),
       ),
     );
@@ -171,8 +170,17 @@ class _LiveRoomPageState extends ConsumerState<LiveRoomPage> {
                                 Colors.black54,
                               ),
                               const Spacer(),
-                              if (!live.host && !_session.closed) IconButton(tooltip: tr('Signaler'), icon: const Icon(Icons.flag_outlined, color: Colors.white), onPressed: _report),
-                              IconButton(tooltip: tr('Fermer'), icon: const Icon(Icons.close, color: Colors.white), onPressed: _leave),
+                              if (!live.host && !_session.closed)
+                                IconButton(
+                                  tooltip: tr('Signaler'),
+                                  icon: const Icon(Icons.flag_outlined, color: Colors.white),
+                                  onPressed: _report,
+                                ),
+                              IconButton(
+                                tooltip: tr('Fermer'),
+                                icon: const Icon(Icons.close, color: Colors.white),
+                                onPressed: _leave,
+                              ),
                             ],
                           ),
                           Align(
@@ -196,13 +204,16 @@ class _LiveRoomPageState extends ConsumerState<LiveRoomPage> {
                                       padding: const EdgeInsets.only(bottom: 8),
                                       child: Row(
                                         children: [
-                                          Avatar(m.from, radius: 14),
+                                          Avatar(m.from, username: m.from, radius: 14),
                                           const SizedBox(width: 8),
                                           Flexible(
                                             child: Text.rich(
                                               TextSpan(
                                                 children: [
-                                                  TextSpan(text: '${m.from}  ', style: const TextStyle(fontWeight: FontWeight.w700)),
+                                                  TextSpan(
+                                                    text: '${m.from}  ',
+                                                    style: const TextStyle(fontWeight: FontWeight.w700),
+                                                  ),
                                                   TextSpan(text: m.body),
                                                 ],
                                               ),
@@ -261,6 +272,9 @@ class _LiveRoomPageState extends ConsumerState<LiveRoomPage> {
   Widget _pill(Widget child, Color color) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
     decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(10)),
-    child: DefaultTextStyle.merge(style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12), child: child),
+    child: DefaultTextStyle.merge(
+      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12),
+      child: child,
+    ),
   );
 }

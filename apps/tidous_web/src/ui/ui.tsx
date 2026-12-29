@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes, ComponentChildren, InputHTMLAttributes } from 'preact';
+import { Picture } from '../components/picture';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import logo from '@flutter/assets/images/logo-horizontal-clair.webp';
 import silhouette from '@flutter/assets/images/silhouette.webp';
@@ -140,13 +141,14 @@ export function TextArea({ label, value, onValue, rows = 3, maxLength }: { label
 
 export const Center = ({ children }: { children: ComponentChildren }) => <div class="center">{children}</div>;
 
-/** Couleur et initiale tirées du nom. */
-export function Avatar({ name, radius = 18 }: { name: string; radius?: number }) {
+/** La photo du compte `username`, sinon une couleur et une initiale tirées du nom. */
+export function Avatar({ name, username, radius = 18 }: { name: string; username?: string; radius?: number }) {
   let hash = 0;
   for (const c of name) hash = (hash * 31 + c.codePointAt(0)!) >>> 0;
   return (
     <span class="avatar" style={{ width: `${radius * 2}px`, height: `${radius * 2}px`, fontSize: `${radius * 0.9}px`, background: `color-mix(in srgb, var(--pink) ${(hash % 10) * 10}%, var(--purple))` }} aria-hidden>
       {(name[0] ?? '?').toUpperCase()}
+      {username && <Picture username={username} kind="avatar" />}
     </span>
   );
 }

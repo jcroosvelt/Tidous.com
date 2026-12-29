@@ -6,6 +6,7 @@ import { invalidate, useQuery } from '../lib/query';
 import { back, go } from '../lib/router';
 import { useVideo, videoList, type Video } from '../lib/video';
 import { PriceFields, readPrices, type Prices } from '../components/price-fields';
+import { localInput, scheduleDate, ScheduleFields } from '../components/schedule';
 import { VideoTile } from '../components/video-tile';
 import { AppBar, BackButton, Button, Center, Chips, Confirm, Field, Icon, IconButton, Loaded, Switch, TextArea, toast } from '../ui/ui';
 import { run } from './library';
@@ -123,13 +124,18 @@ function EditForm({ video }: { video: Video }) {
   const [access, setAccess] = useState(video.access);
   const [prices, setPrices] = useState<Prices>({ htg: amount(video.fixedPriceHtg), usd: amount(video.priceUsd) });
   const [busy, setBusy] = useState(false);
+  // Seule une publication jamais mise en ligne se programme. Undefined : la programmation reste telle quelle.
+  const waiting = !video.publishedAt && video.status !== 'removed' && !video.isStory;
+  const [schedule, setSchedule] = useState<string | null>(video.publishAt ? localInput(new Date(video.publishAt)) : null);
   const save = async () => {
     const price = readPrices(prices);
     if (title.trim().length < 3) return toast(tr('Donnez un titre d’au moins 3 caractères.'));
     if (access === 'paid' && !price) return toast(tr('Indiquez un prix valide.'));
+    const changed = waiting && schedule !== (video.publishAt ? localInput(new Date(video.publishAt)) : null);
+    if (changed && schedule !== null && !scheduleDate(schedule)) return toast(tr('Choisissez une date à venir, dans les 90 jours.'));
     setBusy(true);
     try {
-      await api('PUT', `/v1/videos/${video.id}`, { title, description, visibility: hidden ? 'private' : 'public', access, ...(access === 'paid' && { priceHtg: price!.htg, priceUsd: price!.usd }) });
+      await api('PUT', `/v1/videos/${video.id}`, { title, description, visibility: hidden ? 'private' : 'public', access, ...(access === 'paid' && { priceHtg: price!.htg, priceUsd: price!.usd }), ...(changed && { publishAt: schedule === null ? null : scheduleDate(schedule)!.toISOString() }) });
       invalidate(`video:${video.id}`);
       invalidate('videos:');
       toast(tr('Modifications enregistrées.'));
@@ -156,6 +162,7 @@ function EditForm({ video }: { video: Video }) {
         ]}
       />
       {access === 'paid' && <PriceFields value={prices} onChange={setPrices} />}
+      {waiting && <ScheduleFields value={schedule} onChange={setSchedule} />}
       <p class="muted">{tr('Un titre ou une légende avec un mot surveillé retire la publication du fil jusqu’à la décision de l’administration.')}</p>
       <Button block disabled={busy} onClick={() => void save()}>
         {tr('Enregistrer les modifications')}

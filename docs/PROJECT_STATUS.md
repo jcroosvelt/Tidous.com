@@ -1,6 +1,6 @@
 # État du projet
 
-Dernière mise à jour : 2026-12-28
+Dernière mise à jour : 2026-12-29
 
 ## Audit initial (Phase 0)
 
@@ -34,6 +34,7 @@ Statuts : NOT_STARTED, IN_PROGRESS, BLOCKED, TESTING, DONE.
 | 2 | Personnes filmées : pièce d’identité seule, vérifiée une fois par un administrateur | TESTING | aperçu des pièces PDF |
 | 2 | Photos, logo incrusté, signalements, aperçu sans compte | TESTING | Bunny ; mêmes règles pour les directs |
 | 2 | Studio créateur, listes de lecture, historique | TESTING | essai sur appareil ; vrai volume |
+| 2 | Photo de profil et bannière, reprise de lecture, publication programmée | TESTING | essai sur appareil Android ; vrai volume |
 | 3 | Prix des créateurs, accès gratuit/abonnés/payant, offres mensuelle et annuelle, téléchargement, paiement mensuel des créateurs noté en administration | IN_PROGRESS | paiement MonCash, NatCash et carte (BLOCKED : comptes marchands) ; les droits ne sont accordés que par un administrateur |
 | 2 | J’aime, commentaires, suivi, vues, recherche, chaînes publiques, Shorts | TESTING | hébergement et vrai volume ; modération des commentaires signalés |
 | 1 | Vérification e-mail, mot de passe oublié | BLOCKED | domaine et fournisseur e-mail ; écrans Flutter |

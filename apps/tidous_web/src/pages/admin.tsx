@@ -12,9 +12,10 @@ import { toVideo, type Video } from '../lib/video';
 import { dollars, netLabel, orderAmount, payoutMethods, useCommission, window as payWindow, type Order, type Payout } from '../components/money';
 import { OrderTile } from '../components/order-tile';
 import { PriceFields, type Prices } from '../components/price-fields';
-import { reportReasons } from '../components/report';
+import { Picture } from '../components/picture';
+import { pictureReasons, reportReasons } from '../components/report';
 import { VideoTile } from '../components/video-tile';
-import { AppBar, BackButton, Button, Center, Check, Chips, Field, Icon, IconButton, Loaded, Modal, Tile, toast } from '../ui/ui';
+import { AppBar, Avatar, BackButton, Button, Center, Check, Chips, Field, Icon, IconButton, Loaded, Modal, Tile, toast } from '../ui/ui';
 import type { IconName } from '../ui/icons';
 import { run } from './library';
 
@@ -25,6 +26,7 @@ type Queue = {
   commentReports: { id: string; reason: string; author: string; body: string }[];
   liveReports: { id: string; liveId: string; reason: string; author: string; title: string }[];
   messageReports: { id: string; reason: string; author: string; excerpt: string }[];
+  pictureReports: { id: string; reason: string; author: string }[];
 };
 
 /** Bloc qui se déplie ; son contenu n'est lu qu'une fois ouvert. */
@@ -90,7 +92,7 @@ export function ModerationPage({ user }: { user: Profile }) {
           <Center>{tr('Pas encore disponible.')}</Center>
         ) : (
           <Loaded query={queue}>
-            {({ performers = [], reports = [], commentReports = [], liveReports = [], messageReports = [] }) => (
+            {({ performers = [], reports = [], commentReports = [], liveReports = [], messageReports = [], pictureReports = [] }) => (
               <>
                 {admin && (
                   <>
@@ -134,6 +136,32 @@ export function ModerationPage({ user }: { user: Profile }) {
                           {r.reason === 'keyword' ? tr('Autoriser') : tr('Ignorer')}
                         </Button>
                         <Button onClick={() => void decide('reports', r.id, true)}>{tr('Retirer la vidéo')}</Button>
+                      </>
+                    }
+                  />
+                ))}
+                {pictureReports.length > 0 && heading(tr('Photos signalées'), pictureReports.length)}
+                {pictureReports.map((r) => (
+                  <Item
+                    key={r.id}
+                    title={tr((pictureReasons as Record<string, string>)[r.reason] ?? '')}
+                    lines={
+                      <>
+                        <p>{`@${r.author}`}</p>
+                        <div class="channel-banner">
+                          <Picture username={r.author} kind="banner" />
+                        </div>
+                        <Avatar name={r.author} username={r.author} radius={46} />
+                      </>
+                    }
+                    actions={
+                      <>
+                        <Button small onClick={() => void act(() => api('POST', `/v1/moderation/picture-reports/${r.id}`, { approve: true }))}>
+                          {tr('Retirer les photos')}
+                        </Button>
+                        <Button small variant="outlined" onClick={() => void act(() => api('POST', `/v1/moderation/picture-reports/${r.id}`, { approve: false }))}>
+                          {tr('Ignorer')}
+                        </Button>
                       </>
                     }
                   />
@@ -622,6 +650,8 @@ const auditLabels: Record<string, string> = {
   'report.dismiss': 'Signalement d’une publication : ignoré',
   'comment_report.uphold': 'Signalement d’un commentaire : fondé',
   'comment_report.dismiss': 'Signalement d’un commentaire : ignoré',
+  'picture_report.uphold': 'Signalement d’une photo : fondé',
+  'picture_report.dismiss': 'Signalement d’une photo : ignoré',
   'message_report.uphold': 'Signalement d’un message : fondé',
   'message_report.dismiss': 'Signalement d’un message : ignoré',
   'live_report.uphold': 'Signalement d’un direct : fondé',

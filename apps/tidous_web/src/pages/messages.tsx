@@ -133,7 +133,7 @@ function Conversations({ identity }: { identity: Identity }) {
                 <Tile
                   key={c.id}
                   class={c.unread > 0 ? 'unread' : ''}
-                  leading={<Avatar name={c.displayName} radius={24} />}
+                  leading={<Avatar name={c.displayName} username={c.username} radius={24} />}
                   title={c.displayName}
                   subtitle={c.last}
                   trailing={c.unread > 0 ? <span class="badge">{c.unread}</span> : undefined}
@@ -201,7 +201,7 @@ function Chat({ id, user, identity }: { id: string; user: Profile; identity: Ide
         title={
           to && (
             <button type="button" class="chat-head" onClick={() => go(`/c/${to.username}`)}>
-              <Avatar name={to.displayName} />
+              <Avatar name={to.displayName} username={to.username} />
               <span>{to.displayName}</span>
             </button>
           )
@@ -223,7 +223,7 @@ function Chat({ id, user, identity }: { id: string; user: Profile; identity: Ide
           <main class="bubbles">
             {to.items.map((m) => (
               <div key={m.id} class={m.mine ? 'line mine' : 'line'}>
-                {!m.mine && <Avatar name={to.displayName} radius={14} />}
+                {!m.mine && <Avatar name={to.displayName} username={to.username} radius={14} />}
                 <Bubble conversation={id} message={m} onReport={m.mine ? undefined : () => setReporting(m)} />
                 <small>{hour(m.at)}</small>
                 {m.mine && <Icon name={m.read ? 'done_all' : 'done'} size={14} color={m.read ? '#2F9BFF' : 'var(--muted)'} />}

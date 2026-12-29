@@ -129,7 +129,7 @@ class _CommentsSectionState extends ConsumerState<CommentsSection> {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Avatar(c.author, radius: c.parentId == null ? 16 : 12),
+        Avatar(c.author, username: c.author, radius: c.parentId == null ? 16 : 12),
         const SizedBox(width: 10),
         Expanded(
           child: Column(

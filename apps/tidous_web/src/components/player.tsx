@@ -2,7 +2,7 @@ import { useEffect, useReducer, useRef, useState } from 'preact/hooks';
 import { clock } from '../lib/format';
 import { tr } from '../lib/i18n';
 import { useSource } from '../lib/media';
-import { Icon, IconButton, Mark, Menu, Spinner } from '../ui/ui';
+import { Icon, IconButton, Mark, Menu, Spinner, toast } from '../ui/ui';
 
 const SPOTS = [
   ['10%', '25%'],
@@ -13,8 +13,11 @@ const SPOTS = [
 const EVENTS = ['play', 'pause', 'timeupdate', 'progress', 'volumechange', 'ratechange', 'durationchange', 'ended', 'waiting', 'playing', 'canplay', 'seeked'];
 
 /** Lecteur Tidous : commandes dessinées pour Tidous, plein écran compris. */
-/** `reel` : format vertical des Shorts ; sinon le format 16:9 des vidéos. */
-export function Player({ url, viewer, author, reel, onDownload }: { url: string; viewer?: string; author?: string; reel?: boolean; onDownload?: () => void }) {
+/**
+ * `reel` : format vertical des Shorts ; sinon le format 16:9 des vidéos.
+ * `start` : seconde où reprendre ; `onPosition` reçoit où en est la lecture, pour y revenir plus tard.
+ */
+export function Player({ url, viewer, author, reel, start, onPosition, onDownload }: { url: string; viewer?: string; author?: string; reel?: boolean; start?: number; onPosition?: (seconds: number) => void; onDownload?: () => void }) {
   const video = useRef<HTMLVideoElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const hide = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -26,6 +29,32 @@ export function Player({ url, viewer, author, reel, onDownload }: { url: string;
   // Plein écran dessiné par la page quand le navigateur ne le permet pas (iPhone).
   const [full, setFull] = useState(false);
   useSource(video, url, () => setState('failed'));
+  const resume = useRef(start ?? 0);
+  const report = useRef(onPosition);
+  report.current = onPosition;
+
+  // La position est envoyée toutes les 10 s de lecture, à la pause et en quittant la page.
+  useEffect(() => {
+    const element = video.current!;
+    let sent = -1;
+    const send = () => {
+      const seconds = Math.floor(element.currentTime);
+      // Rien tant que la lecture n'a pas commencé : la position connue ne doit pas être remise à zéro.
+      if (!element.played.length || seconds === sent) return;
+      sent = seconds;
+      report.current?.(seconds);
+    };
+    const played = () => Math.abs(element.currentTime - sent) >= 10 && send();
+    element.addEventListener('timeupdate', played);
+    element.addEventListener('pause', send);
+    window.addEventListener('pagehide', send);
+    return () => {
+      send();
+      element.removeEventListener('timeupdate', played);
+      element.removeEventListener('pause', send);
+      window.removeEventListener('pagehide', send);
+    };
+  }, []);
 
   useEffect(() => {
     const element = video.current!;
@@ -111,7 +140,13 @@ export function Player({ url, viewer, author, reel, onDownload }: { url: string;
           controlsList="nodownload noremoteplayback"
           disablePictureInPicture
           disableRemotePlayback
-          onLoadedMetadata={() => setState('ready')}
+          onLoadedMetadata={() => {
+            setState('ready');
+            if (!resume.current) return;
+            video.current!.currentTime = resume.current;
+            toast(tr('Reprise à {0}', [clock(resume.current)]));
+            resume.current = 0;
+          }}
           onError={() => setState('failed')}
         />
         {state !== 'ready' ? (

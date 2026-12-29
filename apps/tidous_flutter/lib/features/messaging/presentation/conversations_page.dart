@@ -39,7 +39,7 @@ class ConversationsPage extends ConsumerWidget {
                     children: [
                       for (final c in items)
                         ListTile(
-                          leading: Avatar(c.displayName, radius: 24),
+                          leading: Avatar(c.displayName, username: c.username, radius: 24),
                           title: Text(c.displayName, style: const TextStyle(fontWeight: FontWeight.w700)),
                           subtitle: Text(
                             c.last,

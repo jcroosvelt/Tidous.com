@@ -1,5 +1,5 @@
 import { api, mediaUrl } from './api';
-import { clock } from './format';
+import { clock, momentLabel } from './format';
 import { tr } from './i18n';
 import { useQuery } from './query';
 
@@ -38,6 +38,11 @@ export type Video = {
   short?: boolean;
   groupCount: number;
   group: { id: string; kind: string; thumbnailUrl: string | null }[];
+  publishedAt?: string | null;
+  /** Mise en ligne programmée, pas encore atteinte. */
+  publishAt?: string | null;
+  /** Seconde où reprendre la lecture ; 0 : au début. */
+  resumeAt?: number;
 };
 
 /** Complète ce que le serveur omet et rend les adresses des médias utilisables. */
@@ -77,7 +82,7 @@ export const durationLabel = (v: Video) => clock(v.durationMs / 1000);
 export function statusLabel(v: Video): string {
   switch (v.status) {
     case 'processing': return tr('Traitement en cours');
-    case 'in_review': return tr('En attente de vérification');
+    case 'in_review': return v.publishAt ? tr('Programmée le {0}', [momentLabel(v.publishAt)]) : tr('En attente de vérification');
     case 'published': return tr('Publiée');
     case 'rejected': return tr('Refusée');
     case 'failed': return tr('Fichier illisible');

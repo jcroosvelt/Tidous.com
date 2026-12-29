@@ -72,7 +72,7 @@ class _StoryPageState extends ConsumerState<StoryPage> {
               padding: const EdgeInsets.all(12),
               child: Row(
                 children: [
-                  Avatar(story.author),
+                  Avatar(story.author, username: story.author),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -142,19 +142,22 @@ class _MediaState extends ConsumerState<_Media> {
     }
     final controller = mediaController(url);
     _controller = controller;
-    controller.initialize().then((_) async {
-      if (!mounted) return;
-      // Sur le Web, la lecture automatique n'est permise que sans le son.
-      await controller.setVolume(0);
-      await controller.play();
-      controller.addListener(_finished);
-      setState(() {});
-    }, onError: (Object _) {
-      // Ce qui ne se lit pas reste 6 s, comme une photo, puis la story suivante vient.
-      if (!mounted) return;
-      _timer = Timer(const Duration(seconds: 6), widget.onDone);
-      setState(() => _failed = true);
-    });
+    controller.initialize().then(
+      (_) async {
+        if (!mounted) return;
+        // Sur le Web, la lecture automatique n'est permise que sans le son.
+        await controller.setVolume(0);
+        await controller.play();
+        controller.addListener(_finished);
+        setState(() {});
+      },
+      onError: (Object _) {
+        // Ce qui ne se lit pas reste 6 s, comme une photo, puis la story suivante vient.
+        if (!mounted) return;
+        _timer = Timer(const Duration(seconds: 6), widget.onDone);
+        setState(() => _failed = true);
+      },
+    );
   }
 
   void _finished() {

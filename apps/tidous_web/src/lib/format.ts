@@ -31,6 +31,12 @@ export const dayLabel = (iso: string) => {
   return `${two(d.getDate())}/${two(d.getMonth() + 1)}/${d.getFullYear()}`;
 };
 
+/** « 05/08/2026 14:30 », à l'heure de l'appareil. */
+export const momentLabel = (iso: string) => {
+  const d = new Date(iso);
+  return `${dayLabel(iso)} ${two(d.getHours())}:${two(d.getMinutes())}`;
+};
+
 export const clock = (seconds: number) => {
   const s = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0;
   return `${two(Math.floor(s / 60))}:${two(s % 60)}`;

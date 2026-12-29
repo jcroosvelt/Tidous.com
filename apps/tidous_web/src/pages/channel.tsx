@@ -1,3 +1,4 @@
+import { useState } from 'preact/hooks';
 import { api, errorMessage } from '../lib/api';
 import { money } from '../lib/format';
 import { tr } from '../lib/i18n';
@@ -11,11 +12,14 @@ import { FollowButton, subscribeTo, useChannel } from '../components/follow';
 import type { Playlist } from '../components/playlists';
 import { VideoTile } from '../components/video-tile';
 import { RequestCard } from './orders';
-import { AppBar, Avatar, BackButton, Button, Center, Icon, Spinner, Tile } from '../ui/ui';
+import { AppBar, Avatar, BackButton, Button, Center, Icon, IconButton, Spinner, Tile } from '../ui/ui';
+import { Picture } from '../components/picture';
+import { pictureReasons, ReportSheet } from '../components/report';
 
 /** Chaîne publique d'un créateur. */
 export function PublicChannelPage({ username, signedIn }: { username: string; signedIn: boolean }) {
   const query = useChannel(username);
+  const [reporting, setReporting] = useState(false);
   const channel = query.data;
   const currency = useCurrency();
   const videos = useQuery(`videos:author:${username}`, () => videoList(`/v1/videos?author=${encodeURIComponent(username)}`)).data ?? [];
@@ -23,13 +27,22 @@ export function PublicChannelPage({ username, signedIn }: { username: string; si
   const plural = (one: string, many: string, n: number) => tr(n > 1 ? many : one, [n]);
   return (
     <div class="screen">
-      <AppBar leading={<BackButton />} title={`@${username}`} />
+      <AppBar
+        leading={<BackButton />}
+        title={`@${username}`}
+        actions={channel && !channel.self && (channel.pictures?.avatar || channel.pictures?.banner) && <IconButton icon="flag_outlined" label={tr('Signaler la photo')} onClick={() => (signedIn ? setReporting(true) : go('/connexion'))} />}
+      />
       {!channel ? (
         <Center>{query.error ? errorMessage(query.error) : <Spinner />}</Center>
       ) : (
         <main class="content watch">
+          {channel.pictures?.banner && (
+            <div class="channel-banner">
+              <Picture username={username} kind="banner" />
+            </div>
+          )}
           <div class="channel-head">
-            <Avatar name={channel.displayName} radius={46} />
+            <Avatar name={channel.displayName} username={username} radius={46} />
             <h2>{channel.displayName}</h2>
             <p class="muted">{[plural('{0} fan', '{0} fans', channel.followers), plural('{0} vue', '{0} vues', channel.views), plural('{0} publication', '{0} publications', videos.length)].join(' • ')}</p>
             {channel.bio && <p>{channel.bio}</p>}
@@ -63,6 +76,7 @@ export function PublicChannelPage({ username, signedIn }: { username: string; si
           {videos.length === 0 ? <Center>{tr('Aucune publication pour le moment.')}</Center> : videos.map((v) => <VideoTile key={v.id} video={v} />)}
         </main>
       )}
+      {reporting && <ReportSheet title={tr('Signaler la photo')} path={`/v1/profiles/${encodeURIComponent(username)}/picture-reports`} reasons={pictureReasons} details={false} onClose={() => setReporting(false)} />}
     </div>
   );
 }

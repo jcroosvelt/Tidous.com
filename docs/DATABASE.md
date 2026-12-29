@@ -81,3 +81,7 @@ Sessions expirées : 30 jours. Événements bruts de paiement : durée légale c
 ## 0023 : adresses des créateurs
 
 `creator_addresses` : une ligne par créateur (nom « pseudo.tidous.com », domaine personnel, jeton de preuve, état `none` → `pending` → `verified` → `active`). Seul un domaine prouvé est réservé.
+
+## 0025 : photos, reprise de lecture, programmation
+
+`user_profiles.avatar_key` et `banner_key` (fichiers effacés avec le compte), `watch_history.position_s`, `videos.publish_at` (nulle : dès que possible) et `picture_reports` (un signalement ouvert par compte signalé et par auteur).

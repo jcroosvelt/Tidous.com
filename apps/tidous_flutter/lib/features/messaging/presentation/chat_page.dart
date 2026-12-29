@@ -3,6 +3,7 @@ import '../../../core/i18n/i18n.dart';
 
 import '../../communication/data/communication.dart';
 import '../../communication/ui/call_page.dart';
+
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -153,7 +154,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                 onTap: () => context.push('/c/${thread.username}'),
                 child: Row(
                   children: [
-                    Avatar(thread.displayName),
+                    Avatar(thread.displayName, username: thread.username),
                     const SizedBox(width: 10),
                     Flexible(
                       child: Text(thread.displayName, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16)),
@@ -200,8 +201,10 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                               mainAxisAlignment: m.mine ? MainAxisAlignment.end : MainAxisAlignment.start,
                               crossAxisAlignment: CrossAxisAlignment.end,
                               children: [
-                                if (!m.mine) ...[Avatar(thread.displayName, radius: 14), const SizedBox(width: 8)],
-                                Flexible(child: m.mine ? _bubble(m) : GestureDetector(onLongPress: () => _report(m), onSecondaryTap: () => _report(m), child: _bubble(m))),
+                                if (!m.mine) ...[Avatar(thread.displayName, username: thread.username, radius: 14), const SizedBox(width: 8)],
+                                Flexible(
+                                  child: m.mine ? _bubble(m) : GestureDetector(onLongPress: () => _report(m), onSecondaryTap: () => _report(m), child: _bubble(m)),
+                                ),
                                 const SizedBox(width: 6),
                                 Text('${m.at.hour}:${m.at.minute.toString().padLeft(2, '0')}', style: const TextStyle(fontSize: 10, color: TidousColors.muted)),
                                 if (m.mine) Icon(m.read ? Icons.done_all : Icons.done, size: 14, color: m.read ? const Color(0xFF2F9BFF) : TidousColors.muted),

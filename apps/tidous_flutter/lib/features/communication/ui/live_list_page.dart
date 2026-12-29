@@ -1,4 +1,5 @@
 import '../../../core/widgets/loading.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -26,7 +27,11 @@ class LiveListPage extends ConsumerWidget {
     }
 
     return Scaffold(
-      appBar: pageBar(context, tr('En direct'), actions: [IconButton(tooltip: tr('Actualiser'), icon: const Icon(Icons.refresh), onPressed: () => ref.invalidate(livesProvider))]),
+      appBar: pageBar(
+        context,
+        tr('En direct'),
+        actions: [IconButton(tooltip: tr('Actualiser'), icon: const Icon(Icons.refresh), onPressed: () => ref.invalidate(livesProvider))],
+      ),
       bottomNavigationBar: const TidousNavBar(),
       floatingActionButton: enabled && ref.watch(creatorProvider)
           ? FloatingActionButton.extended(
@@ -55,11 +60,9 @@ class LiveListPage extends ConsumerWidget {
                               Card(
                                 color: TidousColors.surface,
                                 child: ListTile(
-                                  leading: Avatar(live.author),
+                                  leading: Avatar(live.author, username: live.author),
                                   title: Text(live.title),
-                                  subtitle: Text(
-                                    '@${live.author} · ${tr(live.viewers > 1 ? '{0} spectateurs' : '{0} spectateur', [live.viewers])}${live.subscribers ? ' · ${tr('Abonnés')}' : ''}',
-                                  ),
+                                  subtitle: Text('@${live.author} · ${tr(live.viewers > 1 ? '{0} spectateurs' : '{0} spectateur', [live.viewers])}${live.subscribers ? ' · ${tr('Abonnés')}' : ''}'),
                                   trailing: Icon(live.locked ? Icons.lock_outline : Icons.sensors, color: TidousColors.pink),
                                   onTap: () => live.locked ? context.push('/c/${live.author}') : open('/direct/${live.id}'),
                                 ),

@@ -8,6 +8,7 @@ import '../../billing/presentation/price_fields.dart';
 import '../../library/data/library.dart';
 import '../../library/presentation/common.dart';
 import '../../video/data/video_repository.dart';
+import '../../video/presentation/schedule_field.dart';
 
 /// Titre, légende, visibilité et accès d'une publication déjà envoyée.
 class EditVideoPage extends ConsumerStatefulWidget {
@@ -26,6 +27,10 @@ class _EditVideoPageState extends ConsumerState<EditVideoPage> {
   late String _access = widget.video.access;
   late bool _private = widget.video.visibility == 'private';
   bool _busy = false;
+  late DateTime? _publishAt = widget.video.publishAt;
+
+  /// Seule une publication jamais mise en ligne se programme.
+  bool get _waiting => widget.video.publishedAt == null && widget.video.status != 'removed' && !widget.video.isStory;
 
   static String _amount(int? cents) => cents == null ? '' : (cents % 100 == 0 ? '${cents ~/ 100}' : (cents / 100).toStringAsFixed(2));
 
@@ -48,6 +53,11 @@ class _EditVideoPageState extends ConsumerState<EditVideoPage> {
       messenger.showSnackBar(SnackBar(content: Text(tr('Indiquez un prix valide.'))));
       return;
     }
+    final reschedule = _waiting && _publishAt != widget.video.publishAt;
+    if (reschedule && _publishAt != null && !validSchedule(_publishAt!)) {
+      messenger.showSnackBar(SnackBar(content: Text(tr('Choisissez une date à venir, dans les 90 jours.'))));
+      return;
+    }
     setState(() => _busy = true);
     final saved = await run(
       context,
@@ -61,6 +71,8 @@ class _EditVideoPageState extends ConsumerState<EditVideoPage> {
             access: _access,
             priceHtg: paid ? parsePrice(_htg.text) : null,
             priceUsd: paid ? parsePrice(_usd.text) : null,
+            reschedule: reschedule,
+            publishAt: _publishAt,
           ),
     );
     if (!mounted) return;
@@ -111,6 +123,7 @@ class _EditVideoPageState extends ConsumerState<EditVideoPage> {
             padding: const EdgeInsets.only(top: 12),
             child: PriceFields(htg: _htg, usd: _usd),
           ),
+        if (_waiting) ScheduleField(value: _publishAt, onChanged: (at) => setState(() => _publishAt = at)),
         const SizedBox(height: 8),
         Text(
           tr('Un titre ou une légende avec un mot surveillé retire la publication du fil jusqu’à la décision de l’administration.'),

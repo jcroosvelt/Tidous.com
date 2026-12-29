@@ -11,6 +11,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/color_tokens.dart';
 import '../../../core/network/api_error.dart';
+import '../../../core/widgets/pictures.dart';
+import '../../../core/widgets/ui.dart';
 import '../../auth/presentation/session_provider.dart';
 import '../../billing/presentation/admin_offers.dart';
 import '../../social/presentation/comments_section.dart';
@@ -79,6 +81,11 @@ class ModerationPage extends ConsumerWidget {
               final reports = (queue['reports'] as List? ?? []).cast<Map<String, dynamic>>();
               final commentReports = (queue['commentReports'] as List? ?? []).cast<Map<String, dynamic>>();
               final liveReports = (queue['liveReports'] as List? ?? []).cast<Map<String, dynamic>>();
+              final pictureReports = (queue['pictureReports'] as List? ?? []).cast<Map<String, dynamic>>();
+              Future<void> picture(Map<String, dynamic> r, bool approve) => run(() async {
+                await ref.read(videoRepositoryProvider).decide('picture-reports', r['id'] as String, approve);
+                if (approve) pictureChanged(r['author'] as String);
+              });
               return ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
@@ -107,14 +114,21 @@ class ModerationPage extends ConsumerWidget {
                     Card(
                       color: TidousColors.surface,
                       child: ListTile(
-                        title: Text(tr(liveReasons[r['reason']] ?? ''), style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFFFFC300))),
+                        title: Text(
+                          tr(liveReasons[r['reason']] ?? ''),
+                          style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFFFFC300)),
+                        ),
                         subtitle: Text('@${r['author']} : ${r['title']}'),
                         trailing: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             IconButton(tooltip: tr('Regarder'), icon: const Icon(Icons.visibility_outlined), onPressed: () => context.push('/direct/${r['liveId']}')),
                             IconButton(tooltip: tr('Ignorer'), icon: const Icon(Icons.check), onPressed: () => run(() => ref.read(communicationProvider).decideLive(r['id'] as String, false))),
-                            IconButton(tooltip: tr('Arrêter le direct'), icon: const Icon(Icons.stop_circle_outlined), onPressed: () => run(() => ref.read(communicationProvider).decideLive(r['id'] as String, true))),
+                            IconButton(
+                              tooltip: tr('Arrêter le direct'),
+                              icon: const Icon(Icons.stop_circle_outlined),
+                              onPressed: () => run(() => ref.read(communicationProvider).decideLive(r['id'] as String, true)),
+                            ),
                           ],
                         ),
                       ),
@@ -147,6 +161,35 @@ class ModerationPage extends ConsumerWidget {
                                   child: Text(r['reason'] == 'keyword' ? tr('Autoriser') : tr('Ignorer')),
                                 ),
                                 FilledButton(onPressed: () => run(() => ref.read(videoRepositoryProvider).decide('reports', r['id'] as String, true)), child: Text(tr('Retirer la vidéo'))),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  if (pictureReports.isNotEmpty) Text('${tr('Photos signalées')} (${pictureReports.length})', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                  for (final r in pictureReports)
+                    Card(
+                      color: TidousColors.surface,
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          spacing: 8,
+                          children: [
+                            Text(
+                              tr(reportReasons[r['reason']] ?? ''),
+                              style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFFFFC300)),
+                            ),
+                            Text('@${r['author']}'),
+                            AspectRatio(aspectRatio: 32 / 9, child: Picture(r['author'] as String, 'banner')),
+                            Avatar(r['author'] as String, username: r['author'] as String, radius: 46),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.end,
+                              spacing: 8,
+                              children: [
+                                OutlinedButton(onPressed: () => picture(r, false), child: Text(tr('Ignorer'))),
+                                FilledButton(onPressed: () => picture(r, true), child: Text(tr('Retirer les photos'))),
                               ],
                             ),
                           ],

@@ -40,7 +40,7 @@ export function ExplorePage({ signedIn }: { signedIn: boolean }) {
           ) : (
             <div>
               {found.data.creators.map((c) => (
-                <Tile key={c.username} leading={<Avatar name={c.displayName} />} title={c.displayName} subtitle={`@${c.username}`} onClick={() => go(`/c/${c.username}`)} />
+                <Tile key={c.username} leading={<Avatar name={c.displayName} username={c.username} />} title={c.displayName} subtitle={`@${c.username}`} onClick={() => go(`/c/${c.username}`)} />
               ))}
               {found.data.videos.map((v) => (
                 <VideoTile key={v.id} video={v} />

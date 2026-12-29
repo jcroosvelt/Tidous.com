@@ -17,6 +17,7 @@ import { GeoService } from './modules/context/geo.service.js';
 import { HealthController } from './modules/health/health.controller.js';
 import { AddressesController, Dns } from './modules/addresses/addresses.controller.js';
 import { ProfilesController } from './modules/profiles/profiles.controller.js';
+import { PicturesController } from './modules/profiles/pictures.controller.js';
 import { Rooms } from './integrations/rooms/rooms.js';
 import { CallsController } from './modules/communication/calls.controller.js';
 import { CommunicationController } from './modules/communication/communication.controller.js';
@@ -51,7 +52,7 @@ export class AppModule implements OnApplicationShutdown {
     return {
       module: AppModule,
       imports: [ThrottlerModule.forRoot({ throttlers: [{ limit: 120, ttl: 60_000 }], storage: new SharedRateLimits(db) })],
-      controllers: [AuthController, AccountController, ProfilesController, ConsentsController, ContextController, AdminController, HealthController, MediaController, PerformersController, VideosController, ModerationController, BillingController, PayoutsController, PaymentsController, RequestsController, SocialController, LibraryController, CommunicationController, CallsController, LiveController, MessagingController, DevicesController, KeyBackupController, NotificationsController, CronController, AddressesController],
+      controllers: [AuthController, AccountController, ProfilesController, PicturesController, ConsentsController, ContextController, AdminController, HealthController, MediaController, PerformersController, VideosController, ModerationController, BillingController, PayoutsController, PaymentsController, RequestsController, SocialController, LibraryController, CommunicationController, CallsController, LiveController, MessagingController, DevicesController, KeyBackupController, NotificationsController, CronController, AddressesController],
       providers: [
         AccountService,
         { provide: CONFIG, useValue: config },

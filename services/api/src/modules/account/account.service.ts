@@ -1,3 +1,4 @@
+import { Storage } from '../../integrations/storage/storage.js';
 import { Inject, Injectable } from '@nestjs/common';
 import { hash, verify } from 'argon2';
 import { sql, type Transaction } from 'kysely';
@@ -18,7 +19,7 @@ export type Proof = { password?: string; google?: string };
 
 @Injectable()
 export class AccountService {
-  constructor(@Inject(DB) private readonly db: Db, @Inject(CONFIG) private readonly config: Config) {}
+  constructor(@Inject(DB) private readonly db: Db, @Inject(CONFIG) private readonly config: Config, private readonly storage: Storage) {}
 
   async changePassword(user: AuthUser, proof: Proof, password: string) {
     await this.check(user.id, proof);
@@ -42,7 +43,9 @@ export class AccountService {
     if (owed) throw new Problem(409, 'payout_pending', 'Il vous reste des revenus à toucher. Supprimez le compte après leur paiement.');
     // Mot de passe que personne ne connaît : le compte ne s'ouvre plus.
     const unusable = await hash(randomToken());
+    const pictures = await this.db.selectFrom('user_profiles').select(['avatar_key', 'banner_key']).where('user_id', '=', user.id).executeTakeFirstOrThrow();
     await this.db.transaction().execute((trx) => this.erase(trx, user.id, unusable));
+    for (const key of [pictures.avatar_key, pictures.banner_key]) if (key) await this.storage.remove(key).catch(() => {});
   }
 
   private async erase(trx: Transaction<Database>, id: string, passwordHash: string) {
@@ -78,7 +81,7 @@ export class AccountService {
     await trx.updateTable('creator_accounts').set({ status: 'suspended' }).where('user_id', '=', id).execute();
     await trx.updateTable('user_consents').set({ ip_hash: null }).where('user_id', '=', id).execute();
 
-    await trx.updateTable('user_profiles').set({ username: `supprime_${randomToken().replace(/[^a-zA-Z0-9]/g, '').slice(0, 16).toLowerCase()}`, display_name: 'Compte supprimé', bio: '', visibility: 'private', country_code: null, updated_at: now }).where('user_id', '=', id).execute();
+    await trx.updateTable('user_profiles').set({ username: `supprime_${randomToken().replace(/[^a-zA-Z0-9]/g, '').slice(0, 16).toLowerCase()}`, display_name: 'Compte supprimé', bio: '', visibility: 'private', country_code: null, avatar_key: null, banner_key: null, updated_at: now }).where('user_id', '=', id).execute();
     // La date de naissance est obligatoire dans la table : on la remplace par une date sans signification.
     await sql`UPDATE users SET email = ${`supprime+${id}@compte.invalid`}, phone = NULL, password_hash = ${passwordHash}, date_of_birth = '1900-01-01',
       email_verified_at = NULL, status = 'deleted', deleted_at = ${now}, updated_at = ${now} WHERE id = ${id}`.execute(trx);

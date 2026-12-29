@@ -45,6 +45,12 @@ class WatchPage extends ConsumerWidget {
   final String? playlist;
 
   /// Un abonné télécharge ; les autres sont envoyés vers les offres. C'est le serveur qui décide.
+  /// Le dépôt est lu maintenant : le lecteur envoie aussi la position en se fermant.
+  ValueChanged<int> _keep(WidgetRef ref, String id) {
+    final repository = ref.read(videoRepositoryProvider);
+    return (seconds) => repository.position(id, seconds);
+  }
+
   Future<void> _download(BuildContext context, WidgetRef ref, bool photo) async {
     if (ref.read(sessionProvider).value == null) return context.go('/connexion');
     try {
@@ -139,6 +145,8 @@ class WatchPage extends ConsumerWidget {
                     key: ValueKey(sameMedia(url)),
                     author: video.overlayAuthor ? video.author : null,
                     reel: video.isShort,
+                    start: video.resumeAt,
+                    onPosition: signedIn && video.playbackUrl != null ? _keep(ref, video.id) : null,
                     viewer: ref.watch(sessionProvider).value?.username,
                     onDownload: video.status == 'published' && !video.locked ? () => _download(context, ref, video.isPhoto) : null,
                   )
@@ -238,7 +246,7 @@ class WatchPage extends ConsumerWidget {
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  ExcludeSemantics(child: Avatar(video.author)),
+                                  ExcludeSemantics(child: Avatar(video.author, username: video.author)),
                                   const SizedBox(width: 8),
                                   Flexible(
                                     child: Text(

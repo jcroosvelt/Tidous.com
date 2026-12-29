@@ -6,6 +6,7 @@ import { invalidate, useQuery } from '../lib/query';
 import { shrink, tusUpload, videoSeconds, type Tus } from '../lib/upload';
 import { back, go } from '../lib/router';
 import { PriceFields, readPrices, type Prices } from '../components/price-fields';
+import { scheduleDate, ScheduleFields } from '../components/schedule';
 import { AppBar, BackButton, Button, Center, Check, Chips, Field, Icon, IconButton, Modal, Spinner, Switch, TextArea, Tile, toast } from '../ui/ui';
 
 type Performer = { id: string; legalName: string; status: string; isSelf?: boolean };
@@ -27,7 +28,7 @@ function problem(file: File): string | null {
 }
 
 /** Réserve un envoi puis transfère le fichier. Renvoie l'identifiant de l'envoi. */
-async function upload(kind: string, file: File, onProgress: (part: number) => void = () => {}): Promise<string> {
+export async function upload(kind: string, file: File, onProgress: (part: number) => void = () => {}): Promise<string> {
   // Les images sont réduites : envoi plus court, et l'hébergeur refuse les gros fichiers.
   const sent = mimeOf(file)?.startsWith('image/') ? await shrink(file, kind === 'identity' ? 2200 : 2048) : file;
   const mime = mimeOf(sent)!;
@@ -190,6 +191,8 @@ export function PublishPage({ story, request }: { story: boolean; request: strin
   const [appears, setAppears] = useState(false);
   const [people, setPeople] = useState<string[]>([]);
   const [attest, setAttest] = useState(false);
+  // Null : mise en ligne dès que possible.
+  const [schedule, setSchedule] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [current, setCurrent] = useState(0);
@@ -261,9 +264,11 @@ export function PublishPage({ story, request }: { story: boolean; request: strin
           ? tr('Indiquez les personnes filmées, ou cochez « Personne n’apparaît ».')
           : access === 'paid' && !price
             ? tr('Indiquez le prix en dollars (les gourdes peuvent rester vides).')
-            : !attest
-              ? tr('Cochez l’engagement sur les droits et le consentement.')
-              : null;
+            : schedule !== null && !scheduleDate(schedule)
+              ? tr('Choisissez une date à venir, dans les 90 jours.')
+              : !attest
+                ? tr('Cochez l’engagement sur les droits et le consentement.')
+                : null;
     if (found) return setError(found);
     setBusy(true);
     setError(null);
@@ -295,6 +300,7 @@ export function PublishPage({ story, request }: { story: boolean; request: strin
           story,
           ...(!story && files.length > 1 && { groupId: group }),
           ...(request && { requestId: request }),
+          ...(schedule !== null && { publishAt: scheduleDate(schedule)!.toISOString() }),
           access: request ? 'free' : access,
           ...(!request && access === 'paid' && { priceHtg: price!.htg, priceUsd: price!.usd }),
         });
@@ -302,7 +308,7 @@ export function PublishPage({ story, request }: { story: boolean; request: strin
       }
       invalidate('videos:mine');
       invalidate('studio');
-      toast(request ? tr('Envoyé. Quand les médias sont prêts, touchez « Livrer ».') : tr('Envoyé. La publication sera visible après validation.'));
+      toast(request ? tr('Envoyé. Quand les médias sont prêts, touchez « Livrer ».') : schedule !== null ? tr('Envoyé. La mise en ligne aura lieu à l’heure choisie.') : tr('Envoyé. La publication sera visible après validation.'));
       go(request ? '/commandes' : story ? '/' : '/chaine');
     } catch (e) {
       setBusy(false);
@@ -351,6 +357,7 @@ export function PublishPage({ story, request }: { story: boolean; request: strin
             )}
           </>
         )}
+        {!request && <ScheduleFields value={schedule} onChange={setSchedule} />}
         <h3>{tr('Personnes filmées')}</h3>
         <Check title={tr('Personne n’apparaît')} checked={nobody} onChange={setNobody} />
         {!nobody && (

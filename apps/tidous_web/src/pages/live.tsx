@@ -41,7 +41,7 @@ export function LiveListPage() {
                 items.map((live) => (
                   <div class="card" key={live.id}>
                     <Tile
-                      leading={<Avatar name={live.author} radius={22} />}
+                      leading={<Avatar name={live.author} username={live.author} radius={22} />}
                       title={live.title}
                       subtitle={[`@${live.author}`, tr(live.viewers > 1 ? '{0} spectateurs' : '{0} spectateur', [live.viewers]), ...(live.access === 'subscribers' ? [tr('Abonnés')] : [])].join(' · ')}
                       trailing={<Icon name={live.locked ? 'lock' : 'sensors'} color="var(--pink)" />}
@@ -205,7 +205,7 @@ export function LiveRoomPage({ id }: { id: string }) {
           <div>
             {state.messages.map((m, i) => (
               <p key={i}>
-                <Avatar name={m.from} radius={14} />
+                <Avatar name={m.from} username={m.from} radius={14} />
                 <span>
                   <strong>{m.from}</strong> {m.body}
                 </span>

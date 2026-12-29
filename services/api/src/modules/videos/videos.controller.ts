@@ -13,7 +13,7 @@ import { MAX_PRICE } from '../billing/billing.controller.js';
 import { like } from '../social/social.controller.js';
 import { claimUpload } from '../performers/performers.controller.js';
 import { Processor } from './processor.service.js';
-import { STORY_MS, VideoQueries, type VideoRow } from './videos.service.js';
+import { publishDue, publishReady, STORY_MS, VideoQueries, type VideoRow } from './videos.service.js';
 import { flaggedWords } from '../moderation/words.js';
 
 export class CreateVideoDto {
@@ -35,6 +35,8 @@ export class CreateVideoDto {
   @Omittable() @IsBoolean() story: boolean = false;
   /** Livraison d'une commande privée. */
   @IsOptional() @IsUUID() requestId?: string;
+  /** Mise en ligne programmée ; absente : dès que la publication est prête. */
+  @IsOptional() @IsDateString() publishAt?: string;
   /** L'auteur certifie détenir les droits et le consentement de toute personne visible. */
   @Equals(true) attestRights: boolean;
 }
@@ -46,6 +48,20 @@ export class EditVideoDto {
   @IsIn(['free', 'subscribers', 'paid']) access: 'free' | 'subscribers' | 'paid';
   @IsOptional() @IsInt() @Min(100) @Max(MAX_PRICE) priceHtg?: number;
   @ValidateIf((o) => o.access === 'paid') @IsInt() @Min(50) @Max(MAX_PRICE) priceUsd?: number;
+  /** Absent : inchangé. Null : publier sans attendre. */
+  @IsOptional() @IsDateString() publishAt?: string | null;
+}
+
+export class PositionDto {
+  @IsInt() @Min(0) @Max(86_400) seconds: number;
+}
+
+/** Une mise en ligne se programme à l'avance, 90 jours au plus. */
+function scheduled(value: string) {
+  const at = new Date(value);
+  const delay = at.getTime() - Date.now();
+  if (!(delay > 0 && delay <= 90 * 86_400_000)) throw new Problem(400, 'invalid_schedule', 'Choisissez une date à venir, dans les 90 jours.');
+  return at;
 }
 
 export class SavedDto {
@@ -74,6 +90,9 @@ export class VideosController {
   @Post('videos')
   async create(@CurrentUser() user: AuthUser, @Body() dto: CreateVideoDto) {
     if (dto.noPeople === dto.performerIds.length > 0) throw new Problem(400, 'performers_required', 'Indiquez les personnes filmées, ou cochez « Aucune personne ».');
+    const publishAt = dto.publishAt ? scheduled(dto.publishAt) : null;
+    // Une commande privée se livre tout de suite.
+    if (publishAt && dto.requestId) throw new Problem(400, 'invalid_schedule', 'Choisissez une date à venir, dans les 90 jours.');
     const id = await this.db.transaction().execute(async (trx) => {
       if (dto.performerIds.length) {
         const owned = await trx.selectFrom('performers').select('id').where('id', 'in', dto.performerIds).where('declared_by', '=', user.id).where('status', '<>', 'rejected').execute();
@@ -100,7 +119,7 @@ export class VideosController {
         const { htg_per_usd } = await trx.selectFrom('platform_settings').select('htg_per_usd').executeTakeFirstOrThrow();
         if (htg_per_usd === null) throw new Problem(400, 'htg_price_required', 'Indiquez le prix en gourdes : le taux de change n’est pas encore fixé.');
       }
-      const video = await trx.insertInto('videos').values({ creator_id: creator.id, media_asset_id: asset.id, title: dto.title.trim(), description: dto.description.trim(), visibility: dto.visibility, no_people: dto.noPeople, is_story: dto.story, group_id: dto.groupId ?? null, request_id: dto.requestId ?? null, kind: dto.kind, access: dto.access, price_htg: dto.access === 'paid' ? dto.priceHtg : null, price_usd: dto.access === 'paid' ? dto.priceUsd : null }).returning('id').executeTakeFirstOrThrow();
+      const video = await trx.insertInto('videos').values({ creator_id: creator.id, media_asset_id: asset.id, title: dto.title.trim(), description: dto.description.trim(), visibility: dto.visibility, no_people: dto.noPeople, is_story: dto.story, group_id: dto.groupId ?? null, request_id: dto.requestId ?? null, publish_at: publishAt, kind: dto.kind, access: dto.access, price_htg: dto.access === 'paid' ? dto.priceHtg : null, price_usd: dto.access === 'paid' ? dto.priceUsd : null }).returning('id').executeTakeFirstOrThrow();
       if (dto.performerIds.length) await trx.insertInto('video_performers').values(dto.performerIds.map((performer_id) => ({ video_id: video.id, performer_id }))).execute();
       // Mot surveillé dans le titre ou la légende : la publication attend la décision de l'administration.
       const words = (await trx.selectFrom('moderation_words').select('word').execute()).map((w) => w.word);
@@ -115,6 +134,7 @@ export class VideosController {
   /** Visible sans compte (titres, vignettes, aperçus) ; la vidéo entière demande une connexion. */
   @OptionalAuth() @Get('videos')
   async feed(@CurrentUser() user: AuthUser | undefined, @Query() page: FeedDto) {
+    await publishDue(this.db);
     let query = this.videos.base().where('videos.status', '=', 'published').where('videos.visibility', '=', 'public').where('videos.is_story', '=', false)
       .orderBy('videos.published_at', 'desc').limit(page.limit);
     if (user) query = query.where(sql<boolean>`NOT EXISTS (SELECT 1 FROM user_blocks b WHERE (b.blocker_user_id = creator_accounts.user_id AND b.blocked_user_id = ${user.id}) OR (b.blocker_user_id = ${user.id} AND b.blocked_user_id = creator_accounts.user_id))`);
@@ -133,6 +153,7 @@ export class VideosController {
   /** Stories de moins de 24 h : d'abord les chaînes suivies et la sienne. */
   @Get('stories')
   async stories(@CurrentUser() user: AuthUser) {
+    await publishDue(this.db);
     const rows = await this.videos.base()
       .select([
         sql<boolean>`EXISTS (SELECT 1 FROM video_views w WHERE w.video_id = videos.id AND w.user_id = ${user.id})`.as('seen'),
@@ -183,6 +204,7 @@ export class VideosController {
 
   @Get('videos/mine')
   async mine(@CurrentUser() user: AuthUser) {
+    await publishDue(this.db);
     const list = () => this.videos.base().where('creator_accounts.user_id', '=', user.id).orderBy('videos.created_at', 'desc').limit(100).execute();
     let rows = await list();
     // Au cas où Bunny n'aurait pas prévenu : on relève l'état des vidéos encore en traitement.
@@ -197,6 +219,7 @@ export class VideosController {
 
   @OptionalAuth() @Get('videos/:id')
   async show(@CurrentUser() user: AuthUser | undefined, @Param('id', ParseUUIDPipe) id: string) {
+    await publishDue(this.db);
     let row = await this.videos.visible(user, id);
     if (row.status === 'processing') {
       await this.processor.refresh([id]);
@@ -211,8 +234,17 @@ export class VideosController {
       await this.db.insertInto('watch_history').values({ user_id: user.id, video_id: id })
         .onConflict((c) => c.columns(['user_id', 'video_id']).doUpdateSet({ watched_at: new Date() })).execute();
     }
-    return { ...this.videos.view(row, open, user.id), group, myReaction: await this.videos.myReaction(user.id, id), mine: row.ownerId === user.id,
+    // Reprise : ni au tout début, ni quand il ne reste presque rien à voir.
+    const at = (await this.db.selectFrom('watch_history').select('position_s').where('user_id', '=', user.id).where('video_id', '=', id).executeTakeFirst())?.position_s ?? 0;
+    const resumeAt = at >= 5 && at < Number(row.duration_ms ?? 0) / 1000 - 5 ? at : 0;
+    return { ...this.videos.view(row, open, user.id), group, resumeAt, myReaction: await this.videos.myReaction(user.id, id), mine: row.ownerId === user.id,
       saved: Boolean(await this.db.selectFrom('saved_videos').select('video_id').where('user_id', '=', user.id).where('video_id', '=', id).executeTakeFirst()) };
+  }
+
+  /** Où le lecteur en est, pour reprendre plus tard. Sans effet hors de l'historique. */
+  @Throttle({ default: { limit: 60, ttl: 60_000 } }) @Put('videos/:id/position') @HttpCode(204)
+  async position(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: PositionDto) {
+    await this.db.updateTable('watch_history').set({ position_s: dto.seconds }).where('user_id', '=', user.id).where('video_id', '=', id).execute();
   }
 
   /** Les autres médias de la même publication ; l'auteur voit aussi ceux qui attendent la validation. */
@@ -280,6 +312,7 @@ export class VideosController {
     await requireCreator(this.db, user.id);
     const title = dto.title.trim();
     const description = dto.description.trim();
+    const publishAt = dto.publishAt ? scheduled(dto.publishAt) : dto.publishAt === null ? null : undefined;
     await this.db.transaction().execute(async (trx) => {
       const row = await trx.selectFrom('videos').innerJoin('creator_accounts', 'creator_accounts.id', 'videos.creator_id')
         .select(['videos.title', 'videos.description', 'videos.group_id', 'videos.status', 'videos.request_id', 'creator_accounts.sub_price_usd', 'creator_accounts.status as account'])
@@ -295,6 +328,11 @@ export class VideosController {
       }
       const ids = row.group_id ? (await trx.selectFrom('videos').select('id').where('group_id', '=', row.group_id).where('deleted_at', 'is', null).where('status', '<>', 'removed').execute()).map((v) => v.id) : [id];
       await trx.updateTable('videos').set({ title, description, visibility: dto.visibility, access: dto.access, price_htg: dto.access === 'paid' ? (dto.priceHtg ?? null) : null, price_usd: dto.access === 'paid' ? dto.priceUsd! : null }).where('id', 'in', ids).execute();
+      if (publishAt !== undefined) {
+        // Une publication déjà en ligne ne se reprogramme pas.
+        const changed = await trx.updateTable('videos').set({ publish_at: publishAt }).where('id', 'in', ids).where('published_at', 'is', null).executeTakeFirst();
+        if (publishAt && !changed.numUpdatedRows) throw new Problem(409, 'already_published', 'Cette publication est déjà en ligne.');
+      }
       // Un texte changé repasse par les mots surveillés : la publication est retirée du fil jusqu'à la décision.
       if (title === row.title && description === row.description) return;
       const words = (await trx.selectFrom('moderation_words').select('word').execute()).map((w) => w.word);
@@ -306,6 +344,7 @@ export class VideosController {
         if (!open) await trx.insertInto('video_reports').values({ video_id, reason: 'keyword', details: `Mots détectés : ${found.join(', ')}` }).execute();
       }
     });
+    if (publishAt === null) await publishReady(this.db);
   }
 
   @Delete('videos/:id') @HttpCode(204)

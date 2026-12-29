@@ -17,7 +17,11 @@ String clock(Duration d) => '${d.inMinutes.toString().padLeft(2, '0')}:${(d.inSe
 class TidousPlayer extends StatefulWidget {
   /// Format vertical des Shorts ; sinon le format 16:9 des vidéos.
   final bool reel;
-  const TidousPlayer(this.url, {this.reel = false, super.key, this.viewer, this.author, this.onDownload});
+  const TidousPlayer(this.url, {this.reel = false, this.start = Duration.zero, this.onPosition, super.key, this.viewer, this.author, this.onDownload});
+
+  /// Où reprendre la lecture, et ce qui reçoit la position pour y revenir plus tard (en secondes).
+  final Duration start;
+  final ValueChanged<int>? onPosition;
 
   /// Pseudo du créateur, à afficher quand il n'est pas incrusté dans la vidéo.
   final String? author;
@@ -33,14 +37,38 @@ class TidousPlayer extends StatefulWidget {
 
 class _TidousPlayerState extends State<TidousPlayer> {
   late final _controller = mediaController(widget.url);
-  bool _failed = false;
+  bool _failed = false, _played = false, _playing = false;
+  int _sent = -1;
+
+  /// La position part toutes les 10 s de lecture, à la pause et en quittant l'écran.
+  void _follow() {
+    final playing = _controller.value.isPlaying;
+    if (playing) _played = true;
+    if ((_playing && !playing) || (_controller.value.position.inSeconds - _sent).abs() >= 10) _send();
+    _playing = playing;
+  }
+
+  void _send() {
+    final seconds = _controller.value.position.inSeconds;
+    // Rien tant que la lecture n'a pas commencé : la position connue ne doit pas être remise à zéro.
+    if (!_played || seconds == _sent) return;
+    _sent = seconds;
+    widget.onPosition?.call(seconds);
+  }
 
   @override
   void initState() {
     super.initState();
     _controller.initialize().then(
-      (_) {
-        if (mounted) setState(() {});
+      (_) async {
+        if (!mounted) return;
+        if (widget.start > Duration.zero) {
+          await _controller.seekTo(widget.start);
+          if (!mounted) return;
+          ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(tr('Reprise à {0}', [clock(widget.start)]))));
+        }
+        _controller.addListener(_follow);
+        setState(() {});
       },
       onError: (Object _) {
         if (mounted) setState(() => _failed = true);
@@ -50,6 +78,7 @@ class _TidousPlayerState extends State<TidousPlayer> {
 
   @override
   void dispose() {
+    _send();
     _controller.dispose();
     super.dispose();
   }

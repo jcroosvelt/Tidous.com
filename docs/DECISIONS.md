@@ -141,3 +141,6 @@ Le moteur de Flutter Web pèse environ 3 Mo compressés. La porte d'âge est don
 | D86 | Pas de filigrane Bunny (remplace D84) : le lecteur dessine le logo, petit, en haut à droite, et le pseudo à droite. Le fichier vidéo téléchargé ne les porte pas. |
 | D87 | Formats : vidéo en 16:9 bord à bord sur téléphone ; vidéo verticale entière dans un cadre vertical ; l'écran Shorts ne remplit que si seuls les côtés de l'image sont rognés ; story au format du fichier. |
 | D88 | Web : pas de masque sur téléphone quand la page perd la main (aucune capture détectable, fausses alertes) ; sur ordinateur, masque sans message ; le message sur les captures seulement à la touche Impr. écran. Seule l'application Android bloque les captures. |
+| D89 | Photo de profil et bannière : créateurs vérifiés seulement, recadrées et sans métadonnées sur le serveur, visibles par tous si le profil est public. Un signalement retire les deux après décision de l'administration. |
+| D90 | Reprise de lecture : la position est gardée avec l'historique du compte ; on ne reprend ni les 5 premières secondes ni les 5 dernières. |
+| D91 | Publication programmée : 90 jours au plus, seulement avant la première mise en ligne. Les contrôles (pièce, mots surveillés) restent les mêmes ; la mise en ligne se fait à la première consultation après l'heure, et au plus tard par la tâche quotidienne. |

@@ -12,6 +12,7 @@ import '../../billing/presentation/price_fields.dart';
 import '../data/video_repository.dart';
 import 'media_gallery.dart';
 import 'performer_sheet.dart';
+import 'schedule_field.dart';
 
 class UploadPage extends ConsumerStatefulWidget {
   const UploadPage({super.key, this.story = false, this.requestId});
@@ -47,6 +48,9 @@ class _UploadPageState extends ConsumerState<UploadPage> {
   bool _private = false, _nobody = false, _attest = false, _busy = false, _appears = false;
   double _progress = 0;
 
+  /// Nulle : mise en ligne dès que possible.
+  DateTime? _publishAt;
+
   @override
   void dispose() {
     _title.dispose();
@@ -68,6 +72,8 @@ class _UploadPageState extends ConsumerState<UploadPage> {
         ? tr('Indiquez les personnes filmées, ou cochez « Personne n’apparaît ».')
         : _access == 'paid' && (parsePrice(_usd.text) == null || (parsePrice(_htg.text) == null && _htg.text.trim().isNotEmpty))
         ? tr('Indiquez le prix en dollars (les gourdes peuvent rester vides).')
+        : _publishAt != null && !validSchedule(_publishAt!)
+        ? tr('Choisissez une date à venir, dans les 90 jours.')
         : !_attest
         ? tr('Cochez l’engagement sur les droits et le consentement.')
         : null;
@@ -107,14 +113,23 @@ class _UploadPageState extends ConsumerState<UploadPage> {
           access: widget.requestId != null ? 'free' : _access,
           priceHtg: parsePrice(_htg.text),
           priceUsd: parsePrice(_usd.text),
+          publishAt: _publishAt,
         );
         _published.add(file);
       }
       ref.invalidate(myVideosProvider);
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(widget.requestId != null ? tr('Envoyé. Quand les médias sont prêts, touchez « Livrer ».') : tr('Envoyé. La publication sera visible après validation.'))));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            widget.requestId != null
+                ? tr('Envoyé. Quand les médias sont prêts, touchez « Livrer ».')
+                : _publishAt != null
+                ? tr('Envoyé. La mise en ligne aura lieu à l’heure choisie.')
+                : tr('Envoyé. La publication sera visible après validation.'),
+          ),
+        ),
+      );
       context.go(
         widget.requestId != null
             ? '/commandes'
@@ -275,6 +290,7 @@ class _UploadPageState extends ConsumerState<UploadPage> {
               ),
             if (_access == 'subscribers') TextButton.icon(onPressed: () => context.push('/tarifs'), icon: const Icon(Icons.sell_outlined), label: Text(tr('Fixer le prix de mon abonnement'))),
           ],
+          if (widget.requestId == null) ScheduleField(value: _publishAt, onChanged: (at) => setState(() => _publishAt = at)),
           _section(tr('Personnes filmées')),
           CheckboxListTile(
             contentPadding: EdgeInsets.zero,
@@ -326,7 +342,11 @@ class _UploadPageState extends ConsumerState<UploadPage> {
                 children: [
                   const Loading(),
                   // La barre dit où en est l'envoi.
-                  if (_progress > 0 && _progress < 1) Padding(padding: const EdgeInsets.only(top: 8), child: LinearProgressIndicator(value: _progress)),
+                  if (_progress > 0 && _progress < 1)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: LinearProgressIndicator(value: _progress),
+                    ),
                 ],
               ),
             ),

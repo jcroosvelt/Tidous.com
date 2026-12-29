@@ -55,7 +55,7 @@ const Map<String, List<PrivacySection>> privacySections = {
     ('Combien de temps', [
       'Vos données sont gardées tant que votre compte existe. Une publication supprimée est retirée du site ; une copie peut être conservée pour répondre à un signalement ou à la loi.',
       'Les achats et le journal des actions de l’équipe sont gardés pour la comptabilité et la sécurité.',
-      'Quand vous supprimez votre compte, votre nom, votre e-mail, votre date de naissance, vos listes, votre historique, vos clés de messagerie et les messages que vous avez envoyés sont effacés ; vos publications et commentaires ne sont plus montrés.',
+      'Quand vous supprimez votre compte, votre nom, votre e-mail, votre date de naissance, vos listes, votre historique, vos clés de messagerie et les messages que vous avez envoyés sont effacés ; votre photo de profil et votre bannière sont effacées ; vos publications et commentaires ne sont plus montrés.',
       'Restent alors : les achats et le registre des revenus (comptabilité), les pièces d’identité des créateurs et des personnes filmées, les fichiers publiés et leurs descriptions (obligations légales), les contenus et messages signalés (modération). Des copies de secours de la base peuvent garder les données effacées quelques jours.',
     ]),
     ('Vos choix', [
@@ -102,7 +102,7 @@ const Map<String, List<PrivacySection>> privacySections = {
     ('How long', [
       'Your data is kept as long as your account exists. A deleted publication is removed from the site; a copy may be kept to answer a report or the law.',
       'Purchases and the log of team actions are kept for accounting and security.',
-      'When you delete your account, your name, email address, date of birth, playlists, history, messaging keys and the messages you sent are erased; your publications and comments are no longer shown.',
+      'When you delete your account, your name, email address, date of birth, playlists, history, messaging keys and the messages you sent are erased; your profile photo and banner are erased; your publications and comments are no longer shown.',
       'What remains: purchases and the earnings ledger (accounting), ID documents of creators and people filmed, published files and their descriptions (legal duties), reported content and messages (moderation). Backup copies of the database may keep erased data for a few days.',
     ]),
     ('Your choices', [
@@ -149,7 +149,7 @@ const Map<String, List<PrivacySection>> privacySections = {
     ('Cuánto tiempo', [
       'Sus datos se guardan mientras exista su cuenta. Una publicación eliminada se retira del sitio; puede conservarse una copia para responder a una denuncia o a la ley.',
       'Las compras y el registro de acciones del equipo se guardan por contabilidad y seguridad.',
-      'Cuando elimina su cuenta, se borran su nombre, correo, fecha de nacimiento, listas, historial, claves de mensajería y los mensajes que envió; sus publicaciones y comentarios dejan de mostrarse.',
+      'Cuando elimina su cuenta, se borran su nombre, correo, fecha de nacimiento, listas, historial, claves de mensajería y los mensajes que envió; su foto de perfil y su portada se borran; sus publicaciones y comentarios dejan de mostrarse.',
       'Se conservan: las compras y el registro de ingresos (contabilidad), los documentos de identidad de los creadores y de las personas filmadas, los archivos publicados y sus descripciones (obligaciones legales), los contenidos y mensajes denunciados (moderación). Las copias de seguridad de la base pueden conservar los datos borrados unos días.',
     ]),
     ('Sus opciones', [
@@ -196,7 +196,7 @@ const Map<String, List<PrivacySection>> privacySections = {
     ('Por quanto tempo', [
       'Seus dados são guardados enquanto a sua conta existir. Uma publicação apagada é retirada do site; uma cópia pode ser conservada para responder a uma denúncia ou à lei.',
       'As compras e o registro das ações da equipe são guardados para contabilidade e segurança.',
-      'Quando você exclui a conta, são apagados o seu nome, e-mail, data de nascimento, listas, histórico, chaves de mensagens e as mensagens que você enviou; suas publicações e comentários deixam de ser mostrados.',
+      'Quando você exclui a conta, são apagados o seu nome, e-mail, data de nascimento, listas, histórico, chaves de mensagens e as mensagens que você enviou; sua foto de perfil e sua capa são apagadas; suas publicações e comentários deixam de ser mostrados.',
       'Permanecem: as compras e o registro de ganhos (contabilidade), os documentos de identidade dos criadores e das pessoas filmadas, os arquivos publicados e suas descrições (obrigações legais), os conteúdos e mensagens denunciados (moderação). Cópias de segurança do banco podem conservar os dados apagados por alguns dias.',
     ]),
     ('Suas escolhas', [

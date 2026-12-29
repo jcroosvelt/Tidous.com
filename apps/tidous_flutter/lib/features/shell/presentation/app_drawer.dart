@@ -45,7 +45,7 @@ class AppDrawer extends ConsumerWidget {
               padding: const EdgeInsets.all(16),
               child: Row(
                 children: [
-                  Avatar(profile?.displayName ?? '', radius: 34),
+                  Avatar(profile?.displayName ?? '', username: profile?.username, radius: 34),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(

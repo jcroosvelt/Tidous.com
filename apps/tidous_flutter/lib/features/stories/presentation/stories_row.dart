@@ -61,7 +61,13 @@ class StoriesRow extends ConsumerWidget {
               semantics: tr('Ajouter une story'),
             ),
           for (final MapEntry(key: author, value: items) in stories.entries)
-            circle(author, Avatar(author, radius: 28), () => context.push('/stories/$author'), highlight: items.any((s) => !s.seen), semantics: tr('Story de {0}', [author])),
+            circle(
+              author,
+              Avatar(author, username: author, radius: 28),
+              () => context.push('/stories/$author'),
+              highlight: items.any((s) => !s.seen),
+              semantics: tr('Story de {0}', [author]),
+            ),
         ],
       ),
     );

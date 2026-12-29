@@ -14,13 +14,23 @@ export const STORY_MS = 24 * 3600 * 1000;
 /**
  * Met en ligne les publications traitées dont le créateur et toutes les personnes filmées ont une pièce vérifiée.
  * Personne ne les relit : l'administration intervient sur signalement. Un signalement automatique les retient.
+ * Une publication programmée attend son heure.
  */
 export async function publishReady(db: Db) {
   await sql`UPDATE videos v SET status = 'published', published_at = COALESCE(v.published_at, now())
-    WHERE v.status = 'in_review' AND v.deleted_at IS NULL
+    WHERE v.status = 'in_review' AND v.deleted_at IS NULL AND (v.publish_at IS NULL OR v.publish_at <= now())
       AND NOT EXISTS (SELECT 1 FROM video_performers vp JOIN performers p ON p.id = vp.performer_id WHERE vp.video_id = v.id AND p.status <> 'verified')
       AND NOT EXISTS (SELECT 1 FROM video_reports r WHERE r.video_id = v.id AND r.reason = 'keyword' AND r.status <> 'dismissed')
       AND EXISTS (SELECT 1 FROM performers p JOIN creator_accounts c ON c.user_id = p.declared_by WHERE c.id = v.creator_id AND p.is_self AND p.status = 'verified')`.execute(db);
+}
+
+/**
+ * Met en ligne les publications dont l'heure est venue. Appelée à la consultation : sur un hébergement
+ * à la demande, aucune minuterie ne tourne sans visiteurs.
+ */
+export async function publishDue(db: Db) {
+  const due = await db.selectFrom('videos').select('id').where('status', '=', 'in_review').where('publish_at', '<=', new Date()).where('deleted_at', 'is', null).limit(1).executeTakeFirst();
+  if (due) await publishReady(db);
 }
 
 @Injectable()
@@ -32,7 +42,7 @@ export class VideoQueries {
       .innerJoin('media_assets', 'media_assets.id', 'videos.media_asset_id')
       .innerJoin('creator_accounts', 'creator_accounts.id', 'videos.creator_id')
       .innerJoin('user_profiles', 'user_profiles.user_id', 'creator_accounts.user_id')
-      .select(['videos.id', 'videos.title', 'videos.description', 'videos.status', 'videos.visibility', 'videos.created_at', 'videos.published_at', 'videos.rejection_reason', 'videos.no_people',
+      .select(['videos.id', 'videos.title', 'videos.description', 'videos.status', 'videos.visibility', 'videos.created_at', 'videos.published_at', 'videos.publish_at', 'videos.rejection_reason', 'videos.no_people',
         'creator_accounts.user_id as ownerId', 'user_profiles.username as author', 'media_assets.duration_ms', 'media_assets.width', 'media_assets.height', 'media_assets.thumbnail_key', 'media_assets.playback_key', 'media_assets.preview_key', 'videos.is_story', 'videos.group_id', 'videos.comments_enabled', 'videos.kind', 'videos.access', 'videos.price_usd', 'videos.price_htg as fixed_price_htg', 'videos.creator_id', 'creator_accounts.sub_price_usd'])
       .select([gourdes('videos.price_htg', 'videos.price_usd').as('price_htg'), gourdes('creator_accounts.sub_price_htg', 'creator_accounts.sub_price_usd').as('sub_price_htg')])
       .select([
@@ -142,6 +152,8 @@ export class VideoQueries {
       subscriptionHtg: money(row.sub_price_htg), subscriptionUsd: money(row.sub_price_usd),
       durationMs: row.duration_ms === null ? null : Number(row.duration_ms),
       createdAt: row.created_at, publishedAt: row.published_at,
+      // Heure de mise en ligne demandée, tant qu'elle n'est pas passée.
+      publishAt: row.publish_at && row.publish_at.getTime() > Date.now() ? row.publish_at : null,
       thumbnailUrl: sign(thumbnail),
       previewUrl: sign(row.preview_key),
       // Short : vidéo verticale de 90 secondes au plus, lue au format « reels ».

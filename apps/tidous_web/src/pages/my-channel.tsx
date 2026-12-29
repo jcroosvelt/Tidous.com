@@ -6,6 +6,8 @@ import type { Profile } from '../lib/session';
 import { useCreator, videoList } from '../lib/video';
 import { useChannel } from '../components/follow';
 import { NavBar } from '../components/nav';
+import { Picture } from '../components/picture';
+import { PicturePicker } from '../components/picture-picker';
 import { VideoTile } from '../components/video-tile';
 import { Avatar, BackButton, Button, Center, DemoArt, Loaded } from '../ui/ui';
 import { useMine } from './studio';
@@ -17,6 +19,9 @@ export function MyChannelPage({ user }: { user: Profile }) {
   const mine = useMine();
   const shorts = useQuery(`videos:shorts:${user.username}`, () => videoList(`/v1/videos?shorts=true&author=${encodeURIComponent(user.username)}`)).data ?? [];
   const [tab, setTab] = useState(0);
+  // Redessine après un changement de photo : son adresse a changé.
+  const [, setPictured] = useState(0);
+  const pictured = () => setPictured((n) => n + 1);
 
   const stat = (value: number, label: string) => (
     <span>
@@ -30,10 +35,17 @@ export function MyChannelPage({ user }: { user: Profile }) {
       <div class="watch" style={{ width: '100%', flex: 1 }}>
         <div class="cover">
           <DemoArt seed={3} icon="landscape_outlined" />
+          <Picture username={user.username} kind="banner" />
           <BackButton />
           <span class="cover-avatar">
-            <Avatar name={user.displayName} radius={46} />
+            <Avatar name={user.displayName} username={user.username} radius={46} />
           </span>
+          {creator && (
+            <>
+              <PicturePicker username={user.username} kind="banner" onChange={pictured} />
+              <PicturePicker username={user.username} kind="avatar" onChange={pictured} />
+            </>
+          )}
         </div>
         <main class="content">
           <h2 style={{ fontSize: '24px' }}>{user.displayName}</h2>

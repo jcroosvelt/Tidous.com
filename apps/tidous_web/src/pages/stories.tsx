@@ -4,7 +4,7 @@ import { isPicture, useSource } from '../lib/media';
 import { invalidate } from '../lib/query';
 import { back } from '../lib/router';
 import { useStories, useVideo, type Video } from '../lib/video';
-import { ReportSheet } from '../components/report';
+import { VideoReportSheet } from '../components/report';
 import { Avatar, Center, Icon, IconButton, Spinner, Mark } from '../ui/ui';
 
 /** Lecture plein écran des stories d'un auteur. */
@@ -47,7 +47,7 @@ export function StoryPage({ author }: { author: string }) {
         ))}
       </div>
       <div class="story-head">
-        <Avatar name={story.author} />
+        <Avatar name={story.author} username={story.author} />
         <strong>{`@${story.author}`}</strong>
         <IconButton icon="flag_outlined" label={tr('Signaler')} onClick={() => setReporting(true)} />
         <IconButton icon="close" label={tr('Fermer')} onClick={close} />
@@ -57,7 +57,7 @@ export function StoryPage({ author }: { author: string }) {
         <Media key={story.id} id={story.id} paused={reporting} onDone={() => move(1)} />
       </div>
       {story.title && story.title !== 'Story' && <p class="story-title">{story.title}</p>}
-      {reporting && <ReportSheet videoId={story.id} onClose={() => setReporting(false)} />}
+      {reporting && <VideoReportSheet videoId={story.id} onClose={() => setReporting(false)} />}
     </div>
   );
 }

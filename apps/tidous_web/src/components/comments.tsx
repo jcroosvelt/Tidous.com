@@ -64,7 +64,7 @@ export function Comments({ videoId, signedIn, locked, owner }: { videoId: string
 
   const tile = (c: Comment) => (
     <div key={c.id} class={c.parentId ? 'comment reply' : 'comment'}>
-      <Avatar name={c.author} radius={c.parentId ? 12 : 16} />
+      <Avatar name={c.author} username={c.author} radius={c.parentId ? 12 : 16} />
       <div class="text">
         <small>{`@${c.author}${c.edited ? ' • modifié' : ''}`}</small>
         <p>{c.body}</p>

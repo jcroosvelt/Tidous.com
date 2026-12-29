@@ -71,7 +71,7 @@ export function Drawer({ user }: { user: Profile }) {
       {open && (
         <Drawn onClose={() => setOpen(false)}>
           <div class="drawer-head">
-            <Avatar name={user.displayName} radius={34} />
+            <Avatar name={user.displayName} username={user.username} radius={34} />
             <span>
               <strong>{user.displayName}</strong>
               <span class="muted">{`@${user.username}`}</span>

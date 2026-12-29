@@ -64,7 +64,10 @@ export class ModerationController {
     const messageReports = await this.db.selectFrom('message_reports as r').innerJoin('messages as m', 'm.id', 'r.message_id').innerJoin('user_profiles as p', 'p.user_id', 'm.sender_id')
       .select(['r.id', 'r.reason', 'r.excerpt', 'p.username as author']).where('r.status', '=', 'open')
       .orderBy(sql`reason = 'minor'`, 'desc').orderBy('r.created_at').limit(100).execute();
-    return { performers: items, reports, commentReports, liveReports, messageReports };
+    const pictureReports = await this.db.selectFrom('picture_reports as r').innerJoin('user_profiles as p', 'p.user_id', 'r.user_id')
+      .select(['r.id', 'r.reason', 'p.username as author']).where('r.status', '=', 'open')
+      .orderBy(sql`reason IN ('minor','no_consent')`, 'desc').orderBy('r.created_at').limit(100).execute();
+    return { performers: items, reports, commentReports, liveReports, messageReports, pictureReports };
   }
 
   @Roles('admin') @Get('documents/:id')
@@ -117,6 +120,29 @@ export class ModerationController {
       await trx.insertInto('audit_logs').values({ actor_user_id: user.id, action: dto.approve ? 'report.uphold' : 'report.dismiss', target_type: 'video', target_id: report.video_id }).execute();
     });
     if (!dto.approve) await publishReady(this.db);
+  }
+
+  /** approve = le signalement est fondé : la photo de profil et la bannière sont retirées. */
+  @Post('picture-reports/:id') @HttpCode(204)
+  async pictureReport(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: DecisionDto) {
+    const removed = await this.db.transaction().execute(async (trx) => {
+      const report = await trx.selectFrom('picture_reports').select('user_id').where('id', '=', id).where('status', '=', 'open').forUpdate().executeTakeFirst();
+      if (!report) throw gone();
+      if (report.user_id === user.id) throw ownContent();
+      const done = { status: dto.approve ? ('upheld' as const) : ('dismissed' as const), handled_by: user.id, handled_at: new Date() };
+      let keys: (string | null)[] = [];
+      if (dto.approve) {
+        const profile = await trx.selectFrom('user_profiles').select(['avatar_key', 'banner_key']).where('user_id', '=', report.user_id).executeTakeFirstOrThrow();
+        keys = [profile.avatar_key, profile.banner_key];
+        await trx.updateTable('user_profiles').set({ avatar_key: null, banner_key: null }).where('user_id', '=', report.user_id).execute();
+        await trx.updateTable('picture_reports').set(done).where('user_id', '=', report.user_id).where('status', '=', 'open').execute();
+      } else {
+        await trx.updateTable('picture_reports').set(done).where('id', '=', id).execute();
+      }
+      await trx.insertInto('audit_logs').values({ actor_user_id: user.id, action: dto.approve ? 'picture_report.uphold' : 'picture_report.dismiss', target_type: 'user', target_id: report.user_id }).execute();
+      return keys;
+    });
+    for (const key of removed) if (key) await this.storage.remove(key).catch(() => {});
   }
 
   /** approve = le signalement est fondé : le commentaire et ses réponses sont retirés. */

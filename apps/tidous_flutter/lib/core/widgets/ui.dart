@@ -1,8 +1,8 @@
-
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/color_tokens.dart';
+import 'pictures.dart';
 
 /// Visuel abstrait qui remplace images et vidéos tant qu'il n'y en a pas de réelles.
 class DemoArt extends StatelessWidget {
@@ -39,19 +39,32 @@ class DemoArt extends StatelessWidget {
 }
 
 class Avatar extends StatelessWidget {
-  const Avatar(this.name, {super.key, this.radius = 18});
+  const Avatar(this.name, {super.key, this.username, this.radius = 18});
   final String name;
+
+  /// Compte dont on montre la photo ; sans elle, une couleur et une initiale.
+  final String? username;
   final double radius;
 
   @override
-  Widget build(BuildContext context) => CircleAvatar(
-    radius: radius,
-    backgroundColor: Color.lerp(TidousColors.purple, TidousColors.pink, (name.hashCode % 10) / 10),
-    child: Text(
-      name.isEmpty ? '?' : name[0].toUpperCase(),
-      style: TextStyle(color: Colors.white, fontSize: radius * .9, fontWeight: FontWeight.w700),
-    ),
-  );
+  Widget build(BuildContext context) {
+    final initial = CircleAvatar(
+      radius: radius,
+      backgroundColor: Color.lerp(TidousColors.purple, TidousColors.pink, (name.hashCode % 10) / 10),
+      child: Text(
+        name.isEmpty ? '?' : name[0].toUpperCase(),
+        style: TextStyle(color: Colors.white, fontSize: radius * .9, fontWeight: FontWeight.w700),
+      ),
+    );
+    final username = this.username;
+    if (username == null || username.isEmpty) return initial;
+    return ClipOval(
+      child: SizedBox.square(
+        dimension: radius * 2,
+        child: Picture(username, 'avatar', fallback: initial),
+      ),
+    );
+  }
 }
 
 /// Retour à la page précédente ; à l'accueil quand la page a été ouverte directement (lien, rechargement).

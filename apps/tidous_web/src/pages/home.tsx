@@ -26,7 +26,7 @@ function Stories({ signedIn }: { signedIn: boolean }) {
       {[...byAuthor].map(([author, items]) => (
         <button type="button" key={author} class="story" aria-label={tr('Story de {0}', [author])} onClick={() => go(`/stories/${author}`)}>
           <span class={items.some((s) => !s.seen) ? 'ring unseen' : 'ring'}>
-            <Avatar name={author} radius={28} />
+            <Avatar name={author} username={author} radius={28} />
           </span>
           <span class="ellipsis">{author}</span>
         </button>

@@ -8,6 +8,7 @@ import { DB, type Db } from '../../database/db.js';
 import { Renewals } from '../billing/renewals.service.js';
 import { CallsController } from '../communication/calls.controller.js';
 import { Processor } from '../videos/processor.service.js';
+import { publishDue } from '../videos/videos.service.js';
 
 /** Déclenché par l'hébergeur : sur un hébergement à la demande, les minuteries ne tournent pas sans visiteurs. */
 @Controller({ path: 'cron', version: '1' })
@@ -21,6 +22,7 @@ export class CronController {
     if (!this.config.cronSecret || given.length !== expected.length || !timingSafeEqual(given, expected)) throw new Problem(401, 'unauthenticated', 'Connexion requise.');
     await this.renewals.run();
     await this.processor.refresh();
+    await publishDue(this.db);
     await this.db.deleteFrom('rate_limits').where('expires_at', '<', new Date()).execute();
     // L'instance déjà en service, pour ne pas en créer une seconde avec sa propre minuterie.
     if (this.config.modules.video) await this.modules.get(CallsController).expire();

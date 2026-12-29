@@ -38,8 +38,10 @@ class Channel {
       self = j['self'] as bool,
       subscriptionHtg = j['subscriptionHtg'] as int?,
       subscriptionUsd = j['subscriptionUsd'] as int?,
-      subscribed = j['subscribed'] as bool? ?? false;
-  final bool subscribed;
+      subscribed = j['subscribed'] as bool? ?? false,
+      hasAvatar = (j['pictures'] as Map?)?['avatar'] == true,
+      hasBanner = (j['pictures'] as Map?)?['banner'] == true;
+  final bool subscribed, hasAvatar, hasBanner;
   final String username, displayName, bio;
   final int followers, views;
   final bool followed, self;

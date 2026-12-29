@@ -159,8 +159,10 @@ export class SocialController {
     const views = await this.db.selectFrom('video_views').innerJoin('videos', 'videos.id', 'video_views.video_id').innerJoin('creator_accounts', 'creator_accounts.id', 'videos.creator_id')
       .select((eb) => eb.fn.countAll().as('n')).where('creator_accounts.user_id', '=', row.userId).executeTakeFirstOrThrow();
     const followed = user && await this.db.selectFrom('follows').select('creator_user_id').where('follower_user_id', '=', user.id).where('creator_user_id', '=', row.userId).executeTakeFirst();
+    const pictures = await this.db.selectFrom('user_profiles').select(['avatar_key', 'banner_key']).where('user_id', '=', row.userId).executeTakeFirstOrThrow();
     return {
       username: row.username, displayName: row.displayName, bio: row.bio, self: user?.id === row.userId,
+      pictures: { avatar: pictures.avatar_key !== null, banner: pictures.banner_key !== null },
       followers: Number(followers.n), views: Number(views.n), followed: Boolean(followed), subscribed: user ? await this.subscribed(user.id, row.userId) : false,
       subscriptionHtg: row.htg === null ? null : Number(row.htg), subscriptionUsd: row.usd === null ? null : Number(row.usd),
     };

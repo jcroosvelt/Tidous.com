@@ -7,7 +7,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/color_tokens.dart';
 import '../../../core/network/api_error.dart';
+import '../../../core/widgets/pictures.dart';
 import '../../../core/widgets/ui.dart';
+import '../../video/presentation/report_sheet.dart';
 import '../../auth/presentation/session_provider.dart';
 import '../../billing/data/billing.dart';
 import '../../home/presentation/home_page.dart';
@@ -33,6 +35,14 @@ class PublicChannelPage extends ConsumerWidget {
       appBar: AppBar(
         leading: IconButton(tooltip: tr('Retour'), icon: const Icon(Icons.arrow_back), onPressed: () => context.canPop() ? context.pop() : context.go('/')),
         title: Text('@$username'),
+        actions: [
+          if (ref.watch(channelProvider(username)).value case final c? when !c.self && (c.hasAvatar || c.hasBanner))
+            IconButton(
+              tooltip: tr('Signaler la photo'),
+              icon: const Icon(Icons.flag_outlined),
+              onPressed: () => ref.read(sessionProvider).value == null ? context.go('/connexion') : showPictureReportSheet(context, username),
+            ),
+        ],
       ),
       body: ref
           .watch(channelProvider(username))
@@ -42,7 +52,15 @@ class PublicChannelPage extends ConsumerWidget {
             data: (channel) => ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                Center(child: Avatar(channel.displayName, radius: 46)),
+                if (channel.hasBanner)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(16),
+                      child: AspectRatio(aspectRatio: 32 / 9, child: Picture(username, 'banner')),
+                    ),
+                  ),
+                Center(child: Avatar(channel.displayName, username: username, radius: 46)),
                 const SizedBox(height: 10),
                 Text(
                   channel.displayName,
@@ -88,9 +106,8 @@ class PublicChannelPage extends ConsumerWidget {
                       leading: const Icon(Icons.lock_outline, color: TidousColors.pink),
                       title: Text(tr('Abonnement : {0} / mois', [money(channel.subscriptionHtg, channel.subscriptionUsd, currency)])),
                       subtitle: Text(channel.subscribed ? tr('Abonnement actif') : tr('Toucher pour s’abonner')),
-                      onTap: () => ref.read(sessionProvider).value == null
-                          ? context.go('/connexion')
-                          : subscribeTo(context, ref, username, money(channel.subscriptionHtg, channel.subscriptionUsd, currency)),
+                      onTap: () =>
+                          ref.read(sessionProvider).value == null ? context.go('/connexion') : subscribeTo(context, ref, username, money(channel.subscriptionHtg, channel.subscriptionUsd, currency)),
                     ),
                   ),
                 if (!channel.self) CallOfferCard(username, currency: currency),

@@ -5,7 +5,9 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/color_tokens.dart';
+import '../../../core/widgets/pictures.dart';
 import '../../../core/widgets/ui.dart';
+import 'picture_picker.dart';
 import '../../auth/presentation/session_provider.dart';
 import '../../shell/presentation/nav_bar.dart';
 import '../../social/data/social.dart';
@@ -13,11 +15,16 @@ import '../../video/data/video_repository.dart';
 import '../../video/presentation/video_tile.dart';
 
 /// Chaîne de l'utilisateur connecté : données réelles, compteurs tirés du serveur.
-class ChannelPage extends ConsumerWidget {
+class ChannelPage extends ConsumerStatefulWidget {
   const ChannelPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ChannelPage> createState() => _ChannelPageState();
+}
+
+class _ChannelPageState extends ConsumerState<ChannelPage> {
+  @override
+  Widget build(BuildContext context) {
     final profile = ref.watch(sessionProvider).value;
     if (profile == null) return const Scaffold();
     final videos = ref.watch(myVideosProvider).value ?? [];
@@ -41,7 +48,10 @@ class ChannelPage extends ConsumerWidget {
               height: 210,
               child: Stack(
                 children: [
-                  const Positioned.fill(bottom: 46, child: DemoArt(3, icon: Icons.landscape_outlined)),
+                  Positioned.fill(
+                    bottom: 46,
+                    child: Picture(profile.username, 'banner', fallback: const DemoArt(3, icon: Icons.landscape_outlined)),
+                  ),
                   Positioned(
                     left: 8,
                     top: 8,
@@ -59,9 +69,17 @@ class ChannelPage extends ConsumerWidget {
                     child: Container(
                       padding: const EdgeInsets.all(3),
                       decoration: const BoxDecoration(gradient: TidousColors.gradient, shape: BoxShape.circle),
-                      child: Avatar(profile.displayName, radius: 46),
+                      child: Avatar(profile.displayName, username: profile.username, radius: 46),
                     ),
                   ),
+                  if (ref.watch(creatorProvider)) ...[
+                    Positioned(
+                      right: 8,
+                      top: 8,
+                      child: SafeArea(child: PicturePicker(profile.username, 'banner', onChanged: () => setState(() {}))),
+                    ),
+                    Positioned(left: 90, bottom: 0, child: PicturePicker(profile.username, 'avatar', onChanged: () => setState(() {}))),
+                  ],
                 ],
               ),
             ),

@@ -77,6 +77,12 @@ final mediaPickerProvider = Provider<Future<List<PickedFile>> Function()>(
 /// La galerie intégrée lit les fichiers du téléphone ; un navigateur ne le permet pas.
 final deviceGalleryProvider = Provider<bool>((ref) => !kIsWeb && defaultTargetPlatform == TargetPlatform.android);
 
+/// « 05/08/2026 14:30 », à l'heure de l'appareil.
+String momentLabel(DateTime at) {
+  String two(int n) => '$n'.padLeft(2, '0');
+  return '${two(at.day)}/${two(at.month)}/${at.year} ${two(at.hour)}:${two(at.minute)}';
+}
+
 class Video {
   final int groupCount;
   final List<({String id, String kind, String? thumbnailUrl})> group;
@@ -102,6 +108,9 @@ class Video {
       views = j['views'] as int? ?? 0,
       comments = j['comments'] as int? ?? 0,
       myReaction = j['myReaction'] as int? ?? 0,
+      resumeAt = Duration(seconds: (j['resumeAt'] as num?)?.toInt() ?? 0),
+      publishedAt = DateTime.tryParse(j['publishedAt'] as String? ?? ''),
+      publishAt = DateTime.tryParse(j['publishAt'] as String? ?? '')?.toLocal(),
       priceHtg = j['priceHtg'] as int?,
       priceUsd = j['priceUsd'] as int?,
       fixedPriceHtg = j['fixedPriceHtg'] as int?,
@@ -124,6 +133,12 @@ class Video {
   final bool isShort;
 
   final String id, title, description, status, author, visibility;
+
+  /// Où reprendre la lecture ; zéro : au début.
+  final Duration resumeAt;
+
+  /// [publishAt] : mise en ligne programmée, pas encore atteinte.
+  final DateTime? publishedAt, publishAt;
   final String? rejectionReason, thumbnailUrl, playbackUrl, previewUrl;
   final Duration duration;
   final List<Performer> performers;
@@ -143,7 +158,7 @@ class Video {
 
   String get statusLabel => switch (status) {
     'processing' => tr('Traitement en cours'),
-    'in_review' => tr('En attente de vérification'),
+    'in_review' => publishAt == null ? tr('En attente de vérification') : tr('Programmée le {0}', [momentLabel(publishAt!)]),
     'published' => tr('Publiée'),
     'rejected' => tr('Refusée'),
     'failed' => tr('Fichier illisible'),
@@ -228,6 +243,13 @@ class VideoRepository {
     await api.dio.post<void>('/v1/performers', data: {'legalName': legalName, 'dateOfBirth': birth.toIso8601String().substring(0, 10), 'identityUploadId': identityUploadId, 'self': self});
   }
 
+  /// Où le lecteur en est ; un échec du réseau est sans conséquence.
+  Future<void> position(String videoId, int seconds) => api.dio.put<void>('/v1/videos/$videoId/position', data: {'seconds': seconds}).then((_) {}, onError: (Object _) {});
+
+  Future<void> setPicture(String kind, PickedFile file) async => api.dio.put<void>('/v1/profiles/me/pictures/$kind', data: {'uploadId': await upload('photo', file)});
+  Future<void> removePicture(String kind) => api.dio.delete<void>('/v1/profiles/me/pictures/$kind');
+  Future<void> reportPicture(String username, String reason) => api.dio.post<void>('/v1/profiles/${Uri.encodeComponent(username)}/picture-reports', data: {'reason': reason});
+
   Future<void> report(String videoId, String reason, String details) => api.dio.post<void>('/v1/videos/$videoId/reports', data: {'reason': reason, 'details': details});
 
   Future<void> publish({
@@ -243,6 +265,7 @@ class VideoRepository {
     bool story = false,
     String? groupId,
     String? requestId,
+    DateTime? publishAt,
   }) => api.dio.post<void>(
     '/v1/videos',
     data: {
@@ -257,6 +280,7 @@ class VideoRepository {
       'story': story,
       'groupId': ?groupId,
       'requestId': ?requestId,
+      'publishAt': ?publishAt?.toUtc().toIso8601String(),
       'access': access,
       if (access == 'paid') ...{'priceHtg': priceHtg, 'priceUsd': priceUsd},
     },
