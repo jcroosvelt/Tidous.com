@@ -85,10 +85,32 @@ export class BunnyStream {
     };
   }
 
-  /** Lien signé vers un fichier de la vidéo. La liste de lecture HLS ouvre son dossier, pour ses segments. */
+  /** Lien signé vers un seul fichier de la vidéo : le jeton n'en ouvre aucun autre. */
   url(guid: string, file: string, seconds: number): string {
-    const directory = file.endsWith('.m3u8') ? `/${guid}/` : undefined;
-    return bunnyUrl(this.config.cdnHost, this.config.tokenKey, `/${guid}/${file}`, seconds, directory);
+    return bunnyUrl(this.config.cdnHost, this.config.tokenKey, `/${guid}/${file}`, seconds);
+  }
+
+  /**
+   * Liste de lecture HLS d'une vidéo, réécrite : chaque définition reçoit un jeton limité à son propre
+   * dossier. Un jeton du dossier entier de la vidéo ouvrirait aussi ses MP4 et le fichier d'origine.
+   */
+  async playlist(guid: string, seconds: number): Promise<string> {
+    const response = await call(this.url(guid, 'playlist.m3u8', 60), {});
+    const master = response.ok ? await response.text() : '';
+    if (!master.startsWith('#EXTM3U')) throw unavailable();
+    const root = `/${guid}/`;
+    const sign = (reference: string) => {
+      const { pathname } = new URL(reference, `https://${this.config.cdnHost}${root}playlist.m3u8`);
+      if (!pathname.startsWith(root)) throw unavailable();
+      const folder = pathname.slice(0, pathname.lastIndexOf('/') + 1);
+      return bunnyUrl(this.config.cdnHost, this.config.tokenKey, pathname, seconds, folder === root ? undefined : folder);
+    };
+    return master.split('\n').map((line) => {
+      const text = line.trim();
+      if (!text) return '';
+      if (!text.startsWith('#')) return sign(text);
+      return text.replace(/URI="([^"]*)"/g, (_, reference: string) => `URI="${sign(reference)}"`);
+    }).join('\n');
   }
 }
 

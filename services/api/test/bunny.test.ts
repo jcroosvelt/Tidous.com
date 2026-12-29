@@ -9,7 +9,7 @@ import type { AddressInfo } from 'node:net';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import pg from 'pg';
 import sharp from 'sharp';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/create-app.js';
 import { loadConfig } from '../src/config/env.js';
 import { migrate } from '../src/database/migrate.js';
@@ -107,10 +107,19 @@ const encoded = (guid: string, more: object = {}) =>
 const notify = (guid: string) => call('POST', '/v1/webhooks/bunny', undefined, { VideoLibraryId: 4242, VideoGuid: guid, Status: 3 });
 const status = async (token: string, id: string) => (await call('GET', `/v1/videos/${id}`, token)).json();
 
+const realFetch = globalThis.fetch;
+
 beforeAll(async () => {
   bunny = fakeBunny();
   await new Promise<void>((done) => bunny.listen(0, '127.0.0.1', done));
   const fake = `http://127.0.0.1:${(bunny.address() as AddressInfo).port}`;
+  // La diffusion (CDN) du faux Bunny : la liste de lecture principale, lue par le serveur avec un lien signé.
+  vi.stubGlobal('fetch', (input: string | URL | Request, init?: RequestInit) => {
+    const address = String(input instanceof Request ? input.url : input);
+    if (!address.startsWith('https://vz-test.b-cdn.net/')) return realFetch(input, init);
+    const signed = /^https:\/\/vz-test\.b-cdn\.net\/[0-9a-f-]{36}\/playlist\.m3u8\?token=HS256-[\w-]+&expires=\d+$/.test(address);
+    return Promise.resolve(new Response(signed ? '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=800000,RESOLUTION=640x360\n360p/video.m3u8\n#EXT-X-STREAM-INF:BANDWIDTH=2800000,RESOLUTION=1280x720\n720p/video.m3u8\n' : 'refusé', { status: signed ? 200 : 403 }));
+  });
   jpeg = await sharp({ create: { width: 2000, height: 1500, channels: 3, background: '#7B2CBF' } }).jpeg().toBuffer();
   sql = new pg.Client({ connectionString: url });
   await sql.connect();
@@ -127,6 +136,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  vi.unstubAllGlobals();
   await app.close();
   await sql.end();
   bunny.close();
@@ -173,11 +183,24 @@ describe('Bunny', () => {
     expect(shown.status).toBe('published');
     expect(shown.durationMs).toBe(30_000);
     expect(shown.overlayAuthor).toBe(true);
+    // La lecture passe par la liste réécrite par le serveur : aucun jeton n'ouvre le dossier entier de la vidéo.
     const playback = shown.playbackUrl as string;
-    const [, token, expires] = playback.match(/bcdn_token=(HS256-[\w-]+)&token_path=[^&]+&expires=(\d+)\//)!;
-    expect(playback.startsWith('https://vz-test.b-cdn.net/bcdn_token=')).toBe(true);
-    expect(playback.endsWith(`/${guid}/playlist.m3u8`)).toBe(true);
-    expect(token).toBe('HS256-' + createHmac('sha256', settings.tokenKey).update(`/${guid}/${expires}token_path=/${guid}/`).digest('base64url'));
+    expect(playback).toMatch(new RegExp(`^/v1/streams/${guid}/playlist\\.m3u8\\?exp=\\d+&u=[0-9a-f-]{36}&sig=[\\w-]+$`));
+    const master = await call('GET', playback);
+    expect(master.statusCode).toBe(200);
+    expect(master.headers['content-type']).toBe('application/vnd.apple.mpegurl');
+    const variants = master.body.split('\n').filter((line) => line && !line.startsWith('#'));
+    expect(variants).toHaveLength(2);
+    for (const [i, folder] of [`/${guid}/360p/`, `/${guid}/720p/`].entries()) {
+      const [, token, expires] = variants[i]!.match(/^https:\/\/vz-test\.b-cdn\.net\/bcdn_token=(HS256-[\w-]+)&token_path=[^&]+&expires=(\d+)\//)!;
+      expect(variants[i]!.endsWith(`${folder}video.m3u8`)).toBe(true);
+      expect(token).toBe('HS256-' + createHmac('sha256', settings.tokenKey).update(`${folder}${expires}token_path=${folder}`).digest('base64url'));
+    }
+    expect(master.body).not.toContain(`token_path=${encodeURIComponent(`/${guid}/`)}&`);
+    // Lien modifié ou expiré : rien.
+    expect((await call('GET', playback.replace(/sig=.*/, 'sig=faux'))).statusCode).toBe(403);
+    expect((await call('GET', playback.replace(/exp=\d+/, 'exp=1'))).statusCode).toBe(403);
+    expect((await call('GET', playback.replace(guid, randomUUID()))).statusCode).toBe(403);
     // Le jeton d'aperçu n'ouvre que l'image animée, pas le dossier de la vidéo.
     expect(shown.previewUrl).toContain(`/${guid}/preview.webp?token=`);
     expect(shown.previewUrl).not.toContain('token_path');

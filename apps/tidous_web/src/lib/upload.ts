@@ -23,8 +23,67 @@ function patch(url: string, headers: Record<string, string>, file: Blob, offset:
   });
 }
 
+/** Boîtes d'un MP4 qui décrivent le fichier sans servir à le lire : position GPS, modèle du téléphone. */
+const PRIVATE = new Set(['udta', 'meta', 'uuid']);
+const boxName = (b: Uint8Array, at: number) => String.fromCharCode(...b.subarray(at + 4, at + 8));
+
+/** Tailles d'une boîte et de son en-tête ; null si elle est illisible. `end` : fin de ce qui la contient. */
+function box(b: Uint8Array, at: number, end: number) {
+  if (at + 8 > b.length) return null;
+  const view = new DataView(b.buffer, b.byteOffset + at);
+  let size = view.getUint32(0);
+  let head = 8;
+  if (size === 1) {
+    if (at + 16 > b.length) return null;
+    size = view.getUint32(8) * 2 ** 32 + view.getUint32(12);
+    head = 16;
+  } else if (size === 0) size = end - at;
+  return size >= head && at + size <= end ? { size, head } : null;
+}
+
+/** Vide une boîte sur place : même taille, rien ne se décale dans le fichier. */
+function blank(b: Uint8Array, at: number, size: number, head: number) {
+  b.set([0x66, 0x72, 0x65, 0x65], at + 4); // « free »
+  b.fill(0, at + head, at + size);
+}
+
+function clean(b: Uint8Array, from: number, end: number) {
+  for (let at = from; at < end; ) {
+    const found = box(b, at, end);
+    if (!found) return;
+    const name = boxName(b, at);
+    if (PRIVATE.has(name)) blank(b, at, found.size, found.head);
+    else if (name === 'trak' || name === 'mdia') clean(b, at + found.head, at + found.size);
+    at += found.size;
+  }
+}
+
+/** La même vidéo MP4 ou MOV, sans le lieu du tournage. Seules les descriptions sont lues et réécrites. */
+export async function withoutLocation(file: Blob): Promise<Blob> {
+  const parts: BlobPart[] = [];
+  let kept = 0;
+  for (let at = 0; at + 8 <= file.size; ) {
+    const header = new Uint8Array(await file.slice(at, at + 16).arrayBuffer());
+    const found = box(header, 0, file.size - at);
+    if (!found) break;
+    const name = boxName(header, 0);
+    if (name === 'moov' || PRIVATE.has(name)) {
+      const bytes = new Uint8Array(await file.slice(at, at + found.size).arrayBuffer());
+      if (name === 'moov') clean(bytes, found.head, bytes.length);
+      else blank(bytes, 0, found.size, found.head);
+      parts.push(file.slice(kept, at), bytes);
+      kept = at + found.size;
+    }
+    at += found.size;
+  }
+  if (!parts.length) return file;
+  parts.push(file.slice(kept));
+  return new Blob(parts, { type: file.type });
+}
+
 /** Protocole TUS : un envoi coupé par le réseau reprend là où il s'est arrêté. */
-export async function tusUpload(target: Tus, file: File, mime: string, onProgress: (part: number) => void) {
+export async function tusUpload(target: Tus, source: File, mime: string, onProgress: (part: number) => void) {
+  const file = mime === 'video/webm' ? source : await withoutLocation(source);
   const headers = { ...target.headers, 'Tus-Resumable': '1.0.0' };
   const created = await fetch(target.endpoint, {
     method: 'POST',

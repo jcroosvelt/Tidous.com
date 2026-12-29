@@ -102,13 +102,15 @@ export class Storage {
    * pour un téléchargement, une autorisation signée qu'on ne peut pas ajouter soi-même.
    */
   signedUrl(key: string, { seconds = 6 * 3600, viewer = '', download = false } = {}): string {
+    const exp = Math.floor(Date.now() / 1000) + seconds;
     // Une vidéo hébergée chez Bunny Stream : « stream/<identifiant>/<fichier> », lien direct vers son CDN.
     if (key.startsWith('stream/')) {
       const [, guid = '', file = ''] = key.split('/');
       if (!this.stream) return '';
-      return this.stream.url(guid, file, seconds);
+      if (file !== 'playlist.m3u8') return this.stream.url(guid, file, seconds);
+      // La liste de lecture passe par le serveur, qui la réécrit avec des jetons limités.
+      return `/v1/streams/${guid}/playlist.m3u8?exp=${exp}${viewer && `&u=${viewer}`}&sig=${this.sign(key, exp, viewer, false)}`;
     }
-    const exp = Math.floor(Date.now() / 1000) + seconds;
     const extra = `${viewer && `&u=${viewer}`}${download ? '&dl=1' : ''}`;
     return `/v1/media?key=${encodeURIComponent(key)}&exp=${exp}${extra}&sig=${this.sign(key, exp, viewer, download)}`;
   }

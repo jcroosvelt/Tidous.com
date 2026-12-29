@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -12,10 +13,9 @@ Future<void> tusUpload(Dio dio, Map<String, dynamic> target, Stream<Uint8List> F
   final endpoint = target['endpoint'] as String;
   final headers = <String, String>{...(target['headers'] as Map).cast<String, String>(), 'Tus-Resumable': '1.0.0'};
   String base64of(String value) => base64.encode(utf8.encode(value));
-  final created = await dio.post<void>(
-    endpoint,
-    options: Options(headers: {...headers, 'Upload-Length': '$size', 'Upload-Metadata': 'filetype ${base64of(mime)},title ${base64of('tidous')}'}),
-  );
+  // La position GPS enregistrée par le téléphone ne doit pas partir avec la vidéo.
+  Stream<Uint8List> content() => mime == 'video/webm' ? open() : withoutLocation(open());
+  final created = await dio.post<void>(endpoint, options: Options(headers: {...headers, 'Upload-Length': '$size', 'Upload-Metadata': 'filetype ${base64of(mime)},title ${base64of('tidous')}'}));
   final location = created.headers.value('location');
   if (location == null) throw DioException(requestOptions: created.requestOptions);
   final url = Uri.parse(endpoint).resolve(location).toString();
@@ -25,7 +25,7 @@ Future<void> tusUpload(Dio dio, Map<String, dynamic> target, Stream<Uint8List> F
     try {
       final sent = await dio.patch<void>(
         url,
-        data: _from(open(), offset),
+        data: _from(content(), offset),
         options: Options(contentType: 'application/offset+octet-stream', headers: {...headers, 'Upload-Offset': '$offset', if (!kIsWeb) Headers.contentLengthHeader: size - offset}),
         onSendProgress: (done, _) => onProgress?.call((offset + done) / size),
       );
@@ -59,6 +59,114 @@ Stream<Uint8List> _from(Stream<Uint8List> source, int offset) async* {
   }
 }
 
+/// Boîtes d'un MP4 qui décrivent le fichier sans servir à le lire : position GPS, modèle du téléphone.
+const _private = {'udta', 'meta', 'uuid'};
+const _free = [0x66, 0x72, 0x65, 0x65];
+
+String _name(Uint8List b, int at) => String.fromCharCodes(b, at + 4, at + 8);
+
+int _uint64(ByteData data, int at) => data.getUint32(at) * 4294967296 + data.getUint32(at + 4);
+
+/// Vide, sur place, les boîtes privées contenues entre [from] et [end].
+void _clean(Uint8List b, int from, int end) {
+  var at = from;
+  while (at + 8 <= end) {
+    final data = ByteData.sublistView(b, at);
+    var size = data.getUint32(0);
+    var head = 8;
+    if (size == 1) {
+      if (at + 16 > end) return;
+      size = _uint64(data, 8);
+      head = 16;
+    } else if (size == 0) {
+      size = end - at;
+    }
+    if (size < head || at + size > end) return;
+    final name = _name(b, at);
+    if (_private.contains(name)) {
+      b.setRange(at + 4, at + 8, _free);
+      b.fillRange(at + head, at + size, 0);
+    } else if (name == 'trak' || name == 'mdia') {
+      _clean(b, at + head, at + size);
+    }
+    at += size;
+  }
+}
+
+/// La même vidéo MP4 ou MOV, sans le lieu du tournage, à la même taille. Seules les descriptions sont
+/// gardées en mémoire : l'image et le son passent au fur et à mesure.
+Stream<Uint8List> withoutLocation(Stream<Uint8List> source) async* {
+  final input = StreamIterator(source);
+  var rest = Uint8List(0);
+  // Les octets suivants, au plus [max] ; rien à la fin du fichier.
+  Future<Uint8List> next(int max) async {
+    while (rest.isEmpty) {
+      if (!await input.moveNext()) return rest;
+      rest = input.current;
+    }
+    final count = rest.length < max ? rest.length : max;
+    final out = Uint8List.sublistView(rest, 0, count);
+    rest = Uint8List.sublistView(rest, count);
+    return out;
+  }
+
+  Future<Uint8List> exactly(int count) async {
+    final out = BytesBuilder();
+    while (out.length < count) {
+      final part = await next(count - out.length);
+      if (part.isEmpty) break;
+      out.add(part);
+    }
+    return out.takeBytes();
+  }
+
+  // Tout ce qui reste, sans le lire.
+  const all = 1 << 30;
+  try {
+    while (true) {
+      var header = await exactly(8);
+      if (header.length < 8) {
+        if (header.isNotEmpty) yield header;
+        return;
+      }
+      var size = ByteData.sublistView(header).getUint32(0);
+      if (size == 1) {
+        final large = await exactly(8);
+        header = Uint8List.fromList([...header, ...large]);
+        size = large.length == 8 ? _uint64(ByteData.sublistView(large), 0) : 0;
+      }
+      if (size < header.length) {
+        // « Jusqu'à la fin » (ou illisible) : le reste part tel quel.
+        yield header;
+        for (var part = await next(all); part.isNotEmpty; part = await next(all)) {
+          yield part;
+        }
+        return;
+      }
+      final name = _name(header, 0);
+      var body = size - header.length;
+      if (name == 'moov') {
+        final moov = Uint8List.fromList(await exactly(body));
+        _clean(moov, 0, moov.length);
+        yield header;
+        yield moov;
+        continue;
+      }
+      final private = _private.contains(name);
+      if (private) header.setRange(4, 8, _free);
+      yield header;
+      while (body > 0) {
+        final part = await next(body);
+        if (part.isEmpty) return;
+        body -= part.length;
+        yield private ? Uint8List(part.length) : part;
+      }
+    }
+  } finally {
+    await input.cancel();
+  }
+}
+
 /// Une image plus petite que ce seuil part telle quelle.
 const shrinkAbove = 1536 * 1024;
 
@@ -86,5 +194,4 @@ Future<Uint8List?> shrinkImage(Uint8List bytes, int max) async {
   }
 }
 
-Uint8List _jpeg((ByteBuffer, int, int) image) =>
-    img.encodeJpg(img.Image.fromBytes(width: image.$2, height: image.$3, bytes: image.$1, numChannels: 4, order: img.ChannelOrder.rgba), quality: 90);
+Uint8List _jpeg((ByteBuffer, int, int) image) => img.encodeJpg(img.Image.fromBytes(width: image.$2, height: image.$3, bytes: image.$1, numChannels: 4, order: img.ChannelOrder.rgba), quality: 90);

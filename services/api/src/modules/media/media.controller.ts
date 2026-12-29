@@ -79,6 +79,16 @@ export class MediaController {
     await this.db.updateTable('uploads').set({ status: 'received' }).where('id', '=', id).execute();
   }
 
+  /** Liste de lecture d'une vidéo hébergée. Le lecteur ne présente pas de session : le lien signé en tient lieu. */
+  @Public() @Throttle({ default: { limit: 600, ttl: 60_000 } }) @Get('streams/:guid/playlist.m3u8')
+  async playlist(@Param('guid', ParseUUIDPipe) guid: string, @Query('exp') exp = '', @Query('sig') sig = '', @Query('u') viewer = '', @Res() res: FastifyReply) {
+    if (!this.storage.verify(`stream/${guid}/playlist.m3u8`, exp, sig, viewer)) throw new Problem(403, 'invalid_link', 'Lien expiré ou invalide.');
+    if (!this.storage.stream) throw new Problem(404, 'file_not_found', 'Fichier introuvable.');
+    // Les liens de chaque définition expirent en même temps que celui-ci.
+    const playlist = await this.storage.stream.playlist(guid, Math.max(1, Number(exp) - Math.floor(Date.now() / 1000)));
+    return res.header('content-type', 'application/vnd.apple.mpegurl').header('cache-control', 'private, no-store').send(playlist);
+  }
+
   /** Lecture par lien signé. Les pièces d'identité ne passent jamais par ici. */
   @Public() @Throttle({ default: { limit: 600, ttl: 60_000 } }) @Get('media')
   async media(@Query('key') key = '', @Query('exp') exp = '', @Query('sig') sig = '', @Query('u') viewer = '', @Query('dl') dl: string | undefined, @Req() req: FastifyRequest, @Res() res: FastifyReply) {
