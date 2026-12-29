@@ -94,7 +94,7 @@ Partiel :
 - Tâches de fond : une tâche quotidienne, sans file d'attente ni Redis.
 - Surveillance : disponibilité seulement, pas d'alerte sur une erreur isolée.
 - Paiements : pas de rapprochement avec les relevés du fournisseur ; pas de prélèvement automatique chez Pay'm ni PlopPlop (un rappel est envoyé 3 jours avant la fin d'un abonnement).
-- Tests : pas d'essai sur téléphone, de parcours automatique de bout en bout ni de test de charge.
+- Tests : un parcours de bout en bout sur le serveur (`scenario.test.ts`) ; pas de parcours à l'écran, d'essai sur téléphone ni de test de charge.
 - Structure Flutter : découpage `data` / `presentation`, couche `domain` presque absente ; pas de dossier `packages/`.
 
 Écarté à la demande du propriétaire : catégories, listes de lecture, codes promo, appels audio, retrait d'argent depuis le site.
