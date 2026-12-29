@@ -2,11 +2,18 @@ package com.tidous.tidous_flutter
 
 import android.content.ComponentName
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.Color
+import android.graphics.pdf.PdfRenderer
 import android.os.Bundle
+import android.os.ParcelFileDescriptor
 import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import java.io.ByteArrayOutputStream
+import java.io.File
+import kotlin.concurrent.thread
 
 class MainActivity : FlutterActivity() {
     /** Noms identiques aux alias du manifeste. */
@@ -41,6 +48,44 @@ class MainActivity : FlutterActivity() {
                 }
                 else -> result.notImplemented()
             }
+        }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "tidous/pdf").setMethodCallHandler { call, result ->
+            val bytes = call.arguments as? ByteArray
+            if (call.method != "pages" || bytes == null) {
+                result.notImplemented()
+            } else {
+                thread {
+                    val pages = runCatching { pdfPages(bytes) }.getOrNull()
+                    runOnUiThread { if (pages == null) result.error("unreadable_pdf", null, null) else result.success(pages) }
+                }
+            }
+        }
+    }
+
+    /** Les pages d'un PDF en images : une pièce d'identité se lit dans Tidous, sans autre application. */
+    private fun pdfPages(bytes: ByteArray): List<ByteArray> {
+        val file = File.createTempFile("piece", ".pdf", cacheDir)
+        try {
+            file.writeBytes(bytes)
+            ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { descriptor ->
+                PdfRenderer(descriptor).use { pdf ->
+                    return (0 until minOf(pdf.pageCount, 10)).map { index ->
+                        pdf.openPage(index).use { page ->
+                            // 1600 points au plus grand côté : lisible une fois agrandi, sans épuiser la mémoire.
+                            val scale = 1600f / maxOf(page.width, page.height)
+                            val bitmap = Bitmap.createBitmap(maxOf(1, (page.width * scale).toInt()), maxOf(1, (page.height * scale).toInt()), Bitmap.Config.ARGB_8888)
+                            bitmap.eraseColor(Color.WHITE)
+                            page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                            val png = ByteArrayOutputStream()
+                            bitmap.compress(Bitmap.CompressFormat.PNG, 100, png)
+                            bitmap.recycle()
+                            png.toByteArray()
+                        }
+                    }
+                }
+            }
+        } finally {
+            file.delete()
         }
     }
 

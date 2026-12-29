@@ -31,7 +31,7 @@ const Map<String, List<PrivacySection>> privacySections = {
       'Votre compte : adresse e-mail, pseudo, nom affiché, date de naissance (pour vérifier que vous avez 18 ans) et mot de passe. Le mot de passe est gardé sous une forme qui ne permet pas de le relire.',
       'Si vous choisissez « Continuer avec Google », Google nous transmet votre adresse e-mail et un identifiant de ce compte Google. Nous ne recevons pas votre mot de passe Google.',
       'Si vous êtes créateur : nom légal, date de naissance et pièce d’identité, la vôtre et celle des personnes filmées. Seuls les administrateurs les consultent et chaque consultation est enregistrée.',
-      'Ce que vous faites : publications, stories, commentaires, mentions J’aime, abonnements, listes, enregistrements, historique de visionnage, commandes privées et signalements.',
+      'Ce que vous faites : publications, stories, commentaires, mentions J’aime, abonnements, enregistrements, historique de visionnage, commandes privées et signalements.',
       'Vos achats : montant, date et objet. Tidous n’enregistre aucun numéro de carte bancaire. Un créateur indique le compte sur lequel il veut être payé (MonCash, NatCash, banque, Western Union ou autre).',
     ]),
     ('Vos messages', [
@@ -55,7 +55,7 @@ const Map<String, List<PrivacySection>> privacySections = {
     ('Combien de temps', [
       'Vos données sont gardées tant que votre compte existe. Une publication supprimée est retirée du site aussitôt, et ses fichiers (vidéo, photo, vignette) sont effacés du stockage 30 jours plus tard, sauf si elle a été signalée ou retirée par la modération : une copie est alors conservée pour répondre au signalement ou à la loi.',
       'Les achats et le journal des actions de l’équipe sont gardés pour la comptabilité et la sécurité.',
-      'Quand vous supprimez votre compte, votre nom, votre e-mail, votre date de naissance, vos listes, votre historique, vos clés de messagerie et les messages que vous avez envoyés sont effacés ; votre photo de profil et votre bannière sont effacées ; vos publications et commentaires ne sont plus montrés.',
+      'Quand vous supprimez votre compte, votre nom, votre e-mail, votre date de naissance, votre historique, vos clés de messagerie et les messages que vous avez envoyés sont effacés ; votre photo de profil et votre bannière sont effacées ; vos publications et commentaires ne sont plus montrés.',
       'Restent alors : les achats et le registre des revenus (comptabilité), les pièces d’identité des créateurs et des personnes filmées, les descriptions des publications (obligations légales), les contenus et messages signalés ou retirés par la modération. Les fichiers de vos autres publications sont effacés du stockage après 30 jours. Des copies de secours de la base peuvent garder les données effacées quelques jours.',
     ]),
     ('Vos choix', [
@@ -78,7 +78,7 @@ const Map<String, List<PrivacySection>> privacySections = {
       'Your account: email address, username, display name, date of birth (to check you are 18) and password. The password is stored in a form that cannot be read back.',
       'If you choose “Continue with Google”, Google sends us your email address and an identifier for that Google account. We never receive your Google password.',
       'If you are a creator: legal name, date of birth and ID document, yours and those of the people filmed. Only administrators view them and each view is recorded.',
-      'What you do: publications, stories, comments, likes, subscriptions, playlists, saved items, watch history, private orders and reports.',
+      'What you do: publications, stories, comments, likes, subscriptions, saved items, watch history, private orders and reports.',
       'Your purchases: amount, date and item. Tidous never stores a bank card number. A creator gives the account they want to be paid on (MonCash, NatCash, bank, Western Union or other).',
     ]),
     ('Your messages', [
@@ -102,7 +102,7 @@ const Map<String, List<PrivacySection>> privacySections = {
     ('How long', [
       'Your data is kept as long as your account exists. A deleted publication is removed from the site at once, and its files (video, photo, thumbnail) are erased from storage 30 days later, unless it was reported or removed by moderation: a copy is then kept to answer the report or the law.',
       'Purchases and the log of team actions are kept for accounting and security.',
-      'When you delete your account, your name, email address, date of birth, playlists, history, messaging keys and the messages you sent are erased; your profile photo and banner are erased; your publications and comments are no longer shown.',
+      'When you delete your account, your name, email address, date of birth, history, messaging keys and the messages you sent are erased; your profile photo and banner are erased; your publications and comments are no longer shown.',
       'What remains: purchases and the earnings ledger (accounting), ID documents of creators and people filmed, publication descriptions (legal duties), content and messages reported or removed by moderation. The files of your other publications are erased from storage after 30 days. Backup copies of the database may keep erased data for a few days.',
     ]),
     ('Your choices', [
@@ -125,7 +125,7 @@ const Map<String, List<PrivacySection>> privacySections = {
       'Su cuenta: correo electrónico, seudónimo, nombre visible, fecha de nacimiento (para comprobar que tiene 18 años) y contraseña. La contraseña se guarda de forma que no puede volver a leerse.',
       'Si elige «Continuar con Google», Google nos envía su correo electrónico y un identificador de esa cuenta de Google. Nunca recibimos su contraseña de Google.',
       'Si es creador: nombre legal, fecha de nacimiento y documento de identidad, el suyo y el de las personas filmadas. Solo los administradores los consultan y cada consulta queda registrada.',
-      'Lo que usted hace: publicaciones, historias, comentarios, «me gusta», suscripciones, listas, guardados, historial, pedidos privados y denuncias.',
+      'Lo que usted hace: publicaciones, historias, comentarios, «me gusta», suscripciones, guardados, historial, pedidos privados y denuncias.',
       'Sus compras: importe, fecha y objeto. Tidous no guarda ningún número de tarjeta bancaria. Un creador indica la cuenta en la que quiere cobrar (MonCash, NatCash, banco, Western Union u otro).',
     ]),
     ('Sus mensajes', [
@@ -149,7 +149,7 @@ const Map<String, List<PrivacySection>> privacySections = {
     ('Cuánto tiempo', [
       'Sus datos se guardan mientras exista su cuenta. Una publicación eliminada se retira del sitio de inmediato y sus archivos (vídeo, foto, miniatura) se borran del almacenamiento 30 días después, salvo si fue denunciada o retirada por la moderación: en ese caso se conserva una copia para responder a la denuncia o a la ley.',
       'Las compras y el registro de acciones del equipo se guardan por contabilidad y seguridad.',
-      'Cuando elimina su cuenta, se borran su nombre, correo, fecha de nacimiento, listas, historial, claves de mensajería y los mensajes que envió; su foto de perfil y su portada se borran; sus publicaciones y comentarios dejan de mostrarse.',
+      'Cuando elimina su cuenta, se borran su nombre, correo, fecha de nacimiento, historial, claves de mensajería y los mensajes que envió; su foto de perfil y su portada se borran; sus publicaciones y comentarios dejan de mostrarse.',
       'Se conservan: las compras y el registro de ingresos (contabilidad), los documentos de identidad de los creadores y de las personas filmadas, las descripciones de las publicaciones (obligaciones legales), los contenidos y mensajes denunciados o retirados por la moderación. Los archivos de sus demás publicaciones se borran del almacenamiento a los 30 días. Las copias de seguridad de la base pueden conservar los datos borrados unos días.',
     ]),
     ('Sus opciones', [
@@ -172,7 +172,7 @@ const Map<String, List<PrivacySection>> privacySections = {
       'Sua conta: e-mail, nome de usuário, nome exibido, data de nascimento (para verificar que tem 18 anos) e senha. A senha é guardada de forma que não pode ser lida de volta.',
       'Se você escolher “Continuar com o Google”, o Google nos envia seu e-mail e um identificador dessa conta do Google. Nunca recebemos sua senha do Google.',
       'Se você é criador: nome legal, data de nascimento e documento de identidade, o seu e o das pessoas filmadas. Só os administradores os consultam e cada consulta é registrada.',
-      'O que você faz: publicações, stories, comentários, curtidas, assinaturas, listas, itens salvos, histórico, pedidos privados e denúncias.',
+      'O que você faz: publicações, stories, comentários, curtidas, assinaturas, itens salvos, histórico, pedidos privados e denúncias.',
       'Suas compras: valor, data e objeto. O Tidous não guarda nenhum número de cartão bancário. O criador indica a conta em que quer receber (MonCash, NatCash, banco, Western Union ou outro).',
     ]),
     ('Suas mensagens', [
@@ -196,7 +196,7 @@ const Map<String, List<PrivacySection>> privacySections = {
     ('Por quanto tempo', [
       'Seus dados são guardados enquanto a sua conta existir. Uma publicação apagada é retirada do site na hora, e seus arquivos (vídeo, foto, miniatura) são apagados do armazenamento 30 dias depois, salvo se ela tiver sido denunciada ou retirada pela moderação: nesse caso uma cópia é conservada para responder à denúncia ou à lei.',
       'As compras e o registro das ações da equipe são guardados para contabilidade e segurança.',
-      'Quando você exclui a conta, são apagados o seu nome, e-mail, data de nascimento, listas, histórico, chaves de mensagens e as mensagens que você enviou; sua foto de perfil e sua capa são apagadas; suas publicações e comentários deixam de ser mostrados.',
+      'Quando você exclui a conta, são apagados o seu nome, e-mail, data de nascimento, histórico, chaves de mensagens e as mensagens que você enviou; sua foto de perfil e sua capa são apagadas; suas publicações e comentários deixam de ser mostrados.',
       'Permanecem: as compras e o registro de ganhos (contabilidade), os documentos de identidade dos criadores e das pessoas filmadas, as descrições das publicações (obrigações legais), os conteúdos e mensagens denunciados ou retirados pela moderação. Os arquivos das suas outras publicações são apagados do armazenamento após 30 dias. Cópias de segurança do banco podem conservar os dados apagados por alguns dias.',
     ]),
     ('Suas escolhas', [

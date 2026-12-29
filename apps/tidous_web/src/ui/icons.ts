@@ -14,7 +14,6 @@ import i11 from '@material-design-icons/svg/outlined/videocam.svg?raw';
 import i12 from '@material-design-icons/svg/filled/bookmark_border.svg?raw';
 import i13 from '@material-design-icons/svg/filled/bookmark.svg?raw';
 import i14 from '@material-design-icons/svg/filled/history.svg?raw';
-import i15 from '@material-design-icons/svg/filled/playlist_play.svg?raw';
 import i16 from '@material-design-icons/svg/outlined/video_camera_front.svg?raw';
 import i17 from '@material-design-icons/svg/outlined/subscriptions.svg?raw';
 import i18 from '@material-design-icons/svg/outlined/photo_camera.svg?raw';
@@ -55,8 +54,6 @@ import i53 from '@material-design-icons/svg/filled/tune.svg?raw';
 import i54 from '@material-design-icons/svg/filled/send.svg?raw';
 import i55 from '@material-design-icons/svg/filled/close.svg?raw';
 import i56 from '@material-design-icons/svg/outlined/info.svg?raw';
-import i57 from '@material-design-icons/svg/filled/skip_previous.svg?raw';
-import i58 from '@material-design-icons/svg/filled/skip_next.svg?raw';
 import i59 from '@material-design-icons/svg/filled/public.svg?raw';
 import i60 from '@material-design-icons/svg/filled/chevron_right.svg?raw';
 import i61 from '@material-design-icons/svg/outlined/delete_sweep.svg?raw';
@@ -153,7 +150,6 @@ export const icons = {
   bookmark_border: i12,
   bookmark: i13,
   history: i14,
-  playlist_play: i15,
   video_camera_front_outlined: i16,
   subscriptions_outlined: i17,
   photo_camera_outlined: i18,
@@ -194,8 +190,6 @@ export const icons = {
   send: i54,
   close: i55,
   info_outline: i56,
-  skip_previous: i57,
-  skip_next: i58,
   public: i59,
   chevron_right: i60,
   delete_sweep_outlined: i61,

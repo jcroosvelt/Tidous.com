@@ -48,7 +48,7 @@ Sessions expirées : 30 jours. Événements bruts de paiement : durée légale c
 
 ## 0015 : historique et listes de lecture
 
-`watch_history` (dernier visionnage par compte et publication), `playlists` et `playlist_items`. Les publications retirées, privées ou d'un compte bloqué n'apparaissent pas dans les listes ni dans l'historique.
+`watch_history` (dernier visionnage par compte et publication), `playlists` et `playlist_items` (ces deux-là inutilisées depuis le retrait des listes, D96 ; gardées). Les publications retirées, privées ou d'un compte bloqué n'apparaissent pas dans les listes ni dans l'historique.
 
 ## 0016 : appels vidéo payants et directs
 

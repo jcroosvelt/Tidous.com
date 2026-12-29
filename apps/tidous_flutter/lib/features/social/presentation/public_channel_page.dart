@@ -11,9 +11,7 @@ import '../../auth/presentation/session_provider.dart';
 import '../../billing/data/billing.dart';
 import '../../communication/ui/call_offer_card.dart';
 import '../../home/presentation/home_page.dart';
-import '../../library/data/library.dart';
 import '../../library/presentation/common.dart';
-import '../../library/presentation/playlists_page.dart';
 import '../../messaging/data/messaging.dart';
 import '../../requests/presentation/request_widgets.dart';
 import '../../shell/presentation/nav_bar.dart';
@@ -107,13 +105,11 @@ class _PublicChannelPageState extends ConsumerState<PublicChannelPage> {
       _next = first?.next;
     }
     final videos = [...?first?.items, ..._more];
-    final lists = ref.watch(creatorPlaylistsProvider(username)).value ?? const <Playlist>[];
     final tabs = <ProfileTab>[
       (key: 'all', icon: Icons.grid_on, label: tr('Publications')),
       (key: 'videos', icon: Icons.movie_outlined, label: tr('Vidéos')),
       (key: 'shorts', icon: Icons.smart_display_outlined, label: tr('Shorts')),
       (key: 'photos', icon: Icons.photo, label: tr('Photos')),
-      if (lists.isNotEmpty) (key: 'lists', icon: Icons.playlist_play, label: tr('Listes')),
       (key: 'about', icon: Icons.info_outline, label: tr('À propos')),
     ];
     final listed = [
@@ -185,8 +181,6 @@ class _PublicChannelPageState extends ConsumerState<PublicChannelPage> {
               ProfileTabs(tabs: tabs, current: _tab, onSelect: (key) => setState(() => _tab = key)),
               if (_tab == 'about')
                 ProfileAbout(bio: c.bio, channel: c, price: price)
-              else if (_tab == 'lists')
-                SliverList.list(children: [for (final list in lists) PlaylistCard(list, showVisibility: false)])
               else if (first == null)
                 const SliverToBoxAdapter(
                   child: Padding(

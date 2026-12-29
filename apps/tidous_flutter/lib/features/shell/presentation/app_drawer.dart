@@ -22,7 +22,6 @@ class AppDrawer extends ConsumerWidget {
     ('Notifications', Icons.notifications_none, '/notifications'),
     ('Enregistrés', Icons.bookmark_border, '/enregistres'),
     ('Historique', Icons.history, '/historique'),
-    ('Listes de lecture', Icons.playlist_play, '/listes'),
     ('Ma chaîne', Icons.video_camera_front_outlined, '/chaine'),
     ('Abonnements', Icons.subscriptions_outlined, '/abonnement'),
     ('Commandes privées', Icons.photo_camera_outlined, '/commandes'),

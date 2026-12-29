@@ -10,7 +10,6 @@ import { statusLabel, useCurrency, useVideo, type Video } from '../lib/video';
 import { checkout } from '../components/checkout';
 import { Comments } from '../components/comments';
 import { FollowButton } from '../components/follow';
-import { PlaylistBar } from '../components/playlists';
 import { Player, PlayerPlaceholder } from '../components/player';
 import { VideoReportSheet } from '../components/report';
 import { Suggestions } from '../components/suggestions';
@@ -33,18 +32,18 @@ async function saveFile(url: string, photo: boolean): Promise<void> {
 }
 
 /** Lecture d'une vraie publication, par lien signé. */
-export function WatchPage({ id, playlist, user }: { id: string; playlist: string | null; user: Profile | null }) {
+export function WatchPage({ id, user }: { id: string; user: Profile | null }) {
   const query = useVideo(id);
   const video = query.data;
   return (
     <div class="screen">
       <AppBar leading={<BackButton />} />
-      {video ? <Publication key={id} video={video} playlist={playlist} user={user} /> : query.error ? <Center>{errorMessage(query.error)}</Center> : <Center><Spinner /></Center>}
+      {video ? <Publication key={id} video={video} user={user} /> : query.error ? <Center>{errorMessage(query.error)}</Center> : <Center><Spinner /></Center>}
     </div>
   );
 }
 
-function Publication({ video, playlist, user }: { video: Video; playlist: string | null; user: Profile | null }) {
+function Publication({ video, user }: { video: Video; user: Profile | null }) {
   const currency = useCurrency();
   const [reporting, setReporting] = useState(false);
   const signedIn = !!user;
@@ -149,7 +148,6 @@ function Publication({ video, playlist, user }: { video: Video; playlist: string
           ))}
         </div>
       )}
-      {playlist && signedIn && <PlaylistBar playlist={playlist} video={video.id} />}
       <h1>{video.title}</h1>
       <p class="muted" style={{ marginTop: '10px' }}>{tr(video.views > 1 ? '{0} vues' : '{0} vue', [video.views])}</p>
       <div class="author-row">

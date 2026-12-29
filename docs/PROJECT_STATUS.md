@@ -31,9 +31,9 @@ Statuts : NOT_STARTED, IN_PROGRESS, BLOCKED, TESTING, DONE.
 | 1 | Flutter : thème, routage, comptes, mot de passe, profil, appareils, cookies | TESTING | essai sur appareil |
 | 1 | Écrans de la maquette (accueil, menu, lecteur, Shorts, direct, discussion, explorer) | TESTING | branchés sur le serveur ; contenu fictif retiré |
 | 2 | Envoi de vidéos, traitement, lecture, fil des nouveautés (stockage local) | TESTING | Bunny Stream/Storage codé, jamais essayé avec un vrai compte (BLOCKED : compte requis) ; reprise d'envoi interrompu codée pour les vidéos avec Bunny |
-| 2 | Personnes filmées : pièce d’identité seule, vérifiée une fois par un administrateur | TESTING | aperçu des pièces PDF |
+| 2 | Personnes filmées : pièce d’identité seule, vérifiée une fois par un administrateur | TESTING | essai des pièces PDF sur téléphone |
 | 2 | Photos, logo incrusté, signalements, aperçu sans compte | TESTING | Bunny ; mêmes règles pour les directs |
-| 2 | Studio créateur, listes de lecture, historique | TESTING | essai sur appareil ; vrai volume |
+| 2 | Studio créateur, historique | TESTING | essai sur appareil ; vrai volume |
 | 2 | Photo de profil et bannière, reprise de lecture, publication programmée | TESTING | essai sur appareil Android ; vrai volume |
 | 3 | Prix des créateurs, accès gratuit/abonnés/payant, offres mensuelle et annuelle, téléchargement, paiement mensuel des créateurs noté en administration | IN_PROGRESS | paiement MonCash, NatCash et carte (BLOCKED : comptes marchands) ; les droits ne sont accordés que par un administrateur |
 | 2 | J’aime, commentaires, suivi, vues, recherche, chaînes publiques, Shorts | TESTING | hébergement et vrai volume ; modération des commentaires signalés |
@@ -58,8 +58,7 @@ Statuts : NOT_STARTED, IN_PROGRESS, BLOCKED, TESTING, DONE.
 - Pas de vérification d'e-mail active : l'inscription révèle qu'une adresse est déjà utilisée.
 - La politique de confidentialité est rédigée (à faire relire par un juriste ; adresse de contact à ajouter). Les conditions d'utilisation sont rédigées (à faire relire par un juriste).
 - Les fichiers d'une publication supprimée (ou d'un compte supprimé) sont effacés 30 jours après par la tâche quotidienne. Les publications supprimées avant la migration `0026` gardent leurs fichiers.
-- Une pièce d'identité en PDF s'ouvre depuis le site ; l'application Android renvoie vers le site.
-- Les listes de lecture ne peuvent plus être remplies : le bouton « Ajouter à une liste » a été retiré à la demande du propriétaire.
+- La lecture d'un PDF dans l'application Android est compilée mais pas encore essayée sur un téléphone.
 - Avec Bunny, les vidéos partent en morceaux et reprennent après une coupure ; un envoi interrompu par la fermeture de la page recommence. Pas encore essayé avec un vrai compte Bunny.
 - La base Neon « tidous » a les migrations `0001` à `0026`.
 - Appels et directs affichent « pas encore disponible » tant que LiveKit n'est pas configuré. Pas de cadeaux ni de page d'aide.

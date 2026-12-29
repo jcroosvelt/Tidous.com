@@ -21,8 +21,6 @@ import '../../features/legal/legal_pages.dart';
 import '../../features/discovery/presentation/explore_page.dart';
 import '../../features/home/presentation/home_page.dart';
 import '../../features/library/presentation/history_page.dart';
-import '../../features/library/presentation/playlist_page.dart';
-import '../../features/library/presentation/playlists_page.dart';
 import '../../features/studio/presentation/studio_page.dart';
 import '../../features/communication/data/communication.dart';
 import '../../features/communication/ui/call_page.dart';
@@ -120,9 +118,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/video/:id',
         builder: (_, state) {
           final id = state.pathParameters['id']!;
-          return AgeGate(
-            child: WatchPage(id: id, playlist: state.uri.queryParameters['liste']),
-          );
+          return AgeGate(child: WatchPage(id: id));
         },
       ),
       GoRoute(
@@ -130,11 +126,6 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, state) => AgeGate(child: PublicChannelPage(username: state.pathParameters['username']!)),
       ),
       GoRoute(path: '/historique', builder: (_, _) => const HistoryPage()),
-      GoRoute(path: '/listes', builder: (_, _) => const PlaylistsPage()),
-      GoRoute(
-        path: '/listes/:id',
-        builder: (_, state) => PlaylistPage(id: state.pathParameters['id']!),
-      ),
       GoRoute(path: '/studio', builder: (_, _) => const StudioPage()),
       GoRoute(path: '/abonnement', builder: (_, _) => const PlansPage()),
       GoRoute(path: '/tarifs', builder: (_, _) => const CreatorPricesPage()),

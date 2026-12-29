@@ -65,7 +65,6 @@ beforeAll(async () => {
   ids.message = await id('INSERT INTO messages (conversation_id, sender_id, body) VALUES ($1, $2, $3) RETURNING id', [ids.conversation, client.id, JSON.stringify({ v: 1, from: ids.session, eph: 'x', box: 'secret-chiffre', keys: {} })]);
   ids.audio = await id('INSERT INTO message_audio (conversation_id, sender_id, data) VALUES ($1, $2, $3) RETURNING id', [ids.conversation, client.id, 'A'.repeat(64)]);
   await sql.query('INSERT INTO key_backups (user_id, salt, box) VALUES ($1, $2, $3)', [client.id, 'A'.repeat(24), 'B'.repeat(64)]);
-  ids.playlist = await id("INSERT INTO playlists (user_id, title, public) VALUES ($1, 'Liste secrète', false) RETURNING id", [client.id]);
   await sql.query('INSERT INTO watch_history (user_id, video_id) VALUES ($1, $2)', [client.id, ids.publicVideo]);
   await sql.query('INSERT INTO saved_videos (user_id, video_id) VALUES ($1, $2)', [client.id, ids.publicVideo]);
   ids.order = await id("INSERT INTO orders (buyer_user_id, kind, creator_id, months, amount_minor, currency, amount_usd, commission_bps, provider, idempotency_key) VALUES ($1, 'creator', $2, 1, 500, 'USD', 500, 2000, 'sandbox', 'cle-du-client') RETURNING id", [client.id, channel]);
@@ -86,7 +85,7 @@ describe('isolation des comptes', () => {
     }
     // Toute nouvelle route ouverte doit être ajoutée ici en connaissance de cause.
     expect(open.sort()).toEqual([
-      'GET /health', 'GET /v1/addresses/resolve', 'GET /v1/communication/config', 'GET /v1/consents/cookies', 'GET /v1/context', 'GET /v1/creators', 'GET /v1/creators/:username', 'GET /v1/creators/:username/playlists', 'GET /v1/exchange-rate', 'GET /v1/media', 'GET /v1/payments/config', 'GET /v1/pictures/:username/:kind', 'GET /v1/plans', 'GET /v1/playlists/:id', 'GET /v1/profiles/:username',
+      'GET /health', 'GET /v1/addresses/resolve', 'GET /v1/communication/config', 'GET /v1/consents/cookies', 'GET /v1/context', 'GET /v1/creators', 'GET /v1/creators/:username', 'GET /v1/exchange-rate', 'GET /v1/media', 'GET /v1/payments/config', 'GET /v1/pictures/:username/:kind', 'GET /v1/plans', 'GET /v1/profiles/:username',
       'GET /v1/share/:token', 'GET /v1/videos', 'GET /v1/videos/:id', 'GET /v1/videos/:id/comments', 'POST /v1/auth/google', 'POST /v1/auth/login', 'POST /v1/auth/password/forgot', 'POST /v1/auth/password/reset',
       'POST /v1/auth/refresh', 'POST /v1/auth/register', 'POST /v1/auth/verify-email/confirm', 'POST /v1/auth/verify-email/request', 'POST /v1/payments/webhooks/:provider', 'POST /v1/videos/:id/reports', 'POST /v1/webhooks/bunny', 'PUT /v1/consents/cookies',
     ]);
@@ -96,7 +95,6 @@ describe('isolation des comptes', () => {
     const refused: [Method, string][] = [
       ['GET', `/v1/conversations/${ids.conversation}`],
       ['GET', `/v1/conversations/${ids.conversation}/audio/${ids.audio}`],
-      ['GET', `/v1/playlists/${ids.playlist}`],
       ['GET', `/v1/videos/${ids.privateVideo}`],
       ['GET', `/v1/videos/${ids.delivered}`],
       ['GET', `/v1/videos/${ids.privateVideo}/comments`],
@@ -110,7 +108,7 @@ describe('isolation des comptes', () => {
         expect(res.statusCode).toBeLessThan(500);
       }
       // Les listes ne contiennent que les données du compte connecté.
-      for (const path of ['/v1/conversations', '/v1/history', '/v1/videos/saved', '/v1/playlists', '/v1/orders/mine', '/v1/subscriptions/mine', '/v1/custom-requests', '/v1/notifications', '/v1/videos/mine', '/v1/communication/calls']) {
+      for (const path of ['/v1/conversations', '/v1/history', '/v1/videos/saved', '/v1/orders/mine', '/v1/subscriptions/mine', '/v1/custom-requests', '/v1/notifications', '/v1/videos/mine', '/v1/communication/calls']) {
         const res = await call('GET', path, who.token);
         expect(res.statusCode, `${path} → ${res.body}`).toBe(200);
         expect(res.json().items, path).toEqual([]);
@@ -144,9 +142,6 @@ describe('isolation des comptes', () => {
       ['POST', `/v1/videos/${ids.privateVideo}/comments`, { body: 'coucou' }],
       ['PUT', `/v1/comments/${ids.comment}`, { body: 'réécrit' }],
       ['DELETE', `/v1/comments/${ids.comment}`],
-      ['PUT', `/v1/playlists/${ids.playlist}`, { title: 'Volée', public: false }],
-      ['DELETE', `/v1/playlists/${ids.playlist}`],
-      ['PUT', `/v1/playlists/${ids.playlist}/videos/${ids.publicVideo}`, { present: true }],
       ['POST', `/v1/subscriptions/${ids.subscription}/cancel`],
       ['POST', `/v1/payments/sandbox/${ids.order}`, { outcome: 'succeeded' }],
       ['POST', `/v1/custom-requests/${ids.request}/quote`, { priceUsd: 100, priceHtg: 1000, days: 1 }],
@@ -176,16 +171,15 @@ describe('isolation des comptes', () => {
       (SELECT deleted_at FROM videos WHERE id = $2) AS deleted,
       (SELECT comments_enabled FROM videos WHERE id = $2) AS comments_enabled,
       (SELECT body FROM video_comments WHERE id = $3 AND deleted_at IS NULL) AS comment,
-      (SELECT title FROM playlists WHERE id = $4) AS playlist,
-      (SELECT status FROM orders WHERE id = $5) AS "order",
-      (SELECT status FROM subscriptions WHERE id = $6) AS subscription,
-      (SELECT status FROM custom_requests WHERE id = $7) AS request,
-      (SELECT status FROM communication_sessions WHERE id = $8) AS call,
-      (SELECT count(*)::int FROM watch_history WHERE user_id = $9) AS history,
-      (SELECT count(*)::int FROM notifications WHERE user_id = $10 AND read_at IS NULL) AS unread,
+      (SELECT status FROM orders WHERE id = $4) AS "order",
+      (SELECT status FROM subscriptions WHERE id = $5) AS subscription,
+      (SELECT status FROM custom_requests WHERE id = $6) AS request,
+      (SELECT status FROM communication_sessions WHERE id = $7) AS call,
+      (SELECT count(*)::int FROM watch_history WHERE user_id = $8) AS history,
+      (SELECT count(*)::int FROM notifications WHERE user_id = $9 AND read_at IS NULL) AS unread,
       (SELECT count(*)::int FROM message_audio) AS audios`,
-    [ids.session, ids.publicVideo, ids.comment, ids.playlist, ids.order, ids.subscription, ids.request, ids.call, client.id, alice.id])).toEqual({
-      revoked: null, title: 'Titre public', deleted: null, comments_enabled: true, comment: 'Commentaire du client', playlist: 'Liste secrète', order: 'pending',
+    [ids.session, ids.publicVideo, ids.comment, ids.order, ids.subscription, ids.request, ids.call, client.id, alice.id])).toEqual({
+      revoked: null, title: 'Titre public', deleted: null, comments_enabled: true, comment: 'Commentaire du client', order: 'pending',
       subscription: 'active', request: 'delivered', call: 'ringing', history: 1, unread: unreadBefore, audios: 1,
     });
   });
@@ -194,7 +188,6 @@ describe('isolation des comptes', () => {
     expect((await call('GET', `/v1/conversations/${ids.conversation}`, client.token)).statusCode).toBe(200);
     expect((await call('GET', `/v1/videos/${ids.delivered}`, client.token)).statusCode).toBe(200);
     expect((await call('GET', `/v1/videos/${ids.privateVideo}`, alice.token)).statusCode).toBe(200);
-    expect((await call('GET', `/v1/playlists/${ids.playlist}`, client.token)).statusCode).toBe(200);
   });
 });
 

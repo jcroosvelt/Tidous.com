@@ -26,11 +26,8 @@ class VideoThumbnail extends StatelessWidget {
 }
 
 class VideoTile extends StatelessWidget {
-  const VideoTile(this.video, {super.key, this.showStatus = false, this.playlist});
+  const VideoTile(this.video, {super.key, this.showStatus = false});
   final Video video;
-
-  /// Liste en cours de lecture.
-  final String? playlist;
   final bool showStatus;
 
   @override
@@ -53,7 +50,7 @@ class VideoTile extends StatelessWidget {
       style: TextStyle(color: showStatus && video.status != 'published' ? const Color(0xFFFFC300) : TidousColors.muted, fontSize: 12),
     ),
     trailing: video.locked ? const Icon(Icons.lock_outline, size: 18, color: TidousColors.pink) : null,
-    onTap: () => context.push(playlist == null ? '/video/${video.id}' : '/video/${video.id}?liste=$playlist'),
+    onTap: () => context.push('/video/${video.id}'),
   );
 }
 

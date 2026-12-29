@@ -1,6 +1,6 @@
 import { useEffect } from 'preact/hooks';
 import { tr, language } from './lib/i18n';
-import { guard, isAccountPage, location, replace } from './lib/router';
+import { go, guard, isAccountPage, location, replace } from './lib/router';
 import { session, signedBefore, type Profile } from './lib/session';
 import { useSignal } from './lib/store';
 import { Checkout } from './components/checkout';
@@ -21,7 +21,7 @@ import { OrdersPage } from './pages/orders';
 import { PublishPage } from './pages/publish';
 import { EditVideoPage, StudioPage } from './pages/studio';
 import { DeleteAccountPage, EditProfilePage, IconPage, PasswordPage, SessionsPage, SettingsPage } from './pages/account';
-import { HistoryPage, PlaylistPage, PlaylistsPage, SavedPage } from './pages/library';
+import { HistoryPage, SavedPage } from './pages/library';
 import { MyChannelPage } from './pages/my-channel';
 import { BlockedPage, NotificationChoicesPage } from './pages/preferences';
 import { NotificationsPage } from './pages/notifications';
@@ -33,7 +33,7 @@ import { HomePage } from './pages/home';
 import { SharedPage } from './pages/shared';
 import { Splash } from './pages/splash';
 import { WatchPage } from './pages/watch';
-import { AppBar, BackButton, Center, Toasts } from './ui/ui';
+import { Brand, Button, Toasts } from './ui/ui';
 
 function Page({ path, query, user }: { path: string; query: URLSearchParams; user: Profile | null }) {
   const [, first = '', second] = path.split('/').map(decodeURIComponent);
@@ -51,7 +51,7 @@ function Page({ path, query, user }: { path: string; query: URLSearchParams; use
     case 'video': {
       if (!second) break;
       // Les identifiants numériques désignent le contenu de démonstration.
-      return <WatchPage key={second} id={second} playlist={query.get('liste')} user={user} />;
+      return <WatchPage key={second} id={second} user={user} />;
     }
     case 'c':
       if (!second) break;
@@ -63,8 +63,6 @@ function Page({ path, query, user }: { path: string; query: URLSearchParams; use
       return <SavedPage />;
     case 'historique':
       return <HistoryPage />;
-    case 'listes':
-      return second ? <PlaylistPage key={second} id={second} /> : <PlaylistsPage />;
     case 'notifications':
       return <NotificationsPage />;
     case 'shorts':
@@ -126,13 +124,20 @@ function Page({ path, query, user }: { path: string; query: URLSearchParams; use
         return <CallsPage />;
     }
   }
-  return (
-    <div class="screen">
-      <AppBar leading={<BackButton />} />
-      <Center>{tr('Pas encore disponible.')}</Center>
-    </div>
-  );
+  return <NotFound />;
 }
+
+const NotFound = () => (
+  <div class="screen">
+    <main class="not-found">
+      <Brand height={56} />
+      <strong class="pink">404</strong>
+      <h1>{tr('Cette page n’existe pas')}</h1>
+      <p>{tr('L’adresse est mal écrite, ou la page a été retirée.')}</p>
+      <Button onClick={() => go('/')}>{tr('Retour à l’accueil')}</Button>
+    </main>
+  </div>
+);
 
 export function App() {
   const current = useSignal(language);

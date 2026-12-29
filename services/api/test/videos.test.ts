@@ -616,7 +616,7 @@ describe('paiement des créateurs', () => {
 });
 
 describe('bibliothèque et Studio', () => {
-  it('garde l’historique, gère les listes et laisse le créateur modifier sans échapper aux mots surveillés', async () => {
+  it('garde l’historique et laisse le créateur modifier sans échapper aux mots surveillés', async () => {
     const own = (await performer(author, '1990-01-01', true)).json();
     if (own.id) await decide('performers', own.id, admin);
     const id = (await submit(author, [], true)).json().id;
@@ -630,21 +630,6 @@ describe('bibliothèque et Studio', () => {
     expect((await call('DELETE', `/v1/history/${id}`, reader)).statusCode).toBe(204);
     expect(await history()).not.toContain(id);
 
-    // Liste privée pour tous ; liste publique réservée aux créateurs.
-    expect((await call('POST', '/v1/playlists', reader, { title: 'Publique', public: true })).json().code).toBe('creator_required');
-    const list = (await call('POST', '/v1/playlists', reader, { title: 'À revoir', public: false })).json().id;
-    expect((await call('PUT', `/v1/playlists/${list}/videos/${id}`, reader, { present: true })).statusCode).toBe(204);
-    expect((await call('GET', `/v1/playlists?video=${id}`, reader)).json().items).toMatchObject([{ id: list, count: 1, contains: true }]);
-    expect((await call('GET', `/v1/playlists/${list}`, reader)).json().items).toHaveLength(1);
-    expect((await call('GET', `/v1/playlists/${list}`, author)).statusCode).toBe(404);
-    expect((await call('PUT', `/v1/playlists/${list}/videos/${id}`, author, { present: true })).statusCode).toBe(404);
-    expect((await call('DELETE', `/v1/playlists/${list}`, author)).statusCode).toBe(404);
-    expect((await call('POST', '/v1/playlists', author, { title: 'Mineur', public: true })).json().code).toBe('title_flagged');
-    const shared = (await call('POST', '/v1/playlists', author, { title: 'Le meilleur', public: true })).json().id;
-    await call('PUT', `/v1/playlists/${shared}/videos/${id}`, author, { present: true });
-    expect((await call('GET', '/v1/creators/auteur/playlists')).json().items).toMatchObject([{ id: shared, count: 1 }]);
-    expect((await call('GET', `/v1/playlists/${shared}`)).json()).toMatchObject({ mine: false, owner: 'auteur' });
-
     // Studio : réservé au créateur ; lui seul modifie.
     expect((await call('GET', '/v1/creator/studio', reader)).statusCode).toBe(403);
     expect((await call('GET', '/v1/creator/studio', author)).json().publications).toBeGreaterThan(0);
@@ -657,7 +642,6 @@ describe('bibliothèque et Studio', () => {
     expect(await state()).toMatchObject({ title: 'Nouveau titre', status: 'published' });
     expect((await edit({ description: 'avec un enfant' })).statusCode).toBe(204);
     expect((await state()).status).toBe('in_review');
-    expect((await call('GET', `/v1/playlists/${shared}`)).json().items).toHaveLength(0);
     const report = (await call('GET', '/v1/moderation/queue', admin)).json().reports.find((r: { video: { id: string } }) => r.video.id === id);
     await decide('reports', report.id, admin, false);
     expect(await state()).toMatchObject({ status: 'published', publishedAt: before });

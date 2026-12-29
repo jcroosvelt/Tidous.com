@@ -9,7 +9,6 @@ import { CallOfferCard } from '../components/call-offer';
 import { startConversation } from '../lib/messaging';
 import { run } from './library';
 import { FollowButton, subscribeTo, useChannel } from '../components/follow';
-import type { Playlist } from '../components/playlists';
 import { RequestCard } from './orders';
 import { AppBar, BackButton, Button, Center, Confirm, Icon, IconButton, Menu, Spinner, Tile, toast } from '../ui/ui';
 import { pictureReasons, ReportSheet } from '../components/report';
@@ -51,7 +50,6 @@ export function PublicChannelPage({ username, signedIn }: { username: string; si
   const channel = query.data;
   const currency = useCurrency();
   const published = usePublications(username);
-  const lists = useQuery(`playlists:creator:${username}`, () => api<{ items: Playlist[] }>('GET', `/v1/creators/${encodeURIComponent(username)}/playlists`)).data?.items ?? [];
   // Sur son propre profil, on veut les boutons de gestion.
   useEffect(() => {
     if (channel?.self) replace('/chaine');
@@ -80,7 +78,6 @@ export function PublicChannelPage({ username, signedIn }: { username: string; si
     { key: 'videos', icon: 'movie_outlined', label: tr('Vidéos') },
     { key: 'shorts', icon: 'smart_display_outlined', label: tr('Shorts') },
     { key: 'photos', icon: 'photo', label: tr('Photos') },
-    ...(lists.length ? [{ key: 'lists', icon: 'playlist_play' as const, label: tr('Listes') }] : []),
     { key: 'about', icon: 'info_outline', label: tr('À propos') },
   ];
   const listed = published.videos.filter((v) => (tab === 'videos' ? v.kind === 'video' && !v.short : tab === 'shorts' ? v.short : tab === 'photos' ? v.kind === 'photo' : true));
@@ -125,12 +122,6 @@ export function PublicChannelPage({ username, signedIn }: { username: string; si
         <ProfileTabs tabs={tabs} current={tab} onSelect={setTab} />
         {tab === 'about' ? (
           <ProfileAbout user={channel} channel={channel} price={price} />
-        ) : tab === 'lists' ? (
-          lists.map((list) => (
-            <div key={list.id} class="card">
-              <Tile leading={<Icon name="playlist_play" size={30} color="var(--pink)" />} title={list.title} subtitle={tr(list.count > 1 ? '{0} vidéos' : '{0} vidéo', [list.count])} onClick={() => go(`/listes/${list.id}`)} />
-            </div>
-          ))
         ) : !published.loaded ? (
           <Center>
             <Spinner />

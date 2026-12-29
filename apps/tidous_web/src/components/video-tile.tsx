@@ -13,12 +13,12 @@ export function Thumbnail({ url }: { url: string | null }) {
   );
 }
 
-export function VideoTile({ video, showStatus, playlist }: { video: Video; showStatus?: boolean; playlist?: string }) {
+export function VideoTile({ video, showStatus }: { video: Video; showStatus?: boolean }) {
   const parts = [showStatus ? statusLabel(video) : `@${video.author}`, video.isStory && tr('Story'), video.kind === 'photo' ? tr('Photo') : durationLabel(video), video.access !== 'free' && accessLabel(video)];
   return (
     <Tile
       class="video-tile"
-      onClick={() => go(playlist ? `/video/${video.id}?liste=${playlist}` : `/video/${video.id}`)}
+      onClick={() => go(`/video/${video.id}`)}
       leading={<Thumbnail url={video.thumbnailUrl} />}
       title={<span class="ellipsis" style={{ display: 'block' }}>{video.groupCount > 1 ? `${video.title} (+${video.groupCount - 1})` : video.title}</span>}
       subtitle={<span class={showStatus && video.status !== 'published' ? 'tile-subtitle pending' : 'tile-subtitle'}>{parts.filter(Boolean).join(' • ')}</span>}

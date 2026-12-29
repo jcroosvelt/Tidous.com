@@ -48,7 +48,6 @@ export function Drawer({ user }: { user: Profile }) {
     [tr('Notifications'), 'notifications_none', '/notifications'],
     [tr('Enregistrés'), 'bookmark_border', '/enregistres'],
     [tr('Historique'), 'history', '/historique'],
-    [tr('Listes de lecture'), 'playlist_play', '/listes'],
     [tr('Ma chaîne'), 'video_camera_front_outlined', '/chaine'],
     [tr('Abonnements'), 'subscriptions_outlined', '/abonnement'],
     [tr('Commandes privées'), 'photo_camera_outlined', '/commandes'],

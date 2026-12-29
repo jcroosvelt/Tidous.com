@@ -55,7 +55,7 @@
 | D49 | La liste de départ des mots surveillés couvre le français, le créole, l'anglais, l'espagnol et le portugais ; tous les mots s'appliquent à toute publication, quelle que soit la langue (migration 0014) |
 | D50 | Un lien partagé s'ouvre dans l'application Android si elle est installée (liens d'application sur `tidous.com`) ; actif seulement avec le domaine et la clé de signature |
 | D51 | Historique séparé des vues : l'effacer ne change pas les compteurs |
-| D52 | Tout compte connecté a des listes de lecture privées ; seul un créateur vérifié peut en rendre une publique, et son titre refuse les mots surveillés |
+| D52 | (Remplacée par D96.) Tout compte connecté a des listes de lecture privées ; seul un créateur vérifié peut en rendre une publique, et son titre refuse les mots surveillés |
 | D53 | Un titre ou une légende modifiés repassent par les mots surveillés : la publication quitte le fil jusqu'à la décision de l'administration ; sa date de mise en ligne est conservée |
 | D54 | Une modification s'applique à tous les médias publiés ensemble |
 
@@ -148,3 +148,5 @@ Le moteur de Flutter Web pèse environ 3 Mo compressés. La porte d'âge est don
 | D93 | Notifications coupées par famille (nouveautés, commentaires, J'aime, fans), filtrées à la lecture : rien n'est perdu si on les réactive. Paiements, commandes et modération arrivent toujours. |
 | D94 | Bouton « Ajouter à une liste » retiré de la page de lecture (demande du propriétaire). Les listes existantes restent lisibles. |
 | D95 | Page de profil façon réseau social : couverture, photo, compteurs (publications, fans, J’aime reçus, comptes suivis), date d'inscription, boutons, onglets et grille de vignettes. Les compteurs et le mois d'inscription sont visibles des autres comptes (politique de confidentialité mise à jour). L'onglet « En direct » de son propre profil, toujours vide, est retiré. |
+| D96 | Listes de lecture retirées du site, de l'application et de l'API (demande du propriétaire). Les tables restent en base, vides en production au moment du retrait ; « Enregistrés » et « Historique » restent. |
+| D97 | Aucune page de l'application Android ne renvoie vers le site ni n'ouvre un navigateur (connexion Google exceptée). Les pièces d'identité PDF s'affichent dans l'application, dessinées par Android (10 pages au plus), sans bibliothèque ajoutée. |

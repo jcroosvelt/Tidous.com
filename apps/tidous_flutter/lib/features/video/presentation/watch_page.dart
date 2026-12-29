@@ -14,7 +14,6 @@ import '../../../core/widgets/ui.dart';
 import '../../auth/presentation/session_provider.dart';
 import '../../billing/data/billing.dart';
 import '../../home/presentation/home_page.dart';
-import '../../library/presentation/playlist_page.dart';
 import '../../social/data/social.dart';
 import '../../social/presentation/comments_section.dart';
 import '../../social/presentation/follow_button.dart';
@@ -37,11 +36,8 @@ final saverProvider = Provider<Future<void> Function(String url, bool photo)>(
 );
 
 class WatchPage extends ConsumerWidget {
-  const WatchPage({super.key, required this.id, this.playlist});
+  const WatchPage({super.key, required this.id});
   final String id;
-
-  /// Liste de lecture en cours.
-  final String? playlist;
 
   /// Un abonné télécharge ; les autres sont envoyés vers les offres. C'est le serveur qui décide.
   /// Le dépôt est lu maintenant : le lecteur envoie aussi la position en se fermant.
@@ -230,7 +226,6 @@ class WatchPage extends ConsumerWidget {
                             ),
                           ),
                         ),
-                      if (playlist != null && signedIn) PlaylistBar(playlist: playlist!, video: video.id),
                       const SizedBox(height: 14),
                       Text(video.title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
                       const SizedBox(height: 10),

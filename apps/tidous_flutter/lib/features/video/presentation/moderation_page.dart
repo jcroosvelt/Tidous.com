@@ -17,6 +17,7 @@ import '../../auth/presentation/session_provider.dart';
 import '../../billing/presentation/admin_offers.dart';
 import '../../social/presentation/comments_section.dart';
 import '../data/video_repository.dart';
+import 'pdf_viewer.dart';
 import 'report_sheet.dart';
 import 'account_moderation.dart';
 import 'video_tile.dart';
@@ -54,14 +55,17 @@ class ModerationPage extends ConsumerWidget {
           ? null
           : () => run(() async {
               final bytes = await ref.read(videoRepositoryProvider).document(file['id'] as String);
+              if (file['mime'] == 'application/pdf') {
+                final pages = await ref.read(pdfPagesProvider)(bytes);
+                if (!context.mounted) return;
+                if (pages != null) return showPdf(context, label, pages);
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Ce PDF ne peut pas être lu.'))));
+                return;
+              }
               if (!context.mounted) return;
               await showDialog<void>(
                 context: context,
-                builder: (context) => Dialog(
-                  child: file['mime'] == 'application/pdf'
-                      ? Padding(padding: EdgeInsets.all(24), child: Text(tr('Document PDF : ouvrez-le depuis le site Tidous, dans l’administration.')))
-                      : InteractiveViewer(child: Image.memory(bytes)),
-                ),
+                builder: (context) => Dialog(child: InteractiveViewer(child: Image.memory(bytes))),
               );
             }),
     );
