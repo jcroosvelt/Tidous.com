@@ -53,7 +53,7 @@ Statuts : NOT_STARTED, IN_PROGRESS, BLOCKED, TESTING, DONE.
 | 3 | Taux de change, commission de la plateforme (réglages) | TESTING | la commission ne sera prélevée qu'avec les paiements |
 | 2 | Protection : téléchargement, captures, partage d'une heure, icônes discrètes | TESTING | essai sur un appareil Android ; DRM chez l'hébergeur vidéo |
 | 1 | Connexion Google dans l'application Android | TESTING | essai sur téléphone avec l'APK signé par la clé définitive |
-| 4 | Notifications sur le téléphone (application Android) | TESTING | clé `FIREBASE_SERVICE_ACCOUNT` dans Vercel à contrôler ; essai sur téléphone avec l'APK ; le site n'en a pas |
+| 4 | Notifications sur le téléphone (application Android) | TESTING | clé `FIREBASE_SERVICE_ACCOUNT` dans Vercel à contrôler ; essai sur téléphone avec l'APK ; site (Web Push) : essai sur un vrai navigateur après mise en ligne |
 | 5 | Directs et appels vidéo payants (LiveKit) | TESTING | LiveKit activé en production le 29/12/2026, direct réel pas encore constaté ; essai sur téléphone et réseau mobile ; sonnerie application fermée ; paiement réel |
 | 6 | Production : surveillance, sauvegarde, CI, accessibilité, conditions, suppression de compte | TESTING | liste de [PRODUCTION.md](PRODUCTION.md) : plan Vercel, juriste, Bunny, comptes marchands, e-mail, domaine |
 
@@ -87,7 +87,7 @@ Non codé :
 - Écrans de vérification de l'adresse e-mail (les routes existent).
 - Modifier ou supprimer un message envoyé.
 - Effacement automatique des logos déjà présents dans une vidéo envoyée.
-- Sonnerie d'un appel quand l'application est fermée ; notifications sur le site.
+- Sonnerie d'un appel quand l'application est fermée.
 
 Partiel :
 

@@ -1,11 +1,11 @@
 import 'reflect-metadata';
-import { generateKeyPairSync } from 'node:crypto';
+import { createDecipheriv, createECDH, generateKeyPairSync, hkdfSync, randomBytes } from 'node:crypto';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { jwtVerify } from 'jose';
 import pg from 'pg';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadConfig } from '../src/config/env.js';
 import { createApp } from '../src/create-app.js';
 import { migrate } from '../src/database/migrate.js';
@@ -54,6 +54,10 @@ async function account(name: string) {
   return { token: res.json().accessToken as string, refresh: res.json().refreshToken as string, id };
 }
 type Account = Awaited<ReturnType<typeof account>>;
+async function account_again() {
+  const res = await call('POST', '/v1/auth/login', undefined, { email: 'lea@example.test', password: 'mot-de-passe-long' });
+  return { ...lea, token: res.json().accessToken as string, refresh: res.json().refreshToken as string };
+}
 let lea: Account, max: Account, nina: Account;
 const phone = (name: string) => `jeton-du-telephone-de-${name}:APA91b`;
 const register = (who: Account, name: string, extra: object = {}) => call('POST', '/v1/push', who.token, { token: phone(name), language: 'fr', ...extra });
@@ -140,5 +144,87 @@ describe('notifications sur le téléphone', () => {
     await call('DELETE', '/v1/creators/lea/follow', max.token);
     await follow(max, 'lea');
     expect(sent).toEqual([]);
+  });
+});
+
+/** Un faux navigateur : ses clés, et la lecture de ce qu'il reçoit (RFC 8291), sans la bibliothèque d'envoi. */
+function browser(name: string) {
+  const keys = createECDH('prime256v1');
+  keys.generateKeys();
+  const auth = randomBytes(16);
+  const endpoint = `https://fcm.googleapis.com/fcm/send/${name}`;
+  const subscription = { endpoint, p256dh: keys.getPublicKey().toString('base64url'), auth: auth.toString('base64url') };
+  const read = (body: Buffer) => {
+    const salt = body.subarray(0, 16);
+    const server = body.subarray(21, 21 + body[20]!);
+    const info = Buffer.concat([Buffer.from('WebPush: info\0'), keys.getPublicKey(), server]);
+    const ikm = Buffer.from(hkdfSync('sha256', keys.computeSecret(server), auth, info, 32));
+    const derive = (label: string, length: number) => Buffer.from(hkdfSync('sha256', ikm, salt, `Content-Encoding: ${label}\0`, length));
+    const cipher = body.subarray(21 + server.length);
+    const open = createDecipheriv('aes-128-gcm', derive('aes128gcm', 16), derive('nonce', 12));
+    open.setAuthTag(cipher.subarray(cipher.length - 16));
+    const plain = Buffer.concat([open.update(cipher.subarray(0, cipher.length - 16)), open.final()]);
+    return JSON.parse(plain.subarray(0, plain.lastIndexOf(2)).toString()) as { body: string; data: Record<string, string> };
+  };
+  return { ...subscription, read };
+}
+
+describe('notifications sur le site', () => {
+  const service = vi.fn<(url: string, init: { headers: Record<string, string>; body: Uint8Array }) => Promise<Response>>(async () => new Response(null, { status: 201 }));
+  const real = globalThis.fetch;
+  beforeAll(() => {
+    vi.stubGlobal('fetch', (url: string | URL, init?: RequestInit) => (String(url).startsWith('https://fcm.googleapis.com/') ? service(String(url), init as never) : real(url, init)));
+  });
+  afterAll(() => void vi.unstubAllGlobals());
+  beforeEach(() => service.mockClear());
+  const enable = (who: Account, b: ReturnType<typeof browser>, extra: object = {}) => call('POST', '/v1/push/web', who.token, { endpoint: b.endpoint, p256dh: b.p256dh, auth: b.auth, language: 'es', ...extra });
+  const stored = async () => (await sql.query('SELECT endpoint FROM web_push_subscriptions')).rows.length;
+  const again = async () => {
+    await sql.query('DELETE FROM notifications');
+    await call('DELETE', '/v1/creators/lea/follow', max.token);
+    await follow(max, 'lea');
+  };
+
+  it('refuse toute adresse qui n’est pas un service de notification', async () => {
+    const owner = await account('owen');
+    const b = browser('a');
+    for (const endpoint of ['http://fcm.googleapis.com/x', 'https://127.0.0.1/x', 'https://example.test/x', 'https://fcm.googleapis.com.example.test/x', 'https://fcm.googleapis.com:8443/x'])
+      expect((await enable(owner, b, { endpoint })).statusCode, endpoint).toBe(400);
+    expect((await enable(owner, b, { p256dh: 'court' })).statusCode).toBe(400);
+    expect(await stored()).toBe(0);
+    expect((await call('GET', '/v1/push/web')).json().key).toMatch(/^[A-Za-z0-9_-]{87}$/);
+  });
+
+  it('chiffre le texte pour le seul navigateur, dans sa langue', async () => {
+    lea = await account_again();
+    const b = browser('lea');
+    expect((await enable(lea, b)).statusCode).toBe(204);
+    await again();
+    expect(service).toHaveBeenCalledTimes(1);
+    const [url, init] = service.mock.calls[0]!;
+    expect(url).toBe(b.endpoint);
+    const { key } = (await call('GET', '/v1/push/web')).json() as { key: string };
+    expect(init.headers.Authorization).toMatch(new RegExp(`^vapid t=[^,]+, k=${key}$`));
+    expect(Buffer.from(init.body).includes('max')).toBe(false);
+    expect(b.read(Buffer.from(init.body))).toMatchObject({ body: '@max le sigue.', data: { kind: 'follow', actor: 'max' } });
+  });
+
+  it('oublie un navigateur qui a retiré son autorisation', async () => {
+    service.mockResolvedValueOnce(new Response(null, { status: 410 }));
+    await again();
+    expect(await stored()).toBe(0);
+  });
+
+  it('s’arrête quand on le coupe ou qu’on se déconnecte', async () => {
+    const b = browser('lea-2');
+    await enable(lea, b);
+    await call('DELETE', '/v1/push/web', nina.token, { endpoint: b.endpoint });
+    expect(await stored()).toBe(1);
+    await call('DELETE', '/v1/push/web', lea.token, { endpoint: b.endpoint });
+    expect(await stored()).toBe(0);
+    await enable(lea, b);
+    await call('POST', '/v1/auth/logout', lea.token, { refreshToken: lea.refresh });
+    await again();
+    expect(service).not.toHaveBeenCalled();
   });
 });

@@ -1,5 +1,6 @@
 import { accept, api, forget, restore } from './api';
 import { forgetKey } from './messaging';
+import { forgetPush } from './push';
 import { storedValue, storeValue } from './i18n';
 import { resetQueries } from './query';
 import { signal } from './store';
@@ -51,6 +52,7 @@ export const googleLogin = (body: { credential: string; password?: string; usern
   open('/v1/auth/google', body);
 
 export async function logout(): Promise<void> {
+  await forgetPush().catch(() => {});
   try {
     await api('POST', '/v1/auth/logout');
   } catch {

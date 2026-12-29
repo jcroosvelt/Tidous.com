@@ -37,6 +37,7 @@ import { HomePage } from './pages/home';
 import { SharedPage } from './pages/shared';
 import { Splash } from './pages/splash';
 import { WatchPage } from './pages/watch';
+import { pushSupported, syncPush } from './lib/push';
 import { Brand, Button, Toasts } from './ui/ui';
 
 function Page({ path, query, user }: { path: string; query: URLSearchParams; user: Profile | null }) {
@@ -160,6 +161,15 @@ export function App() {
 
   useEffect(() => void (document.documentElement.lang = current), [current]);
   useEffect(() => (user ? listen() : undefined), [user?.id]);
+  useEffect(() => void (user && syncPush(user.id)), [user?.id, current]);
+  // Une notification touchée alors que le site est ouvert : on va à sa page.
+  useEffect(() => {
+    if (!pushSupported()) return;
+    const open = (event: MessageEvent<{ open?: string }>) => event.data?.open && go(event.data.open);
+    navigator.serviceWorker.addEventListener('message', open);
+    navigator.serviceWorker.startMessages();
+    return () => navigator.serviceWorker.removeEventListener('message', open);
+  }, []);
   // Tant que la session n'est pas connue, on ne renvoie personne ailleurs.
   const redirect = loading ? null : guard(!!user, path);
   useEffect(() => void (redirect && replace(redirect)), [redirect]);

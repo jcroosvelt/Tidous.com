@@ -105,3 +105,7 @@ Sessions expirées : 30 jours. Événements bruts de paiement : durée légale c
 ## 0030 : protections de l'argent
 
 `sessions.confirmed_at` (mot de passe redonné). Déclencheurs : pas d'effacement dans `orders`, `payment_transactions` ; `creator_payouts` et `audit_logs` ni modifiés ni effacés.
+
+## 0031 : notifications du site
+
+`web_push_subscriptions` : adresse de notification du navigateur, ses clés, compte, session, langue ; effacés avec la session ou le compte. Migration à appliquer à la base Neon avant la mise en ligne du serveur.

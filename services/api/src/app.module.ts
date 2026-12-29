@@ -40,6 +40,7 @@ import { Fcm } from './integrations/push/fcm.js';
 import { PushController } from './modules/push/push.controller.js';
 import { PushInterceptor } from './modules/push/push.interceptor.js';
 import { Push } from './modules/push/push.service.js';
+import { WebPush } from './integrations/push/web-push.js';
 import { NotificationsController } from './modules/notifications/notifications.controller.js';
 import { LibraryController } from './modules/library/library.controller.js';
 import { MediaController } from './modules/media/media.controller.js';
@@ -79,6 +80,7 @@ export class AppModule implements OnApplicationShutdown {
         Realtime,
         PaymentChecks,
         Fcm,
+        WebPush,
         Push,
         { provide: APP_INTERCEPTOR, useClass: PushInterceptor },
       ],
