@@ -30,7 +30,7 @@ Statuts : NOT_STARTED, IN_PROGRESS, BLOCKED, TESTING, DONE.
 | 1 | API : comptes, sessions, profils, rôles, blocage, audit, cookies, devise | TESTING | déploiement et base Neon |
 | 1 | Flutter : thème, routage, comptes, mot de passe, profil, appareils, cookies | TESTING | essai sur appareil |
 | 1 | Écrans de la maquette (accueil, menu, lecteur, Shorts, direct, discussion, explorer) | TESTING | branchés sur le serveur ; contenu fictif retiré |
-| 2 | Envoi de vidéos, traitement, lecture, fil des nouveautés (stockage local) | TESTING | Bunny Stream/Storage codé, jamais essayé avec un vrai compte (BLOCKED : compte requis) ; reprise d'envoi interrompu codée pour les vidéos avec Bunny |
+| 2 | Envoi de vidéos, traitement, lecture, fil des nouveautés (stockage local) | TESTING | Bunny Stream/Storage configuré en production ; reprise d'envoi interrompu pour les vidéos avec Bunny |
 | 2 | Personnes filmées : pièce d’identité seule, vérifiée une fois par un administrateur | TESTING | essai des pièces PDF sur téléphone |
 | 2 | Photos, logo incrusté, signalements, aperçu sans compte | TESTING | Bunny ; mêmes règles pour les directs |
 | 2 | Studio créateur, historique | TESTING | essai sur appareil ; vrai volume |
@@ -65,7 +65,7 @@ Statuts : NOT_STARTED, IN_PROGRESS, BLOCKED, TESTING, DONE.
 - La politique de confidentialité est rédigée (à faire relire par un juriste). Les conditions d'utilisation sont rédigées (à faire relire par un juriste).
 - Les fichiers d'une publication supprimée (ou d'un compte supprimé) sont effacés 30 jours après par la tâche quotidienne. Les publications supprimées avant la migration `0026` gardent leurs fichiers.
 - La lecture d'un PDF dans l'application Android est compilée mais pas encore essayée sur un téléphone.
-- Avec Bunny, les vidéos partent en morceaux et reprennent après une coupure ; un envoi interrompu par la fermeture de la page recommence. Pas encore essayé avec un vrai compte Bunny.
+- Avec Bunny, les vidéos partent en morceaux et reprennent après une coupure ; un envoi interrompu par la fermeture de la page recommence.
 - La base Neon « tidous » a les migrations `0001` à `0030`.
 - Appels et directs : LiveKit est configuré en production (`/v1/communication/config`) ; aucun direct réel n'a encore été constaté. Pas de cadeaux.
 - Un appel acheté et jamais fait n'est pas remboursé automatiquement. Les appels et directs ne sont pas enregistrés : la modération d'un direct se fait pendant le direct.
@@ -76,3 +76,27 @@ Statuts : NOT_STARTED, IN_PROGRESS, BLOCKED, TESTING, DONE.
 - Contrôle en 12 points (27/12/2026) : secrets, sécurité, isolation entre comptes, formulaires, robots, HTTPS, confidentialité, téléphone, vitesse, boutons et liens, page 404, Google. 89 tests API, 25 tests Flutter. 
 - Adresses des créateurs (27/12/2026) : `pseudo.tidous.com` et domaine personnel pour les créateurs vérifiés d'au moins 1000 abonnés. Codé et testé en local (93 tests API, 26 tests Flutter, ouverture par l'adresse simulée dans Chromium). BLOCKED pour la mise en service : tidous.com n'est pas acheté.
 - Sécurité de l'argent (29/12/2026) : voir D108 à D111. 156 tests API, 45 tests Flutter, essai du paiement et de l'administration dans Chromium. Aucun paiement réel confirmé à ce jour dans la base ; aucun audit par un tiers.
+
+## Écarts avec le cahier des charges (vérifiés dans le code le 29/12/2026)
+
+Non codé :
+
+- Direct programmé à l'avance.
+- Rediffusion (enregistrement) d'un direct.
+- Sous-titres des vidéos.
+- Écrans de vérification de l'adresse e-mail (les routes existent).
+- Modifier ou supprimer un message envoyé.
+- Effacement automatique des logos déjà présents dans une vidéo envoyée.
+- Sonnerie d'un appel quand l'application est fermée ; notifications sur le site.
+
+Partiel :
+
+- Listes sans « voir plus » : 100 derniers messages, 200 commentaires, 50 notifications.
+- Vidéo dont le traitement échoue : pas de bouton pour relancer (il faut la renvoyer).
+- Tâches de fond : une tâche quotidienne, sans file d'attente ni Redis.
+- Surveillance : disponibilité seulement, pas d'alerte sur une erreur isolée.
+- Paiements : pas de rapprochement avec les relevés du fournisseur ; pas de prélèvement automatique chez Pay'm.
+- Tests : pas d'essai sur téléphone, de parcours automatique de bout en bout ni de test de charge.
+- Structure Flutter : découpage `data` / `presentation`, couche `domain` presque absente ; pas de dossier `packages/`.
+
+Écarté à la demande du propriétaire : catégories, listes de lecture, codes promo, appels audio, retrait d'argent depuis le site.
