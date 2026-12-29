@@ -1,5 +1,5 @@
 import { DynamicModule, Inject, Module, OnApplicationShutdown } from '@nestjs/common';
-import { APP_GUARD } from '@nestjs/core';
+import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AuthGuard } from './common/auth.guard.js';
 import { SharedRateLimits } from './common/rate-limit.js';
@@ -35,6 +35,10 @@ import { SupportController } from './modules/support/support.controller.js';
 import { DevicesController, KeyBackupController, MessagingController } from './modules/messaging/messaging.controller.js';
 import { CronController } from './modules/cron/cron.controller.js';
 import { Realtime } from './modules/realtime/realtime.service.js';
+import { Fcm } from './integrations/push/fcm.js';
+import { PushController } from './modules/push/push.controller.js';
+import { PushInterceptor } from './modules/push/push.interceptor.js';
+import { Push } from './modules/push/push.service.js';
 import { NotificationsController } from './modules/notifications/notifications.controller.js';
 import { LibraryController } from './modules/library/library.controller.js';
 import { MediaController } from './modules/media/media.controller.js';
@@ -53,7 +57,7 @@ export class AppModule implements OnApplicationShutdown {
     return {
       module: AppModule,
       imports: [ThrottlerModule.forRoot({ throttlers: [{ limit: 120, ttl: 60_000 }], storage: new SharedRateLimits(db) })],
-      controllers: [AuthController, AccountController, ProfilesController, PicturesController, ConsentsController, ContextController, AdminController, HealthController, MediaController, PerformersController, VideosController, ModerationController, BillingController, PayoutsController, PaymentsController, RequestsController, SocialController, LibraryController, CommunicationController, CallsController, LiveController, MessagingController, DevicesController, KeyBackupController, NotificationsController, CronController, AddressesController, SupportController],
+      controllers: [AuthController, AccountController, ProfilesController, PicturesController, ConsentsController, ContextController, AdminController, HealthController, MediaController, PerformersController, VideosController, ModerationController, BillingController, PayoutsController, PaymentsController, RequestsController, SocialController, LibraryController, CommunicationController, CallsController, LiveController, MessagingController, DevicesController, KeyBackupController, NotificationsController, CronController, AddressesController, SupportController, PushController],
       providers: [
         AccountService,
         { provide: CONFIG, useValue: config },
@@ -72,6 +76,9 @@ export class AppModule implements OnApplicationShutdown {
         PaymentProcessor,
         Renewals,
         Realtime,
+        Fcm,
+        Push,
+        { provide: APP_INTERCEPTOR, useClass: PushInterceptor },
       ],
     };
   }

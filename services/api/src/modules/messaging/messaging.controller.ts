@@ -6,6 +6,7 @@ import { sql } from 'kysely';
 import { CurrentUser, type AuthUser } from '../../common/auth.guard.js';
 import { Problem } from '../../common/problem.js';
 import { DB, type Db } from '../../database/db.js';
+import { Push } from '../push/push.service.js';
 import { VideoQueries } from '../videos/videos.service.js';
 
 export class StartDto {
@@ -86,7 +87,7 @@ export class KeyBackupController {
 /** Messages privés entre deux comptes. Seuls les deux participants y ont accès. */
 @Controller({ path: 'conversations', version: '1' })
 export class MessagingController {
-  constructor(@Inject(DB) private readonly db: Db, private readonly videos: VideoQueries) {}
+  constructor(@Inject(DB) private readonly db: Db, private readonly videos: VideoQueries, private readonly push: Push) {}
 
   @Get()
   async list(@CurrentUser() user: AuthUser) {
@@ -154,6 +155,7 @@ export class MessagingController {
     const body = JSON.stringify({ v: envelope.v, from: envelope.from, eph: envelope.eph, box: envelope.box, keys: envelope.keys });
     await this.db.insertInto('messages').values({ conversation_id: id, sender_id: user.id, body }).execute();
     await this.db.updateTable('conversations').set({ updated_at: new Date() }).where('id', '=', id).execute();
+    await this.push.message(other, user.id);
   }
 
   @Throttle({ default: { limit: 5, ttl: 60_000 } }) @Post(':id/messages/:messageId/reports') @HttpCode(204)

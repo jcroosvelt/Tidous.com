@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "963233471025",
+    "project_id": "tidous-51b55",
+    "storage_bucket": "tidous-51b55.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:963233471025:android:3243ac33f6575e5d2ed310",
+        "android_client_info": {
+          "package_name": "com.tidous.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyByisCWSsmm4nk-Kc5vsRc2vcpDa7WExAM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

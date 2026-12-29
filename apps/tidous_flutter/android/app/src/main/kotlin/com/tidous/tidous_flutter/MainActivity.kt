@@ -1,10 +1,14 @@
 package com.tidous.tidous_flutter
 
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.content.ComponentName
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.pdf.PdfRenderer
+import android.os.Build
 import android.os.Bundle
 import android.os.ParcelFileDescriptor
 import android.view.WindowManager
@@ -23,6 +27,12 @@ class MainActivity : FlutterActivity() {
         super.onCreate(savedInstanceState)
         // Captures interdites dès l'ouverture ; l'application les autorise pour les abonnés.
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        // Le canal des notifications ; son contenu reste caché sur l'écran verrouillé si le téléphone le demande.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channel = NotificationChannel("tidous", "Notifications", NotificationManager.IMPORTANCE_HIGH)
+            channel.lockscreenVisibility = Notification.VISIBILITY_PRIVATE
+            getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+        }
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {

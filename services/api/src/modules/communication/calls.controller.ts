@@ -11,6 +11,7 @@ import { gourdes } from '../../database/money.js';
 import { Rooms } from '../../integrations/rooms/rooms.js';
 import { PricesDto } from '../billing/billing.controller.js';
 import { requireCreator } from '../performers/creator.js';
+import { Push } from '../push/push.service.js';
 import { VideoQueries } from '../videos/videos.service.js';
 import { fulfil, openOrder, type Sale } from '../billing/sales.js';
 
@@ -46,7 +47,7 @@ export class CallsController implements OnModuleInit, OnApplicationShutdown {
   private readonly logger = new Logger('Calls');
   private timer?: NodeJS.Timeout;
 
-  constructor(@Inject(DB) private readonly db: Db, @Inject(CONFIG) private readonly config: Config, private readonly rooms: Rooms, private readonly videos: VideoQueries) {}
+  constructor(@Inject(DB) private readonly db: Db, @Inject(CONFIG) private readonly config: Config, private readonly rooms: Rooms, private readonly videos: VideoQueries, private readonly push: Push) {}
 
   onModuleInit() {
     // La durée achetée s'applique même si les appareils ne demandent plus rien. Les tests appellent expire().
@@ -193,6 +194,7 @@ export class CallsController implements OnModuleInit, OnApplicationShutdown {
       if (busy) throw new Problem(409, 'busy', 'Une des deux personnes est déjà en appel.');
       return (await trx.insertInto('communication_sessions').values({ type: 'video', status: 'ringing', created_by: user.id, peer_id: target.id, entitlement_id: credit.id }).returning('id').executeTakeFirstOrThrow()).id;
     });
+    await this.push.call(target.id, user.id);
     return { id, with: target.username, ...(await this.rooms.token(id, await this.username(user.id), true)) };
   }
 

@@ -26,6 +26,8 @@ export interface Config {
   google?: { clientId: string; certsUrl: string };
   /** Serveur LiveKit ; absent, les appels et les directs sont désactivés. */
   livekit?: { url: string; key: string; secret: string };
+  /** Notifications sur téléphone (Firebase) ; absent, rien n'est envoyé. */
+  firebase?: { projectId: string; clientEmail: string; privateKey: string; tokenUrl: string; apiUrl: string };
   /** Active le paiement de test, sans argent réel. Refusé en production. */
   paymentSandboxSecret?: string;
   /** Modules de communication activés : rien par défaut. */
@@ -39,6 +41,18 @@ function group(source: NodeJS.ProcessEnv, names: string[]): string[] | undefined
   const values = names.map((name) => source[name]?.trim() ?? '');
   if (values.every(Boolean)) return values;
   if (values.some(Boolean)) console.warn(`Configuration incomplète, ignorée : il manque ${names.filter((_, i) => !values[i]).join(', ')}`);
+}
+
+/** Le fichier de compte de service de Firebase, collé tel quel. Illisible, il est ignoré sans arrêter le serveur. */
+function serviceAccount(value: string | undefined) {
+  if (!value?.trim()) return;
+  try {
+    const { project_id, client_email, private_key } = JSON.parse(value) as Record<string, unknown>;
+    if (typeof project_id === 'string' && typeof client_email === 'string' && typeof private_key === 'string') return { projectId: project_id, clientEmail: client_email, privateKey: private_key };
+  } catch {
+    // Même message : le contenu est secret, il n'est pas répété.
+  }
+  console.warn('FIREBASE_SERVICE_ACCOUNT illisible, ignoré : coller le fichier JSON entier');
 }
 
 export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
@@ -70,8 +84,15 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
   // Bunny prévient cette adresse quand une vidéo est prête ; Vercel donne le nom public du projet.
   const publicHost = source.VERCEL_ENV === 'preview' ? undefined : source.VERCEL_PROJECT_PRODUCTION_URL?.trim() || undefined;
   const googleId = source.GOOGLE_CLIENT_ID?.trim() || undefined;
+  // Les adresses de Google ne se remplacent que pour les tests, par un faux serveur.
+  const account = serviceAccount(source.FIREBASE_SERVICE_ACCOUNT);
   return {
     env,
+    firebase: account && {
+      ...account,
+      tokenUrl: (local && source.FIREBASE_TOKEN_URL) || 'https://oauth2.googleapis.com/token',
+      apiUrl: (local && source.FIREBASE_API_URL) || 'https://fcm.googleapis.com',
+    },
     google: googleId ? { clientId: googleId, certsUrl: (local && source.GOOGLE_CERTS_URL) || 'https://www.googleapis.com/oauth2/v3/certs' } : undefined,
     bunnyAccount: accountKey ? {
       apiUrl: (local && source.BUNNY_ACCOUNT_API_URL) || 'https://api.bunny.net',

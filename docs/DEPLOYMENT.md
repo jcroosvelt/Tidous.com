@@ -116,6 +116,16 @@ Cette clé donne tous les droits sur le compte Bunny. Pour s'en passer, fournir 
 
 Un compte créé avec Google n'a pas de mot de passe : « Paramètres → Changer mon mot de passe » permet d'en définir un (nécessaire pour l'application Android). Sur Android, l'application ouvre la fenêtre de comptes du téléphone, avec l'identifiant Web donné par `/v1/context` ; un client OAuth « Android » (paquet `com.tidous.app`, SHA-1 de la clé définitive ci-dessus) a été créé chez Google le 29/12/2026. Elle ne fonctionne donc que sur un APK signé avec cette clé ; essai sur téléphone à faire. À l'achat du domaine, ajouter `https://tidous.com` aux origines chez Google.
 
+## Notifications sur le téléphone (29/12/2026)
+
+Projet Firebase dédié `tidous-51b55` (rien d'autre dedans), application Android `com.tidous.app`.
+
+- Application : `apps/tidous_flutter/android/app/google-services.json` (identifiants publics, présents dans tout APK).
+- Serveur : variable **secrète** `FIREBASE_SERVICE_ACCOUNT` du projet Vercel `tidous-api`, le fichier JSON du compte de service entier. Ne jamais le mettre dans le dépôt.
+- Contrôle : `GET /v1/push/config` doit répondre `{"available":true,"projectId":"tidous-51b55"}`. `available:false` avec un `projectId` : Google refuse la clé ; `projectId:null` : variable absente ou illisible.
+- Texte envoyé : court, sans titre de publication ni extrait de message ; avec une icône discrète, personne n'est nommé. L'en-tête de la notification reste « Tidous » (nom de l'application, imposé par Android).
+- Le site n'envoie pas de notifications ; il garde sa liste d'avis.
+
 ## Pages simples, en-têtes et Google (27/12/2026)
 
 `vercel.json` du site donne des adresses sans `.html` (`/confidentialite`), les en-têtes de sécurité, un jour de cache aux images et un an aux fichiers dont le nom change à chaque construction. `404.html`, `robots.txt` et `sitemap.xml` sont dans `apps/tidous_flutter/web/`. À l'achat du domaine : remplacer `tidous-web.vercel.app` dans `apps/tidous_web/index.html`, `web/sitemap.xml`, `web/robots.txt` et `tool/privacy_page.dart`, puis ajouter le site à Google Search Console (compte Google du propriétaire).

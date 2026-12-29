@@ -21,18 +21,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
   /// La première liste reçue est gardée pour que les nouveautés restent marquées à l'écran.
   Inbox? _shown;
 
-  void _open(AppNotification n) {
-    final path = switch (n.kind) {
-      'follow' => '/c/${n.actor}',
-      'support_reply' => '/contact',
-      'new_story' => '/stories/${n.actor}',
-      'live' => '/direct',
-      'renewed' || 'renewal_failed' => '/achats',
-      'request' || 'quote' || 'request_paid' || 'request_declined' || 'delivered' => '/commandes',
-      _ => '/video/${n.videoId}',
-    };
-    context.push(path);
-  }
+  void _open(AppNotification n) => context.push(notificationPath(n.kind, n.actor, n.videoId));
 
   @override
   Widget build(BuildContext context) {

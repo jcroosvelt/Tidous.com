@@ -41,6 +41,19 @@ class AppNotification {
   };
 }
 
+/// La page qu'ouvre un avis, dans la liste comme sur le téléphone.
+String notificationPath(String kind, String? actor, String? videoId) => switch (kind) {
+  'follow' => '/c/$actor',
+  'support_reply' => '/contact',
+  'new_story' => '/stories/$actor',
+  'live' => '/direct',
+  'renewed' || 'renewal_failed' => '/achats',
+  'request' || 'quote' || 'request_paid' || 'request_declined' || 'delivered' => '/commandes',
+  'message' => '/messages',
+  'call' => '/appels',
+  _ => videoId == null ? '/notifications' : '/video/$videoId',
+};
+
 typedef Inbox = ({List<AppNotification> items, int unread, int unreadMessages});
 
 /// Rechargée toutes les 20 s tant qu'un écran l'affiche.

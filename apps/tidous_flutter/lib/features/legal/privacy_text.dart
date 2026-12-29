@@ -42,6 +42,7 @@ const Map<String, List<PrivacySection>> privacySections = {
     ('Données techniques', [
       'Votre adresse IP sert à estimer votre pays, pour afficher la bonne devise, et à bloquer les robots. Notre base de données n’en garde qu’une empreinte illisible. Notre hébergeur peut garder des journaux techniques.',
       'Nous gardons la description de votre navigateur ou de votre téléphone pour la liste de vos appareils connectés.',
+      'Si vous autorisez les notifications dans l’application, nous gardons un identifiant de notification de votre téléphone.',
     ]),
     ('Cookies et données sur votre appareil', [
       'Un cookie de connexion (30 jours au plus) et un cookie qui retient votre choix sur les cookies (180 jours).',
@@ -50,7 +51,7 @@ const Map<String, List<PrivacySection>> privacySections = {
     ('Qui peut voir quoi', [
       'Les autres comptes voient votre pseudo, votre nom affiché, votre présentation, vos publications publiques et vos commentaires. Votre profil montre aussi le mois de votre inscription et le nombre de vos publications, de vos fans, des mentions J’aime reçues et des comptes que vous suivez. Ils ne voient jamais votre adresse e-mail ni votre date de naissance.',
       'L’équipe de modération voit les contenus signalés.',
-      'Nos prestataires techniques traitent les données pour faire fonctionner le service : Vercel (hébergement), Neon (base de données, située aux États-Unis), Bunny (vidéos et fichiers) et LiveKit (directs et appels vidéo : l’image et le son passent par ses serveurs, Tidous ne les enregistre pas). Votre navigateur télécharge certains caractères, comme les émoticônes, chez Google (Google Fonts). Les moyens de paiement seront ajoutés ici quand ils seront activés.',
+      'Nos prestataires techniques traitent les données pour faire fonctionner le service : Vercel (hébergement), Neon (base de données, située aux États-Unis), Bunny (vidéos et fichiers), LiveKit (directs et appels vidéo : l’image et le son passent par ses serveurs, Tidous ne les enregistre pas) et Google Firebase (notifications sur le téléphone : leur texte court passe par ses serveurs). Votre navigateur télécharge certains caractères, comme les émoticônes, chez Google (Google Fonts). Les moyens de paiement seront ajoutés ici quand ils seront activés.',
     ]),
     ('Combien de temps', [
       'Vos données sont gardées tant que votre compte existe. Une publication supprimée est retirée du site aussitôt, et ses fichiers (vidéo, photo, vignette) sont effacés du stockage 30 jours plus tard, sauf si elle a été signalée ou retirée par la modération : une copie est alors conservée pour répondre au signalement ou à la loi.',
@@ -89,6 +90,7 @@ const Map<String, List<PrivacySection>> privacySections = {
     ('Technical data', [
       'Your IP address is used to estimate your country, to show the right currency, and to block bots. Our database only keeps an unreadable fingerprint of it. Our host may keep technical logs.',
       'We keep the description of your browser or phone for the list of your signed-in devices.',
+      'If you allow notifications in the app, we keep a notification identifier for your phone.',
     ]),
     ('Cookies and data on your device', [
       'A sign-in cookie (30 days at most) and a cookie that remembers your cookie choice (180 days).',
@@ -97,7 +99,7 @@ const Map<String, List<PrivacySection>> privacySections = {
     ('Who can see what', [
       'Other accounts see your username, display name, bio, public publications and comments. Your profile also shows the month you joined and how many publications, fans, likes received and followed accounts you have. They never see your email address or date of birth.',
       'The moderation team sees reported content.',
-      'Our technical providers process data to run the service: Vercel (hosting), Neon (database, located in the United States), Bunny (videos and files) and LiveKit (lives and video calls: picture and sound go through its servers, Tidous does not record them). Your browser downloads some characters, such as emoji, from Google (Google Fonts). Payment methods will be added here when they are turned on.',
+      'Our technical providers process data to run the service: Vercel (hosting), Neon (database, located in the United States), Bunny (videos and files), LiveKit (lives and video calls: picture and sound go through its servers, Tidous does not record them) and Google Firebase (phone notifications: their short text goes through its servers). Your browser downloads some characters, such as emoji, from Google (Google Fonts). Payment methods will be added here when they are turned on.',
     ]),
     ('How long', [
       'Your data is kept as long as your account exists. A deleted publication is removed from the site at once, and its files (video, photo, thumbnail) are erased from storage 30 days later, unless it was reported or removed by moderation: a copy is then kept to answer the report or the law.',
@@ -136,6 +138,7 @@ const Map<String, List<PrivacySection>> privacySections = {
     ('Datos técnicos', [
       'Su dirección IP sirve para estimar su país, mostrar la moneda correcta y bloquear robots. Nuestra base de datos solo guarda una huella ilegible. Nuestro proveedor de alojamiento puede conservar registros técnicos.',
       'Guardamos la descripción de su navegador o teléfono para la lista de sus dispositivos conectados.',
+      'Si permite las notificaciones en la aplicación, guardamos un identificador de notificación de su teléfono.',
     ]),
     ('Cookies y datos en su dispositivo', [
       'Una cookie de conexión (30 días como máximo) y una cookie que recuerda su elección sobre las cookies (180 días).',
@@ -144,7 +147,7 @@ const Map<String, List<PrivacySection>> privacySections = {
     ('Quién puede ver qué', [
       'Las otras cuentas ven su seudónimo, su nombre visible, su presentación, sus publicaciones públicas y sus comentarios. Su perfil muestra también el mes de su inscripción y el número de sus publicaciones, de sus fans, de los Me gusta recibidos y de las cuentas que sigue. Nunca ven su correo ni su fecha de nacimiento.',
       'El equipo de moderación ve los contenidos denunciados.',
-      'Nuestros proveedores técnicos tratan los datos para que el servicio funcione: Vercel (alojamiento), Neon (base de datos, en Estados Unidos), Bunny (videos y archivos) y LiveKit (directos y videollamadas: la imagen y el sonido pasan por sus servidores, Tidous no los graba). Su navegador descarga algunos caracteres, como los emojis, desde Google (Google Fonts). Los medios de pago se añadirán aquí cuando se activen.',
+      'Nuestros proveedores técnicos tratan los datos para que el servicio funcione: Vercel (alojamiento), Neon (base de datos, en Estados Unidos), Bunny (videos y archivos), LiveKit (directos y videollamadas: la imagen y el sonido pasan por sus servidores, Tidous no los graba) y Google Firebase (notificaciones en el teléfono: su texto corto pasa por sus servidores). Su navegador descarga algunos caracteres, como los emojis, desde Google (Google Fonts). Los medios de pago se añadirán aquí cuando se activen.',
     ]),
     ('Cuánto tiempo', [
       'Sus datos se guardan mientras exista su cuenta. Una publicación eliminada se retira del sitio de inmediato y sus archivos (vídeo, foto, miniatura) se borran del almacenamiento 30 días después, salvo si fue denunciada o retirada por la moderación: en ese caso se conserva una copia para responder a la denuncia o a la ley.',
@@ -183,6 +186,7 @@ const Map<String, List<PrivacySection>> privacySections = {
     ('Dados técnicos', [
       'Seu endereço IP serve para estimar o seu país, mostrar a moeda certa e bloquear robôs. Nosso banco de dados guarda apenas uma impressão ilegível. Nossa hospedagem pode manter registros técnicos.',
       'Guardamos a descrição do seu navegador ou telefone para a lista dos seus aparelhos conectados.',
+      'Se você permitir as notificações no aplicativo, guardamos um identificador de notificação do seu telefone.',
     ]),
     ('Cookies e dados no seu aparelho', [
       'Um cookie de conexão (30 dias no máximo) e um cookie que lembra a sua escolha sobre cookies (180 dias).',
@@ -191,7 +195,7 @@ const Map<String, List<PrivacySection>> privacySections = {
     ('Quem pode ver o quê', [
       'As outras contas veem o seu nome de usuário, nome exibido, apresentação, publicações públicas e comentários. O seu perfil mostra também o mês da sua inscrição e o número das suas publicações, dos seus fãs, das curtidas recebidas e das contas que você segue. Nunca veem o seu e-mail nem a sua data de nascimento.',
       'A equipe de moderação vê os conteúdos denunciados.',
-      'Nossos fornecedores técnicos tratam os dados para o serviço funcionar: Vercel (hospedagem), Neon (banco de dados, nos Estados Unidos), Bunny (vídeos e arquivos) e LiveKit (lives e chamadas de vídeo: a imagem e o som passam pelos servidores dele, o Tidous não os grava). Seu navegador baixa alguns caracteres, como os emojis, do Google (Google Fonts). Os meios de pagamento serão acrescentados aqui quando forem ativados.',
+      'Nossos fornecedores técnicos tratam os dados para o serviço funcionar: Vercel (hospedagem), Neon (banco de dados, nos Estados Unidos), Bunny (vídeos e arquivos), LiveKit (lives e chamadas de vídeo: a imagem e o som passam pelos servidores dele, o Tidous não os grava) e Google Firebase (notificações no telefone: o texto curto delas passa pelos servidores dele). Seu navegador baixa alguns caracteres, como os emojis, do Google (Google Fonts). Os meios de pagamento serão acrescentados aqui quando forem ativados.',
     ]),
     ('Por quanto tempo', [
       'Seus dados são guardados enquanto a sua conta existir. Uma publicação apagada é retirada do site na hora, e seus arquivos (vídeo, foto, miniatura) são apagados do armazenamento 30 dias depois, salvo se ela tiver sido denunciada ou retirada pela moderação: nesse caso uma cópia é conservada para responder à denúncia ou à lei.',
