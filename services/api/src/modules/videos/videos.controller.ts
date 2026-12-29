@@ -400,6 +400,14 @@ export class VideosController {
     if (publishAt === null) await publishReady(this.db);
   }
 
+  @Throttle({ default: { limit: 5, ttl: 60_000 } }) @Post('videos/:id/retry') @HttpCode(204)
+  async retry(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
+    const mine = await this.db.selectFrom('videos').innerJoin('creator_accounts', 'creator_accounts.id', 'videos.creator_id')
+      .select('videos.id').where('videos.id', '=', id).where('videos.deleted_at', 'is', null).where('creator_accounts.user_id', '=', user.id).executeTakeFirst();
+    if (!mine) throw notFound();
+    await this.processor.retry(id);
+  }
+
   @Delete('videos/:id') @HttpCode(204)
   async remove(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
     const sold = await this.db.selectFrom('videos').innerJoin('custom_requests as r', 'r.id', 'videos.request_id').select('r.id').where('videos.id', '=', id).where('r.status', '=', 'delivered').executeTakeFirst();

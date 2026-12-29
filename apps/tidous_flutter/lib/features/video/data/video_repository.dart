@@ -161,7 +161,7 @@ class Video {
     'in_review' => publishAt == null ? tr('En attente de vérification') : tr('Programmée le {0}', [momentLabel(publishAt!)]),
     'published' => tr('Publiée'),
     'rejected' => tr('Refusée'),
-    'failed' => tr('Fichier illisible'),
+    'failed' => tr('Échec du traitement'),
     _ => tr('Retirée'),
   };
 }

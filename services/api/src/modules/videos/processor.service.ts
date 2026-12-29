@@ -5,6 +5,7 @@ import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { Inject, Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import { Problem } from '../../common/problem.js';
 import { CONFIG, type Config } from '../../config/env.js';
 import { DB, type Db } from '../../database/db.js';
 import { Storage } from '../../integrations/storage/storage.js';
@@ -73,6 +74,22 @@ export class Processor implements OnModuleInit {
   async submit(videoId: string) {
     if (!this.storage.stream && !this.storage.files) return this.enqueue(videoId);
     await this.process(videoId).catch((e) => this.logger.error(`${videoId}: ${(e as Error).message}`));
+  }
+
+  /** Reprend un traitement en échec à partir du fichier déjà reçu, sans le renvoyer. */
+  async retry(videoId: string) {
+    const video = await this.db.selectFrom('videos').innerJoin('media_assets', 'media_assets.id', 'videos.media_asset_id').innerJoin('uploads', 'uploads.id', 'media_assets.upload_id')
+      .select(['media_assets.id as asset', 'uploads.storage_key']).where('videos.id', '=', videoId).where('videos.status', '=', 'failed').executeTakeFirst();
+    if (!video) throw new Problem(409, 'not_failed', 'Cette publication n’est pas en échec.');
+    const bunny = video.storage_key.startsWith('bunny/');
+    if (bunny) {
+      // Bunny refuse quand le fichier n'est pas arrivé en entier : il faut alors publier de nouveau.
+      const accepted = await this.storage.stream?.reencode(video.storage_key.slice(6)).catch(() => false);
+      if (!accepted) throw new Problem(409, 'retry_impossible', 'La relance a échoué. Réessayez plus tard ; si cela persiste, publiez de nouveau le fichier.');
+    }
+    await this.db.updateTable('media_assets').set({ processing_status: 'processing' }).where('id', '=', video.asset).execute();
+    await this.db.updateTable('videos').set({ status: 'processing' }).where('id', '=', videoId).where('status', '=', 'failed').execute();
+    if (!bunny) await this.submit(videoId);
   }
 
   /** Relève chez Bunny l'état des vidéos en cours d'encodage parmi [ids] ; sans liste, les plus anciennes. */

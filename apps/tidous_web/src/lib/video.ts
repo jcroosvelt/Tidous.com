@@ -85,7 +85,7 @@ export function statusLabel(v: Video): string {
     case 'in_review': return v.publishAt ? tr('Programmée le {0}', [momentLabel(v.publishAt)]) : tr('En attente de vérification');
     case 'published': return tr('Publiée');
     case 'rejected': return tr('Refusée');
-    case 'failed': return tr('Fichier illisible');
+    case 'failed': return tr('Échec du traitement');
     default: return tr('Retirée');
   }
 }

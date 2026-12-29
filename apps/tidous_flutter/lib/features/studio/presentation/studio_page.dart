@@ -28,6 +28,13 @@ class StudioPage extends ConsumerWidget {
     _reload(ref);
   }
 
+  Future<void> _retry(BuildContext context, WidgetRef ref, Video video) async {
+    if (await run(context, () => ref.read(libraryRepositoryProvider).retryVideo(video.id)) && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Le traitement est relancé.'))));
+    }
+    _reload(ref);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final stats = ref.watch(studioProvider);
@@ -94,6 +101,11 @@ class StudioPage extends ConsumerWidget {
               ),
             for (final v in videos) ...[
               VideoTile(v, showStatus: true),
+              if (v.status == 'failed')
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: FilledButton.tonalIcon(style: quietButton, onPressed: () => _retry(context, ref, v), icon: const Icon(Icons.autorenew), label: Text(tr('Relancer le traitement'))),
+                ),
               Row(
                 children: [
                   Icon(Icons.visibility_outlined, size: 16, color: TidousColors.muted, semanticLabel: tr('Vues')),

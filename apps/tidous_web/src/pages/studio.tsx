@@ -35,6 +35,10 @@ export function StudioPage() {
     invalidate('videos:');
     invalidate('studio');
   };
+  const retry = async (video: Video) => {
+    if (await run(() => api('POST', `/v1/videos/${video.id}/retry`))) toast(tr('Le traitement est relancé.'));
+    invalidate('videos:');
+  };
   const count = (icon: 'visibility_outlined' | 'thumb_up_outlined' | 'chat_bubble_outline', label: string, value: number) => (
     <span title={label}>
       <Icon name={icon} size={16} label={label} />
@@ -88,6 +92,11 @@ export function StudioPage() {
               {videos.map((v) => (
                 <div key={v.id} class="managed">
                   <VideoTile video={v} showStatus />
+                  {v.status === 'failed' && (
+                    <Button variant="tonal" icon="autorenew" onClick={() => void retry(v)}>
+                      {tr('Relancer le traitement')}
+                    </Button>
+                  )}
                   <div class="counts">
                     {count('visibility_outlined', tr('Vues'), v.views)}
                     {count('thumb_up_outlined', tr('J’aime'), v.likes)}

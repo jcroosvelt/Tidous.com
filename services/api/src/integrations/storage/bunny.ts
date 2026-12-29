@@ -69,6 +69,11 @@ export class BunnyStream {
     return response.ok ? ((await response.json()) as BunnyVideo) : null;
   }
 
+  /** Reprend l'encodage depuis le fichier reçu par Bunny ; faux si la vidéo n'y est plus. */
+  async reencode(guid: string): Promise<boolean> {
+    return (await this.video(`/${encodeURIComponent(guid)}/reencode`, { method: 'POST' })).ok;
+  }
+
   /** « Introuvable » vaut effacé. */
   async remove(guid: string) {
     const response = await this.video(`/${encodeURIComponent(guid)}`, { method: 'DELETE' });

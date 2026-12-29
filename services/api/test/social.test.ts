@@ -152,6 +152,18 @@ describe('temps réel, signalement de message et suspension', () => {
     expect((await login()).statusCode).toBeLessThan(300);
   });
 
+  it('relance une publication en échec sans renvoyer le fichier', async () => {
+    const { id: video } = (await submit(author, [], true)).json();
+    await processed();
+    const state = async () => (await call('GET', `/v1/videos/${video}`, author)).json().status as string;
+    expect((await call('POST', `/v1/videos/${video}/retry`, author)).json().code).toBe('not_failed');
+    await sql.query("UPDATE videos SET status = 'failed' WHERE id = $1", [video]);
+    expect((await call('POST', `/v1/videos/${video}/retry`, victim)).statusCode).toBe(404);
+    expect((await call('POST', `/v1/videos/${video}/retry`, author)).statusCode).toBe(204);
+    await processed();
+    expect(await state()).toBe('published');
+  });
+
   it('ne montre plus les publications d’un créateur suspendu', async () => {
     const { id: video } = (await submit(author, [], true)).json();
     await processed();

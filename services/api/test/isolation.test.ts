@@ -138,6 +138,7 @@ describe('isolation des comptes', () => {
       ['PUT', `/v1/videos/${ids.publicVideo}/comments-enabled`, { enabled: false }],
       ['PUT', `/v1/videos/${ids.privateVideo}/saved`, { saved: true }],
       ['POST', `/v1/videos/${ids.privateVideo}/share`],
+      ['POST', `/v1/videos/${ids.publicVideo}/retry`],
       ['PUT', `/v1/videos/${ids.privateVideo}/reaction`, { value: 1 }],
       ['POST', `/v1/videos/${ids.privateVideo}/comments`, { body: 'coucou' }],
       ['PUT', `/v1/comments/${ids.comment}`, { body: 'réécrit' }],

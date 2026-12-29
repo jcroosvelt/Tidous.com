@@ -343,7 +343,11 @@ const translations = <String, List<String>>{
   'En attente de vérification': ['Awaiting review', 'Pendiente de revisión', 'Aguardando análise'],
   'Publiée': ['Published', 'Publicado', 'Publicado'],
   'Refusée': ['Refused', 'Rechazado', 'Recusado'],
-  'Fichier illisible': ['Unreadable file', 'Archivo ilegible', 'Arquivo ilegível'],
+  'Échec du traitement': ['Processing failed', 'Error de procesamiento', 'Falha no processamento'],
+  'Relancer le traitement': ['Retry processing', 'Reintentar el procesamiento', 'Tentar processar novamente'],
+  'Le traitement est relancé.': ['Processing restarted.', 'El procesamiento se ha reiniciado.', 'O processamento foi reiniciado.'],
+  'Cette publication n’est pas en échec.': ['This post has not failed.', 'Esta publicación no ha fallado.', 'Esta publicação não falhou.'],
+  'La relance a échoué. Réessayez plus tard ; si cela persiste, publiez de nouveau le fichier.': ['The retry failed. Try again later; if it keeps failing, publish the file again.', 'El reintento falló. Inténtelo más tarde; si persiste, publique de nuevo el archivo.', 'A nova tentativa falhou. Tente mais tarde; se persistir, publique o arquivo novamente.'],
   'Retirée': ['Removed', 'Retirado', 'Removido'],
   '{0} : formats acceptés JPG, PNG, MP4, MOV ou WebM.': [
     '{0}: accepted formats are JPG, PNG, MP4, MOV or WebM.',

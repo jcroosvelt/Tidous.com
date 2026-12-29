@@ -61,6 +61,7 @@ class LibraryRepository {
   );
 
   Future<void> deleteVideo(String id) => api.dio.delete<void>('/v1/videos/$id');
+  Future<void> retryVideo(String id) => api.dio.post<void>('/v1/videos/$id/retry');
 }
 
 final libraryRepositoryProvider = Provider((ref) => LibraryRepository(ref.watch(apiClientProvider)));
