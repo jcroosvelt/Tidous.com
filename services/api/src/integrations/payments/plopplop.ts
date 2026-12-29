@@ -13,7 +13,7 @@ export class PlopPlopProvider implements PaymentProvider {
   readonly name = 'plopplop';
   readonly test = false;
   readonly recurring = false;
-  readonly methods = ['moncash', 'natcash', 'card'] as const;
+  readonly methods = ['card', 'moncash', 'natcash'] as const;
   /** 20 HTG, en centimes. */
   readonly minimumMinor = 2000;
 
