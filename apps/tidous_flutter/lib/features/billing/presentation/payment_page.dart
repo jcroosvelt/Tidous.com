@@ -6,7 +6,7 @@ import 'package:webview_flutter/webview_flutter.dart';
 
 import '../../../app/theme/color_tokens.dart';
 import '../../../core/i18n/i18n.dart';
-import '../../../core/network/api_error.dart';
+import '../../../core/widgets/loading.dart';
 import '../data/billing.dart';
 
 /// La page du fournisseur de paiement, affichée dans l'application. Remplaçable dans les tests.
@@ -32,16 +32,24 @@ class PaymentPage extends ConsumerStatefulWidget {
 
 class _PaymentPageState extends ConsumerState<PaymentPage> {
   late final Timer _timer;
-  late final Widget _page = ref.read(paymentViewProvider)(widget.url, () => _check(asked: true));
-  // Cinq minutes de vérification ; ensuite, le bouton et « Mes achats » prennent le relais.
-  var _left = 60;
+  late final Widget _page = ref.read(paymentViewProvider)(widget.url, _onReturn);
+  // Dix minutes de vérification ; ensuite, « Mes achats » prend le relais.
+  var _left = 120;
   var _done = false;
-  String? _message;
+  var _returned = false;
+  var _late = false;
 
   @override
   void initState() {
     super.initState();
-    _timer = Timer.periodic(const Duration(seconds: 5), (timer) => _left-- > 0 ? _check() : timer.cancel());
+    _timer = Timer.periodic(const Duration(seconds: 5), (timer) {
+      if (_left-- > 0) {
+        _check();
+      } else {
+        timer.cancel();
+        setState(() => _late = true);
+      }
+    });
   }
 
   @override
@@ -50,17 +58,20 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
     super.dispose();
   }
 
-  Future<void> _check({bool asked = false}) async {
+  /// La page du fournisseur a fini : on attend la confirmation du serveur.
+  void _onReturn() {
+    setState(() => _returned = true);
+    _check();
+  }
+
+  Future<void> _check() async {
     try {
       final order = await ref.read(billingRepositoryProvider).check(widget.order.id);
-      if (!mounted || _done) return;
-      if (order.status == 'succeeded') {
-        _done = true;
-        return Navigator.pop(context, true);
-      }
-      if (asked) setState(() => _message = tr('Le paiement n’est pas encore confirmé.'));
-    } catch (e) {
-      if (asked && mounted) setState(() => _message = errorMessage(e));
+      if (!mounted || _done || order.status != 'succeeded') return;
+      _done = true;
+      Navigator.pop(context, true);
+    } catch (_) {
+      // Réseau coupé ou fournisseur muet : la vérification suivante reprend.
     }
   }
 
@@ -72,24 +83,28 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
     ),
     body: Column(
       children: [
-        Expanded(child: _page),
-        SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  _message ?? tr('L’accès s’ouvre dès que le paiement est confirmé.'),
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: _message == null ? TidousColors.muted : TidousColors.pink),
-                ),
-                const SizedBox(height: 8),
-                FilledButton(onPressed: () => _check(asked: true), child: Text(tr('J’ai payé, vérifier'))),
-              ],
-            ),
-          ),
+        Expanded(
+          child: _returned || _late
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (!_late) const Loading(),
+                        const SizedBox(height: 16),
+                        Text(
+                          _late
+                              ? tr('Le paiement n’est pas encore confirmé. Dès qu’il le sera, l’accès s’ouvrira et il apparaîtra dans « Mes achats ».')
+                              : tr('En attente de la confirmation du paiement.'),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(color: TidousColors.muted),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              : _page,
         ),
       ],
     ),

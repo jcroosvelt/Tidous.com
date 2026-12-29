@@ -4,7 +4,7 @@ import { money } from '../lib/format';
 import { tr } from '../lib/i18n';
 import { useQuery } from '../lib/query';
 import { signal, useSignal } from '../lib/store';
-import { Button, Modal, Spinner, toast } from '../ui/ui';
+import { Button, Icon, Modal, Spinner, toast } from '../ui/ui';
 
 /** Ce qui est demandé au serveur, qui fixe le prix. */
 export type Sale = { title: string; price: string; terms: string; item: Record<string, unknown>; renews?: boolean; onPaid: () => void };
@@ -13,6 +13,8 @@ const sale = signal<Sale | null>(null);
 const NAMES: Record<string, string> = { moncash: 'MonCash', natcash: 'NatCash', card: 'Carte bancaire' };
 type Config = { available: boolean; test: boolean; recurring?: boolean; methods?: string[] };
 type Waiting = { id: string; url: string; amount: string };
+/** Dix minutes de vérification, une toutes les cinq secondes. */
+const CHECKS = 120;
 
 /** Ouvre la feuille d'achat. */
 export const checkout = (next: Sale) => sale.set(next);
@@ -30,35 +32,53 @@ function Sheet({ sale: { title, price, terms, item, renews, onPaid } }: { sale: 
   const config = useQuery('payments', () => api<Config>('GET', '/v1/payments/config')).data;
   const close = () => sale.set(null);
   const [waiting, setWaiting] = useState<Waiting | null>(null);
+  // L'onglet de paiement : fermé dès que le serveur confirme. [away] : bloqué ou fermé par l'acheteur.
+  const tab = useRef<Window | null>(null);
+  const [away, setAway] = useState(false);
+  const [late, setLate] = useState(false);
+  const [done, setDone] = useState(false);
   const methods = config?.methods ?? [];
 
   const paid = () => {
-    close();
-    toast(tr('Paiement confirmé.'));
+    tab.current?.close();
+    setWaiting(null);
+    setDone(true);
     onPaid();
   };
   // Le serveur interroge le fournisseur ; la page de paiement ne décide rien.
-  const check = async (id: string, asked: boolean) => {
+  const check = async (id: string) => {
     try {
       const order = await api<{ status: string }>('POST', `/v1/orders/${id}/check`);
-      if (order.status === 'succeeded') return paid();
-      if (asked) setMessage(tr('Le paiement n’est pas encore confirmé.'));
-    } catch (error) {
-      if (asked) setMessage(errorMessage(error));
+      if (order.status === 'succeeded') paid();
+    } catch {
+      // Réseau coupé ou fournisseur muet : la vérification suivante reprend.
     }
   };
   useEffect(() => {
     if (!waiting) return;
-    // Cinq minutes de vérification ; ensuite, le bouton et « Mes achats » prennent le relais.
-    let left = 60;
-    const timer = setInterval(() => (left-- > 0 ? void check(waiting.id, false) : clearInterval(timer)), 5000);
-    return () => clearInterval(timer);
+    let left = CHECKS;
+    const timer = setInterval(() => {
+      setAway(!tab.current || tab.current.closed);
+      if (left-- > 0) return void check(waiting.id);
+      clearInterval(timer);
+      setLate(true);
+    }, 5000);
+    // De retour de la page de paiement : vérification immédiate.
+    const back = () => void (document.visibilityState === 'visible' && check(waiting.id));
+    document.addEventListener('visibilitychange', back);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', back);
+    };
   }, [waiting]);
 
   const open = async (method: string) => {
     // La page s'ouvre pendant l'appui : plus tard, le navigateur la bloquerait.
     const page = window.open('', '_blank');
-    if (page) page.opener = null;
+    // Le lien avec l'onglet est gardé (comme pour les fenêtres de paiement usuelles) : sans lui, on ne peut pas le refermer.
+    tab.current = page;
+    setAway(!page);
+    setLate(false);
     setBusy(true);
     setMessage(null);
     try {
@@ -104,16 +124,31 @@ function Sheet({ sale: { title, price, terms, item, renews, onPaid } }: { sale: 
       <p class="muted">{terms}</p>
       {/* Les conditions de renouvellement sont dites avant de payer. */}
       {renews && config && <p class="muted">{config.recurring ? tr('Renouvelé automatiquement à chaque échéance, au même prix. Vous pouvez annuler à tout moment dans « Mes achats ».') : tr('Sans renouvellement automatique.')}</p>}
-      {!config ? (
+      {done ? (
+        <>
+          <p class="paid">
+            <Icon name="check_circle" color="#4ade80" /> {tr('Paiement confirmé.')}
+          </p>
+          <Button onClick={close}>{tr('Continuer')}</Button>
+        </>
+      ) : !config ? (
         <Spinner />
       ) : waiting ? (
         <>
           <p style={{ fontWeight: 700 }}>{waiting.amount}</p>
-          <p class="muted">{tr('Terminez le paiement sur la page ouverte. L’accès s’ouvre dès que le paiement est confirmé.')}</p>
-          <Button onClick={() => void check(waiting.id, true)}>{tr('J’ai payé, vérifier')}</Button>
-          <a class="btn text block" href={waiting.url} target="_blank" rel="noopener noreferrer">
-            {tr('Ouvrir la page de paiement')}
-          </a>
+          {late ? (
+            <p class="muted">{tr('Le paiement n’est pas encore confirmé. Dès qu’il le sera, l’accès s’ouvrira et il apparaîtra dans « Mes achats ».')}</p>
+          ) : (
+            <>
+              <Spinner />
+              <p class="muted" role="status">{tr('En attente de la confirmation du paiement.')}</p>
+            </>
+          )}
+          {away && (
+            <a class="btn text block" href={waiting.url} target="_blank" rel="noopener noreferrer">
+              {tr('Ouvrir la page de paiement')}
+            </a>
+          )}
         </>
       ) : config.available && methods.length ? (
         methods.map((method) => (

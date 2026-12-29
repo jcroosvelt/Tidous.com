@@ -133,7 +133,8 @@ class BillingRepository {
   Future<void> setCommission(double percent) => api.dio.put<void>('/v1/admin/commission', data: {'percent': percent});
   Future<double?> exchangeRate() async => ((await api.dio.get<Map<String, dynamic>>('/v1/exchange-rate')).data!['htgPerUsd'] as num?)?.toDouble();
   Future<void> setExchangeRate(double rate) => api.dio.put<void>('/v1/admin/exchange-rate', data: {'htgPerUsd': rate});
-  Future<void> setPlanPrices(String code, int? htg, int usd) => api.dio.put<void>('/v1/admin/plans/$code', data: {'priceHtg': htg, 'priceUsd': usd});
+  // Le prix en gourdes suit le taux de change.
+  Future<void> setPlanPrices(String code, int usd) => api.dio.put<void>('/v1/admin/plans/$code', data: {'priceHtg': null, 'priceUsd': usd});
   Future<void> grant(String username, String plan) => api.dio.post<void>('/v1/admin/subscriptions', data: {'username': username, 'plan': plan});
 
   Future<List<Subscription>> subscriptions() async => [

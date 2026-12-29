@@ -11,7 +11,6 @@ import { isAdmin, type Profile } from '../lib/session';
 import { toVideo, type Video } from '../lib/video';
 import { dollars, netLabel, orderAmount, payoutMethods, useCommission, window as payWindow, type Order, type Payout } from '../components/money';
 import { OrderTile } from '../components/order-tile';
-import { PriceFields, type Prices } from '../components/price-fields';
 import { Picture } from '../components/picture';
 import { pictureReasons, reportReasons } from '../components/report';
 import { VideoTile } from '../components/video-tile';
@@ -375,7 +374,7 @@ function Offers() {
   const plans = useQuery('plans', () => api<{ items: { code: string; priceHtg: number | null; priceUsd: number | null }[]; activeUntil: string | null }>('GET', '/v1/plans')).data?.items ?? [];
   const [newRate, setRate] = useState('');
   const [newCommission, setCommission] = useState('');
-  const [prices, setPrices] = useState<Record<string, Prices>>({ monthly: { htg: '', usd: '' }, annual: { htg: '', usd: '' } });
+  const [prices, setPrices] = useState<Record<string, string>>({ monthly: '', annual: '' });
   const [username, setUsername] = useState('');
   const save = async (done: string, valid: boolean, action: () => Promise<unknown>) => {
     if (!valid) return toast(tr('Une erreur est survenue.'));
@@ -394,16 +393,14 @@ function Offers() {
         {tr('Enregistrer la commission')}
       </Button>
       {(['monthly', 'annual'] as const).map((code) => {
-        const value = prices[code]!;
-        const htg = parsePrice(value.htg);
-        const usd = parsePrice(value.usd);
+        const usd = parsePrice(prices[code]!);
         const current = plans.find((plan) => plan.code === code);
         return (
           <div key={code} class="form" style={{ paddingBottom: 0 }}>
             <span class="muted">{code === 'annual' ? tr('Annuel') : tr('Mensuel')}</span>
             {current && <strong>{current.priceUsd === null ? tr('Pas encore fixé.') : tr('Actuel : {0}', [money(current.priceHtg, current.priceUsd, 'HTG')])}</strong>}
-            <PriceFields value={value} onChange={(next) => setPrices({ ...prices, [code]: next })} />
-            <Button variant="text" onClick={() => void save(tr('Prix enregistrés.'), usd !== null && (htg !== null || !value.htg.trim()), () => api('PUT', `/v1/admin/plans/${code}`, { priceHtg: htg, priceUsd: usd }))}>
+            <Field label={tr('Prix en dollars US')} inputMode="decimal" helper={tr('Le prix en gourdes suit le taux.')} value={prices[code]!} onInput={(e) => setPrices({ ...prices, [code]: e.currentTarget.value })} />
+            <Button variant="text" onClick={() => void save(tr('Prix enregistrés.'), usd !== null, () => api('PUT', `/v1/admin/plans/${code}`, { priceHtg: null, priceUsd: usd }))}>
               {tr('Enregistrer le prix')}
             </Button>
           </div>

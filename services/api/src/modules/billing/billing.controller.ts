@@ -91,6 +91,7 @@ export class BillingController {
 
   @Roles('admin') @Put('admin/plans/:code') @HttpCode(204)
   async setPlan(@CurrentUser() user: AuthUser, @Param('code') code: string, @Body() dto: PricesDto) {
+    if (dto.priceUsd !== null && dto.priceHtg === null && (await this.rate()).htgPerUsd === null) throw new Problem(400, 'htg_price_required', 'Enregistrez d’abord le taux de change.');
     await this.requireGourdes(dto);
     const result = await this.db.updateTable('platform_plans').set({ price_htg: dto.priceHtg, price_usd: dto.priceUsd }).where('code', '=', code as 'monthly').executeTakeFirst();
     if (!result.numUpdatedRows) throw new Problem(404, 'plan_not_found', 'Offre inconnue.');

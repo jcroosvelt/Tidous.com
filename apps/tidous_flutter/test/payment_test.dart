@@ -74,9 +74,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(sent.single['method'], 'card');
     expect(find.text('page https://paiement.example.test/o1'), findsOneWidget);
-    await tester.tap(find.text('J’ai payé, vérifier'));
-    await tester.pumpAndSettle();
-    expect(find.text('Le paiement n’est pas encore confirmé.'), findsOneWidget);
+    // Aucun bouton : le serveur est interrogé tout seul.
+    expect(find.byType(FilledButton), findsNothing);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pump();
     expect(paid, isNull);
     confirmed = true;
     await tester.pump(const Duration(seconds: 5));

@@ -98,6 +98,20 @@ describe('paiement sur la page du fournisseur', () => {
     expect((await sql.query('SELECT count(*)::int AS n FROM entitlements')).rows[0].n).toBe(1);
   });
 
+  it('ne vérifie que la commande demandée, même avec d’autres en attente', async () => {
+    const [first, second] = [(await buy('moncash')).json().id as string, (await buy('natcash')).json().id as string];
+    await sql.query("UPDATE orders SET checked_at = now() - interval '1 minute'");
+    paid.set(second, { amountMinor: 1, currency: 'HTG' });
+    const asked: string[] = [];
+    const spy = vi.spyOn(provider, 'check').mockImplementation(async (order) => (asked.push(order.id), null));
+    await check(first);
+    spy.mockRestore();
+    paid.delete(second);
+    expect(asked).toEqual([first]);
+    const { rows } = await sql.query("SELECT checked_at > now() - interval '10 seconds' AS fresh FROM orders WHERE id = $1", [second]);
+    expect(rows[0].fresh).toBe(false);
+  });
+
   it('un montant différent n’ouvre rien', async () => {
     const order = (await buy('moncash')).json();
     paid.set(order.id, { amountMinor: 100, currency: 'HTG' });

@@ -96,6 +96,8 @@ dialog::backdrop { background: #000a; }
 dialog.sheet { margin: auto auto 0; width: min(640px, 100%); max-width: 100%; border-radius: 28px 28px 0 0; }
 dialog.dialog { width: min(360px, calc(100% - 48px)); border-radius: 28px; background: var(--surface); }
 .modal-body { display: flex; flex-direction: column; gap: 10px; padding: 20px; overflow: auto; }
+.paid { display: flex; align-items: center; gap: 8px; font-weight: 800; }
+.modal-body > .spinner { align-self: center; }
 
 .menu { position: fixed; z-index: 50; display: flex; flex-direction: column; min-width: 190px; padding: 8px 0; border-radius: 4px; background: var(--surface); box-shadow: 0 4px 16px #0008; }
 .menu button { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 16px; border: 0; background: none; text-align: left; }

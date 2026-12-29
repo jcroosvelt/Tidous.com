@@ -17,7 +17,7 @@ export class PaymentChecks {
   /** Une vérification par commande toutes les quelques secondes au plus. Une panne ne change rien. */
   async settle(orderId: string) {
     const order = await this.db.updateTable('orders').set({ checked_at: new Date() }).where('id', '=', orderId).where('status', 'in', ['pending', 'canceled'])
-      .where('method', 'is not', null).where(sql<boolean>`checked_at IS NULL OR checked_at < now() - interval '4 seconds'`).returningAll().executeTakeFirst();
+      .where('method', 'is not', null).where(sql<boolean>`(checked_at IS NULL OR checked_at < now() - interval '4 seconds')`).returningAll().executeTakeFirst();
     const provider = order && this.payments.byName(order.provider);
     if (!order || !provider?.check) return;
     try {

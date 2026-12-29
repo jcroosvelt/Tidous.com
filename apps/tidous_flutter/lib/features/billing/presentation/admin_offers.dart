@@ -6,7 +6,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/theme/color_tokens.dart';
 import '../../../core/network/api_error.dart';
 import '../data/billing.dart';
-import 'price_fields.dart';
 
 /// Administration : prix des offres et abonnements accordés à la main.
 class AdminOffers extends ConsumerStatefulWidget {
@@ -18,7 +17,7 @@ class AdminOffers extends ConsumerStatefulWidget {
 
 class _AdminOffersState extends ConsumerState<AdminOffers> {
   final _fields = {
-    for (final code in ['monthly', 'annual']) code: (htg: TextEditingController(), usd: TextEditingController()),
+    for (final code in ['monthly', 'annual']) code: TextEditingController(),
   };
   final _username = TextEditingController();
   final _commission = TextEditingController();
@@ -26,9 +25,8 @@ class _AdminOffersState extends ConsumerState<AdminOffers> {
 
   @override
   void dispose() {
-    for (final f in _fields.values) {
-      f.htg.dispose();
-      f.usd.dispose();
+    for (final field in _fields.values) {
+      field.dispose();
     }
     _username.dispose();
     _commission.dispose();
@@ -111,15 +109,19 @@ class _AdminOffersState extends ConsumerState<AdminOffers> {
             child: Text(plan.usd == null ? tr('Pas encore fixé.') : tr('Actuel : {0}', [money(plan.htg, plan.usd, 'HTG')]), style: const TextStyle(fontWeight: FontWeight.w700)),
           ),
         const SizedBox(height: 6),
-        PriceFields(htg: entry.value.htg, usd: entry.value.usd),
+        TextField(
+          controller: entry.value,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: InputDecoration(labelText: tr('Prix en dollars US'), helperText: tr('Le prix en gourdes suit le taux.')),
+        ),
         Align(
           alignment: Alignment.centerRight,
           child: TextButton(
             onPressed: () {
-              final htg = parsePrice(entry.value.htg.text), usd = parsePrice(entry.value.usd.text);
+              final usd = parsePrice(entry.value.text);
               _run(tr('Prix enregistrés.'), () async {
-                if (usd == null || (htg == null && entry.value.htg.text.trim().isNotEmpty)) throw const FormatException();
-                await ref.read(billingRepositoryProvider).setPlanPrices(entry.key, htg, usd);
+                if (usd == null) throw const FormatException();
+                await ref.read(billingRepositoryProvider).setPlanPrices(entry.key, usd);
               });
             },
             child: Text(tr('Enregistrer le prix')),
