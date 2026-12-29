@@ -209,10 +209,10 @@ const translations = <String, List<String>>{
     'Elija una contraseña de mensajería. Le servirá para volver a leer sus mensajes en un teléfono nuevo. Tidous no la conoce y no puede recuperarla.',
     'Escolha uma senha de mensagens. Ela permitirá reler suas mensagens em um novo telefone. O Tidous não a conhece e não pode recuperá-la.',
   ],
-  'Entrez votre mot de passe de messagerie pour relire vos messages sur ce téléphone.': [
-    'Enter your messaging password to read your messages on this phone.',
-    'Introduzca su contraseña de mensajería para leer sus mensajes en este teléfono.',
-    'Digite sua senha de mensagens para ler suas mensagens neste telefone.',
+  'Entrez votre mot de passe de messagerie pour relire vos messages sur cet appareil.': [
+    'Enter your messaging password to read your messages on this device.',
+    'Introduzca su contraseña de mensajería para leer sus mensajes en este dispositivo.',
+    'Digite sua senha de mensagens para ler suas mensagens neste dispositivo.',
   ],
   'Mot de passe de messagerie': ['Messaging password', 'Contraseña de mensajería', 'Senha de mensagens'],
   'Confirmez le mot de passe': ['Confirm password', 'Confirme la contraseña', 'Confirme a senha'],
@@ -269,10 +269,10 @@ const translations = <String, List<String>>{
     'El icono y el nombre de la pestaña cambian en este navegador.',
     'O ícone e o nome da aba mudam neste navegador.',
   ],
-  'L’icône et le nom sur l’écran d’accueil changent. Les réglages du téléphone affichent toujours « Tidous ».': [
-    'The icon and name on the home screen change. The phone settings still show “Tidous”.',
-    'El icono y el nombre en la pantalla de inicio cambian. Los ajustes del teléfono siguen mostrando «Tidous».',
-    'O ícone e o nome na tela inicial mudam. As configurações do telefone continuam mostrando “Tidous”.',
+  'L’icône et le nom sur l’écran d’accueil changent. Les réglages de l’appareil affichent toujours « Tidous ».': [
+    'The icon and name on the home screen change. The device settings still show “Tidous”.',
+    'El icono y el nombre en la pantalla de inicio cambian. Los ajustes del dispositivo siguen mostrando «Tidous».',
+    'O ícone e o nome na tela inicial mudam. As configurações do dispositivo continuam mostrando “Tidous”.',
   ],
   'Réservé aux abonnés : voir les offres': ['Subscribers only: see the offers', 'Solo para suscriptores: ver las ofertas', 'Só para assinantes: ver as ofertas'],
   'Contenu masqué.\nLes captures d’écran sont réservées aux abonnés.': [
@@ -348,6 +348,7 @@ const translations = <String, List<String>>{
   'Votre abonnement Tidous se termine dans moins de 3 jours.': ['Your Tidous subscription ends in less than 3 days.', 'Su suscripción a Tidous termina en menos de 3 días.', 'Sua assinatura Tidous termina em menos de 3 dias.'],
   'Votre abonnement à @{0} se termine dans moins de 3 jours.': ['Your subscription to @{0} ends in less than 3 days.', 'Su suscripción a @{0} termina en menos de 3 días.', 'Sua assinatura de @{0} termina em menos de 3 dias.'],
   'Le serveur a rencontré une erreur.': ['The server hit an error.', 'El servidor tuvo un error.', 'O servidor encontrou um erro.'],
+  'Installer l’application': ['Install the app', 'Instalar la aplicación', 'Instalar o aplicativo'],
   'Le traitement est relancé.': ['Processing restarted.', 'El procesamiento se ha reiniciado.', 'O processamento foi reiniciado.'],
   'Cette publication n’est pas en échec.': ['This post has not failed.', 'Esta publicación no ha fallado.', 'Esta publicação não falhou.'],
   'La relance a échoué. Réessayez plus tard ; si cela persiste, publiez de nouveau le fichier.': ['The retry failed. Try again later; if it keeps failing, publish the file again.', 'El reintento falló. Inténtelo más tarde; si persiste, publique de nuevo el archivo.', 'A nova tentativa falhou. Tente mais tarde; se persistir, publique o arquivo novamente.'],
@@ -1189,10 +1190,10 @@ const translations = <String, List<String>>{
     'Os vídeos e fotos dos criadores aparecerão aqui.',
   ],
   'Continuer avec Google': ['Continue with Google', 'Continuar con Google', 'Continuar com o Google'],
-  'Google n’a pas pu s’ouvrir sur ce téléphone. Réessayez.': [
-    'Google could not open on this phone. Try again.',
-    'Google no pudo abrirse en este teléfono. Inténtalo de nuevo.',
-    'O Google não conseguiu abrir neste telefone. Tente novamente.',
+  'Google n’a pas pu s’ouvrir sur cet appareil. Réessayez.': [
+    'Google could not open on this device. Try again.',
+    'Google no pudo abrirse en este dispositivo. Inténtalo de nuevo.',
+    'O Google não conseguiu abrir neste dispositivo. Tente novamente.',
   ],
   'Relier à Google': ['Link to Google', 'Vincular con Google', 'Vincular ao Google'],
   'Un compte existe déjà avec cette adresse. Entrez son mot de passe pour le relier à Google.': [

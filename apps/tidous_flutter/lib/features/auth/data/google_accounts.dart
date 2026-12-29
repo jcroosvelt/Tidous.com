@@ -41,4 +41,4 @@ final googleClientIdProvider = FutureProvider<String?>((ref) async {
   return res.data!['googleClientId'] as String?;
 });
 
-String googleFailureMessage() => tr('Google n’a pas pu s’ouvrir sur ce téléphone. Réessayez.');
+String googleFailureMessage() => tr('Google n’a pas pu s’ouvrir sur cet appareil. Réessayez.');

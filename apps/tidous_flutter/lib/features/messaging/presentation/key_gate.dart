@@ -88,7 +88,7 @@ class _KeyGateState extends ConsumerState<KeyGate> {
         Text(
           setup
               ? tr('Choisissez un mot de passe de messagerie. Il vous servira à relire vos messages sur un nouveau téléphone. Tidous ne le connaît pas et ne peut pas le retrouver.')
-              : tr('Entrez votre mot de passe de messagerie pour relire vos messages sur ce téléphone.'),
+              : tr('Entrez votre mot de passe de messagerie pour relire vos messages sur cet appareil.'),
           textAlign: TextAlign.center,
           style: const TextStyle(color: TidousColors.muted),
         ),

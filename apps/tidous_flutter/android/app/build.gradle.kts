@@ -31,7 +31,12 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // APK universel : téléphones (ARM) et Chromebook à processeur Intel.
+        ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a", "x86_64") }
     }
+
+    // Bibliothèques compressées dans l'APK : fichier bien plus petit à télécharger.
+    packaging { jniLibs { useLegacyPackaging = true } }
 
     buildTypes {
         release {

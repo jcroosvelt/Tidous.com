@@ -16,8 +16,14 @@
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30"/>
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
     <uses-feature android:name="android.hardware.camera" android:required="false"/>
+    <!-- Chromebook et ordinateurs : ni écran tactile, ni micro, ni Bluetooth obligatoires. -->
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false"/>
+    <uses-feature android:name="android.hardware.microphone" android:required="false"/>
+    <uses-feature android:name="android.hardware.bluetooth" android:required="false"/>
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
     <application
         android:allowBackup="false"
+        android:resizeableActivity="true"
         android:label="Tidous"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
@@ -30,6 +36,9 @@
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
             android:hardwareAccelerated="true"
             android:windowSoftInputMode="adjustResize">
+            <!-- ChromeOS : la fenêtre s'ouvre en plein écran. -->
+            <meta-data android:name="WindowManagerPreference:FreeformWindowSize" android:value="maximize" />
+            <meta-data android:name="WindowManagerPreference:FreeformWindowOrientation" android:value="landscape" />
             <!-- Specifies an Android theme to apply to this Activity as soon as
                  the Android process has started. This theme is visible to the user
                  while the Flutter UI initializes. After that, this theme continues
@@ -45,6 +54,7 @@
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
                 <data android:scheme="https" android:host="${linkHost}"/>
+                <data android:host="tidous-web.vercel.app"/>
             </intent-filter>
         </activity>
         <!-- Une entrée de lanceur par icône ; une seule est active à la fois. -->

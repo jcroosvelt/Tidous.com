@@ -15,6 +15,7 @@ import '../../shell/presentation/app_drawer.dart';
 import '../../shell/presentation/nav_bar.dart';
 import '../../stories/presentation/stories_row.dart';
 import '../../video/data/video_repository.dart';
+import '../../video/presentation/suggestions.dart';
 import '../../video/presentation/video_tile.dart';
 
 /// Devise décidée par le serveur d'après le pays de connexion.
@@ -28,6 +29,7 @@ class HomePage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final width = MediaQuery.sizeOf(context).width;
     final signedIn = ref.watch(sessionProvider).value != null;
     final feed = ref.watch(feedProvider);
     final creator = signedIn && ref.watch(creatorProvider);
@@ -82,7 +84,19 @@ class HomePage extends ConsumerWidget {
                   ]
                 : [
                     Text(tr('Nouveautés'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-                    for (final v in published) VideoTile(v),
+                    // Téléphone : une liste. Écran large : des vignettes, 4 ou 6 par ligne.
+                    if (width < 600)
+                      for (final v in published) VideoTile(v)
+                    else
+                      for (var i = 0; i < published.length; i += suggestionColumns(width))
+                        Padding(
+                          padding: const EdgeInsets.only(top: 12),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            spacing: 10,
+                            children: [for (var j = i; j < i + suggestionColumns(width); j++) Expanded(child: j < published.length ? VideoCard(published[j]) : const SizedBox())],
+                          ),
+                        ),
                   ],
           ),
         ],

@@ -65,7 +65,7 @@ function PasswordForm({ user, state }: { user: Profile; state: MessagingKey }) {
         <p class="muted">
           {setup
             ? tr('Choisissez un mot de passe de messagerie. Il vous servira à relire vos messages sur un nouveau téléphone. Tidous ne le connaît pas et ne peut pas le retrouver.')
-            : tr('Entrez votre mot de passe de messagerie pour relire vos messages sur ce téléphone.')}
+            : tr('Entrez votre mot de passe de messagerie pour relire vos messages sur cet appareil.')}
         </p>
         <Field label={tr('Mot de passe de messagerie')} type="password" autoComplete={setup ? 'new-password' : 'current-password'} value={password} error={error} onInput={(e) => {
           setPassword(e.currentTarget.value);

@@ -37,7 +37,7 @@ class IconPage extends ConsumerWidget {
         padding: const EdgeInsets.all(16),
         children: [
           Text(
-            kIsWeb ? tr('L’icône et le nom de l’onglet changent sur ce navigateur.') : tr('L’icône et le nom sur l’écran d’accueil changent. Les réglages du téléphone affichent toujours « Tidous ».'),
+            kIsWeb ? tr('L’icône et le nom de l’onglet changent sur ce navigateur.') : tr('L’icône et le nom sur l’écran d’accueil changent. Les réglages de l’appareil affichent toujours « Tidous ».'),
             style: const TextStyle(color: TidousColors.muted),
           ),
           if (!subscribed)

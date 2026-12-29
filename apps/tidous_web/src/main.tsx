@@ -2,6 +2,7 @@ import { render } from 'preact';
 import { App } from './app';
 import { api } from './lib/api';
 import { showAppIcon } from './lib/app-icon';
+import { watchInstall } from './lib/install';
 import { replace, startRouter } from './lib/router';
 import { startSession } from './lib/session';
 import { inCreatorSpace, isOwnDomain } from './lib/site';
@@ -23,6 +24,7 @@ async function arrive(): Promise<boolean> {
 }
 
 startRouter();
+watchInstall();
 void arrive().then((stay) => {
   if (!stay) return;
   showAppIcon();

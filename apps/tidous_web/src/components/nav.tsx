@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
 import { language, tr } from '../lib/i18n';
+import { install, installOffer } from '../lib/install';
 import { go, location } from '../lib/router';
 import { isAdmin, isModerator, logout, type Profile } from '../lib/session';
 import { useSignal } from '../lib/store';
@@ -38,6 +39,7 @@ export function Drawer({ user }: { user: Profile }) {
   const [open, setOpen] = useState(false);
   const creator = useCreator(true);
   const path = useSignal(location).path;
+  const offer = useSignal(installOffer);
   const items: [string, IconName, string | null][] = [
     [tr('Accueil'), 'home_rounded', '/'],
     [tr('Explorer'), 'search', '/explorer'],
@@ -92,6 +94,10 @@ export function Drawer({ user }: { user: Profile }) {
                 }}
               />
             ))}
+            {offer && <Tile leading={<Icon name="download" />} title={tr('Installer l’application')} onClick={() => {
+              setOpen(false);
+              void install();
+            }} />}
           </nav>
           <Button variant="tonal" icon="logout" onClick={() => void logout()}>
             {tr('Se déconnecter')}

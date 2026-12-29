@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/web/shared.dart';
+import '../../core/widgets/narrow.dart';
 import '../../features/addresses/data/addresses.dart';
 import '../../features/addresses/presentation/address_page.dart';
 import '../../features/auth/presentation/age_gate.dart';
@@ -97,13 +98,13 @@ final routerProvider = Provider<GoRouter>((ref) {
     },
     errorBuilder: (_, _) => const NotFoundPage(),
     routes: [
-      GoRoute(path: '/aide', builder: (_, _) => const HelpPage()),
+      GoRoute(path: '/aide', builder: (_, _) => const Narrow(HelpPage())),
       GoRoute(
         path: '/contact',
-        builder: (_, state) => ContactPage(subject: state.uri.queryParameters['sujet']),
+        builder: (_, state) => Narrow(ContactPage(subject: state.uri.queryParameters['sujet'])),
       ),
-      GoRoute(path: '/confidentialite', builder: (_, _) => const LegalPage()),
-      GoRoute(path: '/conditions', builder: (_, _) => const LegalPage(terms: true)),
+      GoRoute(path: '/confidentialite', builder: (_, _) => const Narrow(LegalPage())),
+      GoRoute(path: '/conditions', builder: (_, _) => const Narrow(LegalPage(terms: true))),
       GoRoute(
         path: '/',
         builder: (_, _) => const AgeGate(child: HomePage()),
@@ -136,18 +137,18 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/c/:username',
         builder: (_, state) => AgeGate(child: PublicChannelPage(username: state.pathParameters['username']!)),
       ),
-      GoRoute(path: '/historique', builder: (_, _) => const HistoryPage()),
-      GoRoute(path: '/studio', builder: (_, _) => const StudioPage()),
-      GoRoute(path: '/statistiques', builder: (_, _) => const StatisticsPage()),
-      GoRoute(path: '/abonnement', builder: (_, _) => const PlansPage()),
-      GoRoute(path: '/tarifs', builder: (_, _) => const CreatorPricesPage()),
-      GoRoute(path: '/adresse', builder: (_, _) => const AddressPage()),
-      GoRoute(path: '/commandes', builder: (_, _) => const RequestsPage()),
-      GoRoute(path: '/achats', builder: (_, _) => const PurchasesPage()),
-      GoRoute(path: '/finances', builder: (_, _) => const FinancePage()),
-      GoRoute(path: '/journal', builder: (_, _) => const AuditPage()),
-      GoRoute(path: '/assistance', builder: (_, _) => const SupportInboxPage()),
-      GoRoute(path: '/revenus', builder: (_, _) => const EarningsPage()),
+      GoRoute(path: '/historique', builder: (_, _) => const Narrow(HistoryPage())),
+      GoRoute(path: '/studio', builder: (_, _) => const Narrow(StudioPage(), width: 900)),
+      GoRoute(path: '/statistiques', builder: (_, _) => const Narrow(StatisticsPage(), width: 900)),
+      GoRoute(path: '/abonnement', builder: (_, _) => const Narrow(PlansPage())),
+      GoRoute(path: '/tarifs', builder: (_, _) => const Narrow(CreatorPricesPage())),
+      GoRoute(path: '/adresse', builder: (_, _) => const Narrow(AddressPage())),
+      GoRoute(path: '/commandes', builder: (_, _) => const Narrow(RequestsPage())),
+      GoRoute(path: '/achats', builder: (_, _) => const Narrow(PurchasesPage())),
+      GoRoute(path: '/finances', builder: (_, _) => const Narrow(FinancePage(), width: 900)),
+      GoRoute(path: '/journal', builder: (_, _) => const Narrow(AuditPage())),
+      GoRoute(path: '/assistance', builder: (_, _) => const Narrow(SupportInboxPage())),
+      GoRoute(path: '/revenus', builder: (_, _) => const Narrow(EarningsPage())),
       GoRoute(
         path: '/publier',
         builder: (_, state) => UploadPage(story: state.uri.queryParameters['story'] == '1', requestId: state.uri.queryParameters['commande']),
@@ -156,18 +157,18 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/stories/:author',
         builder: (_, state) => StoryPage(author: state.pathParameters['author']!),
       ),
-      GoRoute(path: '/icone', builder: (_, _) => const IconPage()),
+      GoRoute(path: '/icone', builder: (_, _) => const Narrow(IconPage())),
       GoRoute(path: '/p/:token', builder: (_, state) => SharedPage(state.pathParameters['token']!)),
-      GoRoute(path: '/enregistres', builder: (_, _) => const SavedPage()),
-      GoRoute(path: '/notifications', builder: (_, _) => const NotificationsPage()),
-      GoRoute(path: '/moderation', builder: (_, _) => const ModerationPage()),
+      GoRoute(path: '/enregistres', builder: (_, _) => const Narrow(SavedPage())),
+      GoRoute(path: '/notifications', builder: (_, _) => const Narrow(NotificationsPage())),
+      GoRoute(path: '/moderation', builder: (_, _) => const Narrow(ModerationPage(), width: 900)),
       GoRoute(path: '/shorts', builder: (_, _) => const ShortsPage()),
-      GoRoute(path: '/direct', builder: (_, _) => const LiveListPage()),
+      GoRoute(path: '/direct', builder: (_, _) => const Narrow(LiveListPage())),
       GoRoute(
         path: '/direct/:id',
         builder: (_, state) => LiveRoomPage(id: state.pathParameters['id']!, access: state.extra as LiveAccess?),
       ),
-      GoRoute(path: '/appels', builder: (_, _) => const CallsPage()),
+      GoRoute(path: '/appels', builder: (_, _) => const Narrow(CallsPage())),
       GoRoute(
         path: '/appel',
         // Un jeton ne se met pas dans une adresse : sans lui (page rechargée), retour à la liste.
@@ -177,12 +178,12 @@ final routerProvider = Provider<GoRouter>((ref) {
           return CallPage(access: access, outgoing: outgoing);
         },
       ),
-      GoRoute(path: '/messages', builder: (_, _) => const ConversationsPage()),
+      GoRoute(path: '/messages', builder: (_, _) => const Narrow(ConversationsPage())),
       GoRoute(
         path: '/messages/:id',
-        builder: (_, state) => ChatPage(id: state.pathParameters['id']!),
+        builder: (_, state) => Narrow(ChatPage(id: state.pathParameters['id']!)),
       ),
-      GoRoute(path: '/chaine', builder: (_, _) => const ChannelPage()),
+      GoRoute(path: '/chaine', builder: (_, _) => const Narrow(ChannelPage())),
       GoRoute(path: '/profil', builder: (_, _) => const EditProfilePage()),
       GoRoute(path: '/parametres', builder: (_, _) => const SettingsPage()),
       GoRoute(path: '/appareils', builder: (_, _) => const SessionsPage()),
