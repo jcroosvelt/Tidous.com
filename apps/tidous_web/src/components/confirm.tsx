@@ -52,7 +52,6 @@ function Dialog({ answer }: { answer: (done: boolean) => void }) {
         }}
       >
         <h3>{title}</h3>
-        <p class="muted">{tr('Cette action touche à de l’argent.')}</p>
         <Field label={tr('Mot de passe')} type="password" autocomplete="current-password" maxLength={128} value={password} error={message} onInput={(e) => setPassword(e.currentTarget.value)} />
         <div class="modal-actions">
           <Button variant="text" onClick={() => finish(false)}>

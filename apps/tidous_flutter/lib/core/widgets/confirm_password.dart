@@ -58,8 +58,6 @@ class _ConfirmDialogState extends State<_ConfirmDialog> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(tr('Cette action touche à de l’argent.')),
-        const SizedBox(height: 20),
         TextField(
           controller: _password,
           obscureText: true,

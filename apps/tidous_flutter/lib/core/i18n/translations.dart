@@ -1347,7 +1347,6 @@ const translations = <String, List<String>>{
   ],
   'Confirmez avec votre mot de passe': ['Confirm with your password', 'Confirma con tu contraseña', 'Confirme com sua senha'],
   'Confirmez avec votre mot de passe.': ['Confirm with your password.', 'Confirma con tu contraseña.', 'Confirme com sua senha.'],
-  'Cette action touche à de l’argent.': ['This action involves money.', 'Esta acción afecta a dinero.', 'Esta ação envolve dinheiro.'],
   'Déconnectez-vous puis reconnectez-vous pour confirmer.': ['Sign out, then sign in again to confirm.', 'Cierra sesión y vuelve a entrar para confirmar.', 'Saia e entre novamente para confirmar.'],
   'Payée en trop : à rembourser': ['Paid in excess: to be refunded', 'Pagado de más: hay que reembolsar', 'Pago a mais: reembolsar'],
   'Compte modifié il y a moins de 7 jours : vérifiez auprès du créateur avant de payer.': ['Account changed less than 7 days ago: check with the creator before paying.', 'Cuenta modificada hace menos de 7 días: confirma con el creador antes de pagar.', 'Conta alterada há menos de 7 dias: confirme com o criador antes de pagar.'],
