@@ -5,7 +5,7 @@ import { CurrentUser, Public, type AuthUser } from '../../common/auth.guard.js';
 import { Problem } from '../../common/problem.js';
 import { sharedCookieDomain } from '../addresses/hosts.js';
 import { CONFIG, type Config } from '../../config/env.js';
-import { EmailDto, GoogleDto, LoginDto, RefreshDto, RegisterDto, ResetPasswordDto, TokenDto } from './auth.dto.js';
+import { ConfirmDto, EmailDto, GoogleDto, LoginDto, RefreshDto, RegisterDto, ResetPasswordDto, TokenDto } from './auth.dto.js';
 import { AuthService, REFRESH_DAYS, type Tokens } from './auth.service.js';
 
 const COOKIE = 'tidous_rt';
@@ -46,6 +46,11 @@ export class AuthController {
   async logout(@CurrentUser() user: AuthUser, @Req() req: FastifyRequest, @Res({ passthrough: true }) res: FastifyReply) {
     await this.auth.revoke(user.id, user.sessionId);
     res.clearCookie(COOKIE, { path: '/v1/auth', domain: sharedCookieDomain(this.config, req.headers.origin) });
+  }
+
+  @Throttle(strict) @Post('confirm') @HttpCode(204)
+  confirm(@CurrentUser() user: AuthUser, @Body() dto: ConfirmDto) {
+    return this.auth.confirm(user.id, user.sessionId, dto.password);
   }
 
   @Get('sessions')

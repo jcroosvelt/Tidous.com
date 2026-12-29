@@ -13,6 +13,9 @@ export const Public = () => SetMetadata('auth', 'public');
 /** Accessible sans compte, mais identifie l'utilisateur s'il envoie un jeton valide. */
 export const OptionalAuth = () => SetMetadata('auth', 'optional');
 export const Roles = (...roles: Role[]) => SetMetadata('roles', roles);
+/** Action sur l'argent : le mot de passe doit avoir été donné dans les dix dernières minutes. */
+export const Sensitive = () => SetMetadata('sensitive', true);
+const RECENT_MS = 10 * 60_000;
 export const CurrentUser = createParamDecorator((_: unknown, ctx: ExecutionContext) => ctx.switchToHttp().getRequest<AuthRequest>().user);
 
 /** Protégé par défaut : une route n'est ouverte que si elle le déclare. */
@@ -33,7 +36,16 @@ export class AuthGuard implements CanActivate {
     }
     const roles = this.reflector.getAllAndOverride<Role[]>('roles', targets);
     if (roles && !roles.some((r) => request.user!.roles.includes(r))) throw new Problem(403, 'forbidden', 'Accès refusé.');
+    if (this.reflector.getAllAndOverride<boolean>('sensitive', targets)) await this.requireRecent(request.user.sessionId);
     return true;
+  }
+
+  /** Un jeton volé ne suffit pas : il faut une connexion toute récente ou le mot de passe. */
+  private async requireRecent(sessionId: string) {
+    const since = new Date(Date.now() - RECENT_MS);
+    const recent = await this.db.selectFrom('sessions').select('id').where('id', '=', sessionId)
+      .where((eb) => eb.or([eb('created_at', '>', since), eb('confirmed_at', '>', since)])).executeTakeFirst();
+    if (!recent) throw new Problem(403, 'confirmation_required', 'Confirmez avec votre mot de passe.');
   }
 }
 

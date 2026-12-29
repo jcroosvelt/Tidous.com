@@ -5,7 +5,7 @@ import { Throttle } from '@nestjs/throttler';
 import { IsIn, IsOptional, IsString, IsUUID, Length } from 'class-validator';
 import type { FastifyRequest } from 'fastify';
 import { sql } from 'kysely';
-import { CurrentUser, Public, Roles, type AuthUser } from '../../common/auth.guard.js';
+import { CurrentUser, Public, Roles, Sensitive, type AuthUser } from '../../common/auth.guard.js';
 import { Problem } from '../../common/problem.js';
 import { DB, type Db } from '../../database/db.js';
 import { gourdes } from '../../database/money.js';
@@ -43,6 +43,9 @@ export class RefundDto {
 
 type Item = Pick<Sale, 'kind' | 'creatorId' | 'videoId' | 'months' | 'minutes' | 'requestId' | 'amountUsd' | 'commissionBps'> & { htg: number | null };
 
+/** Demandes non payées par heure, et durée pendant laquelle leur page reste servie. */
+const MAX_PENDING = 10;
+const ORDER_MS = 60 * 60_000;
 const missingPrice = () => new Problem(409, 'price_missing', 'Cette offre n’a pas encore de prix.');
 const orderView = (o: Order) => ({ id: o.id, kind: o.kind, status: o.status, amountMinor: Number(o.amount_minor), currency: o.currency, method: o.method, test: o.provider === 'sandbox', createdAt: o.created_at });
 
@@ -83,6 +86,12 @@ export class PaymentsController {
     const same = () => this.db.selectFrom('orders').selectAll().where('buyer_user_id', '=', user.id).where('idempotency_key', '=', dto.idempotencyKey).executeTakeFirst();
     let order = await same();
     if (!order) {
+      // Pas de rafale de commandes chez le fournisseur.
+      if (method) {
+        const { n } = await this.db.selectFrom('orders').select((eb) => eb.fn.countAll().as('n')).where('buyer_user_id', '=', user.id).where('status', '=', 'pending')
+          .where(sql<boolean>`created_at > now() - interval '1 hour'`).executeTakeFirstOrThrow();
+        if (Number(n) >= MAX_PENDING) throw new Problem(429, 'too_many_orders', 'Trop de paiements en attente. Réessayez dans une heure.');
+      }
       const item = await this.item(user, dto);
       const preferred = currencyFor(this.geo.country(req.ip));
       // MonCash et NatCash encaissent en gourdes : le prix est alors converti au taux fixé par l'administrateur.
@@ -136,9 +145,10 @@ export class PaymentsController {
   @Public() @Post('payments/webhooks/:provider') @HttpCode(200)
   async webhook(@Param('provider') name: string, @Req() req: RawBodyRequest<FastifyRequest>) {
     const provider = this.payments.byName(name);
-    if (!provider) throw new Problem(404, 'provider_unknown', 'Moyen de paiement inconnu.');
+    // Un fournisseur sans signature (PlopPlop) n'a pas d'adresse d'appel : rien n'est écrit.
+    if (!provider?.verify) throw new Problem(404, 'provider_unknown', 'Moyen de paiement inconnu.');
     const header = req.headers['x-tidous-signature'];
-    const event = req.rawBody && provider.verify?.(req.rawBody, typeof header === 'string' ? header : undefined);
+    const event = req.rawBody && provider.verify(req.rawBody, typeof header === 'string' ? header : undefined);
     if (!event) {
       await this.db.insertInto('payment_webhook_events').values({ provider: name, event_id: `rejected:${randomUUID()}`, signature_valid: false, processing_status: 'rejected' }).execute();
       throw new Problem(401, 'signature_invalid', 'Signature invalide.');
@@ -150,6 +160,8 @@ export class PaymentsController {
   /** La page de paiement de la commande, demandée une fois au fournisseur puis gardée. */
   private async page(provider: PaymentProvider, order: Order) {
     if (order.status !== 'pending' || !order.method || !provider.start) return null;
+    // Une vieille demande garderait un ancien prix.
+    if (Date.now() - order.created_at.getTime() > ORDER_MS) throw new Problem(409, 'order_expired', 'Cette demande a expiré. Fermez et recommencez.');
     if (order.payment_url) return order.payment_url;
     if (provider.minimumMinor && Number(order.amount_minor) < provider.minimumMinor) {
       throw new Problem(409, 'amount_too_low', 'Ce montant est trop petit pour ce moyen de paiement (20 HTG au minimum).');
@@ -219,18 +231,25 @@ export class PaymentsController {
   }
 
   private async list(buyer?: string) {
-    const rows = await sql<Order & { buyer: string; creator: string | null; title: string | null }>`
-      SELECT o.*, b.username AS buyer, p.username AS creator, v.title
+    const rows = await sql<Order & { buyer: string; creator: string | null; title: string | null; to_refund: boolean }>`
+      SELECT o.*, b.username AS buyer, p.username AS creator, v.title,
+        o.status = 'succeeded' AND (
+          (o.kind = 'custom' AND EXISTS (SELECT 1 FROM custom_requests r WHERE r.id = o.request_id AND (r.status NOT IN ('paid','delivered') OR r.price_usd IS DISTINCT FROM o.amount_usd
+            OR EXISTS (SELECT 1 FROM orders f WHERE f.request_id = o.request_id AND f.status = 'succeeded' AND f.amount_usd = r.price_usd AND (f.paid_at, f.id) < (o.paid_at, o.id)))))
+          OR (o.kind = 'post' AND EXISTS (SELECT 1 FROM orders f WHERE f.buyer_user_id = o.buyer_user_id AND f.video_id = o.video_id AND f.status = 'succeeded' AND (f.paid_at, f.id) < (o.paid_at, o.id)))
+        ) AS to_refund
       FROM orders o JOIN user_profiles b ON b.user_id = o.buyer_user_id
       LEFT JOIN creator_accounts c ON c.id = o.creator_id LEFT JOIN user_profiles p ON p.user_id = c.user_id
       LEFT JOIN videos v ON v.id = o.video_id
       ${buyer ? sql`WHERE o.buyer_user_id = ${buyer}` : sql``}
       ORDER BY o.created_at DESC LIMIT 200`.execute(this.db);
-    return rows.rows.map((o) => ({ ...orderView(o), buyer: o.buyer, creator: o.creator, title: o.title, months: o.months, amountUsd: o.amount_usd, manual: o.provider === 'manual' }));
+    return rows.rows.map((o) => ({ ...orderView(o), buyer: o.buyer, creator: o.creator, title: o.title, months: o.months, amountUsd: o.amount_usd, manual: o.provider === 'manual', toRefund: o.to_refund }));
   }
 
   @Roles('admin') @Get('admin/orders')
   async all() {
+    // L'administrateur voit les paiements confirmés même si l'acheteur n'est pas revenu.
+    await this.checks.pending(undefined, 8);
     return { items: await this.list() };
   }
 
@@ -251,7 +270,7 @@ export class PaymentsController {
   }
 
   /** L'administrateur rend l'argent hors de l'application, puis le note ici. */
-  @Roles('admin') @Post('admin/orders/:id/refund') @HttpCode(204)
+  @Sensitive() @Roles('admin') @Post('admin/orders/:id/refund') @HttpCode(204)
   async refund(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: RefundDto) {
     await this.db.transaction().execute(async (trx) => {
       const order = await trx.selectFrom('orders').selectAll().where('id', '=', id).forUpdate().executeTakeFirst();

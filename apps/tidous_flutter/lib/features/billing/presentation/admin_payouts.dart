@@ -8,6 +8,8 @@ import '../data/billing.dart';
 
 const payoutMethods = {'moncash': 'MonCash', 'natcash': 'NatCash', 'bank': 'Virement bancaire', 'western_union': 'Western Union', 'other': 'Autre moyen'};
 
+const _accountWarning = 'Compte modifié il y a moins de 7 jours : vérifiez auprès du créateur avant de payer.';
+
 /// Administration : ce qui est dû aux créateurs, payé entre le 25 et le 5, puis noté ici avec son numéro de transaction.
 class AdminPayouts extends ConsumerWidget {
   const AdminPayouts({super.key});
@@ -72,6 +74,7 @@ class AdminPayouts extends ConsumerWidget {
             Text(tr('À verser : {0}', [money(p.netHtg, p.netUsd, p.netHtg == null ? 'USD' : 'HTG')]), style: const TextStyle(fontWeight: FontWeight.w800)),
             if (p.status != 'paid') SelectableText(p.destination == null ? tr('Le créateur n’a pas encore indiqué son compte.') : tr('Compte : {0}', [p.destination])),
             if (p.status == 'paid' && p.destination != null) Text(tr('Compte : {0}', [p.destination])),
+            if (p.accountChanged) Text(tr(_accountWarning), style: const TextStyle(color: TidousColors.pink)),
             Text(status, style: TextStyle(color: p.status == 'late' ? TidousColors.pink : TidousColors.muted)),
             if (p.status == 'due' || p.status == 'late')
               Align(
@@ -109,6 +112,11 @@ class _RecordDialogState extends State<_RecordDialog> {
     content: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
+        if (widget.payout.accountChanged)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(tr(_accountWarning), style: const TextStyle(color: TidousColors.pink)),
+          ),
         Wrap(
           spacing: 6,
           children: [for (final MapEntry(:key, :value) in payoutMethods.entries) ChoiceChip(label: Text(tr(value)), selected: key == _method, onSelected: (_) => setState(() => _method = key))],

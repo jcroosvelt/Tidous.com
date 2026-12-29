@@ -1345,4 +1345,13 @@ const translations = <String, List<String>>{
     'Esta persona escribió sin cuenta: respóndale por correo y archive el mensaje.',
     'Esta pessoa escreveu sem conta: responda por e-mail e arquive a mensagem.',
   ],
+  'Confirmez avec votre mot de passe': ['Confirm with your password', 'Confirma con tu contraseña', 'Confirme com sua senha'],
+  'Confirmez avec votre mot de passe.': ['Confirm with your password.', 'Confirma con tu contraseña.', 'Confirme com sua senha.'],
+  'Cette action touche à de l’argent.': ['This action involves money.', 'Esta acción afecta a dinero.', 'Esta ação envolve dinheiro.'],
+  'Déconnectez-vous puis reconnectez-vous pour confirmer.': ['Sign out, then sign in again to confirm.', 'Cierra sesión y vuelve a entrar para confirmar.', 'Saia e entre novamente para confirmar.'],
+  'Payée en trop : à rembourser': ['Paid in excess: to be refunded', 'Pagado de más: hay que reembolsar', 'Pago a mais: reembolsar'],
+  'Compte modifié il y a moins de 7 jours : vérifiez auprès du créateur avant de payer.': ['Account changed less than 7 days ago: check with the creator before paying.', 'Cuenta modificada hace menos de 7 días: confirma con el creador antes de pagar.', 'Conta alterada há menos de 7 dias: confirme com o criador antes de pagar.'],
+  'Le montant ou le compte a changé. Actualisez avant d’enregistrer.': ['The amount or account has changed. Refresh before saving.', 'El importe o la cuenta ha cambiado. Actualiza antes de guardar.', 'O valor ou a conta mudou. Atualize antes de salvar.'],
+  'Trop de paiements en attente. Réessayez dans une heure.': ['Too many pending payments. Try again in an hour.', 'Demasiados pagos pendientes. Inténtalo en una hora.', 'Muitos pagamentos pendentes. Tente daqui a uma hora.'],
+  'Cette demande a expiré. Fermez et recommencez.': ['This request has expired. Close it and start again.', 'Esta solicitud ha caducado. Ciérrala y vuelve a empezar.', 'Este pedido expirou. Feche e comece de novo.'],
 };

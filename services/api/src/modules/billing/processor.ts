@@ -29,7 +29,10 @@ export class PaymentProcessor {
     await trx.insertInto('payment_transactions').values({ order_id: order.id, provider, provider_transaction_id: event.transactionId, amount_minor: event.amountMinor, currency: event.currency, status: event.status })
       .onConflict((c) => c.columns(['provider', 'provider_transaction_id']).doUpdateSet({ status: event.status, updated_at: new Date() })).execute();
     const unpaid = order.status === 'pending' || order.status === 'failed' || order.status === 'canceled';
-    if (event.status === 'succeeded' && unpaid) return void (await fulfil(trx, order, null, this.payments.byName(provider)?.recurring ?? false));
+    if (event.status === 'succeeded' && unpaid) {
+      const problem = await fulfil(trx, order, null, this.payments.byName(provider)?.recurring ?? false);
+      return problem ? error(problem) : undefined;
+    }
     if (event.status === 'failed' && order.status === 'pending') return void (await trx.updateTable('orders').set({ status: 'failed' }).where('id', '=', order.id).execute());
     if ((event.status === 'refunded' || event.status === 'disputed') && order.status === 'succeeded') return void (await revoke(trx, order, event.status));
     return { processing_status: 'ignored' as const };

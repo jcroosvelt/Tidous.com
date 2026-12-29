@@ -625,7 +625,10 @@ describe('paiement des créateurs', () => {
     expect((await call('GET', '/v1/creator/payout-account', fan)).json().account).toBeNull();
     expect((await items())[0]).toMatchObject({ destination: 'MonCash · Jean Test · +50937123456' });
 
-    const pay = (period: string) => call('POST', '/v1/admin/payouts', admin, { username: 'auteur', period, method: 'moncash', reference: 'TX-1234' });
+    const pay = async (period: string) => {
+      const seen = (await items()).find((i: { period: string }) => i.period === period);
+      return call('POST', '/v1/admin/payouts', admin, { username: 'auteur', period, method: 'moncash', reference: 'TX-1234', netUsd: seen.netUsd, destination: seen.destination ?? '' });
+    };
     expect((await pay((await items())[0].period)).json().code).toBe('period_open');
 
     // La même vente faite le 24 puis le 25 juin 2025 tombe dans deux périodes différentes.

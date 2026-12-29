@@ -26,8 +26,12 @@ class OrderTile extends StatelessWidget {
     color: TidousColors.surface,
     child: ListTile(
       title: Text(orderLabel(order)),
-      subtitle: Text(
-        [if (order.buyer != null && action != null) '@${order.buyer}', orderDate(order.createdAt), tr(orderStatuses[order.status] ?? order.status), if (order.test) tr('Test')].join(' · '),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text([if (order.buyer != null && action != null) '@${order.buyer}', orderDate(order.createdAt), tr(orderStatuses[order.status] ?? order.status), if (order.test) tr('Test')].join(' · ')),
+          if (action != null && order.toRefund) Text(tr('Payée en trop : à rembourser'), style: const TextStyle(color: TidousColors.pink)),
+        ],
       ),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,

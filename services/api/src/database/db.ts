@@ -9,7 +9,7 @@ export interface Database {
   user_identities: { provider: 'google'; subject: string; user_id: string; created_at: Time };
   user_profiles: { user_id: string; username: string; display_name: string; bio: Generated<string>; country_code: Nullable<string>; language: Generated<string>; visibility: Generated<'public' | 'private'>; avatar_key: Nullable<string>; banner_key: Nullable<string>; muted_notifications: Generated<string[]>; updated_at: Time };
   user_roles: { id: Generated<string>; user_id: string; role_key: Role; granted_by: Nullable<string> };
-  sessions: { id: Generated<string>; user_id: string; refresh_token_hash: string; previous_token_hash: Nullable<string>; device_label: Nullable<string>; ip_hash: Nullable<string>; expires_at: Time; revoked_at: Nullable<Date>; created_at: Time };
+  sessions: { id: Generated<string>; user_id: string; refresh_token_hash: string; previous_token_hash: Nullable<string>; device_label: Nullable<string>; ip_hash: Nullable<string>; expires_at: Time; revoked_at: Nullable<Date>; created_at: Time; confirmed_at: Nullable<Date> };
   one_time_tokens: { token_hash: string; user_id: string; purpose: 'verify_email' | 'reset_password'; expires_at: Time; used_at: Nullable<Date> };
   user_blocks: { blocker_user_id: string; blocked_user_id: string };
   user_consents: { id: Generated<string>; user_id: string; kind: 'terms' | 'adult_content' | 'cookies_preferences' | 'cookies_analytics'; version: string; granted: boolean; ip_hash: Nullable<string> };

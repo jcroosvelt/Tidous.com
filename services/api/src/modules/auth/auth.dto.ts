@@ -17,6 +17,10 @@ export class LoginDto {
   @IsString() @Length(1, 128) password: string;
 }
 
+export class ConfirmDto {
+  @IsString() @Length(1, 128) password: string;
+}
+
 export class RefreshDto {
   /** Mobile uniquement ; sur le Web le jeton est dans un cookie. */
   @IsOptional() @IsString() @MaxLength(200) refreshToken?: string;

@@ -132,11 +132,18 @@ class _ProviderPageState extends State<_ProviderPage> {
             widget.onReturn();
             return NavigationDecision.prevent;
           }
-          return const {'https', 'about', 'data', 'blob'}.contains(url?.scheme) ? NavigationDecision.navigate : NavigationDecision.prevent;
+          return const {'https', 'about'}.contains(url?.scheme) ? NavigationDecision.navigate : NavigationDecision.prevent;
         },
       ),
     )
     ..loadRequest(widget.url);
+
+  @override
+  void dispose() {
+    // La session du compte mobile money ne reste pas dans le téléphone.
+    unawaited(WebViewCookieManager().clearCookies());
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => WebViewWidget(controller: _controller);

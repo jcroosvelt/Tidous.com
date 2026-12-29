@@ -148,7 +148,11 @@ describe('paiement', () => {
     };
     await move('2025-03-10T12:00:00-04:00');
     const items = async () => (await call('GET', '/v1/admin/payouts', admin)).json().items;
-    expect((await call('POST', '/v1/admin/payouts', admin, { username: 'vedette', period: '2025-03', method: 'moncash', reference: 'TX-1' })).statusCode).toBe(204);
+    const seen = (await items()).find((i: { period: string }) => i.period === '2025-03');
+    const record = (change: object) => call('POST', '/v1/admin/payouts', admin, { username: 'vedette', period: '2025-03', method: 'moncash', reference: 'TX-1', netUsd: seen.netUsd, destination: seen.destination ?? '', ...change });
+    expect((await record({ netUsd: seen.netUsd + 1 })).json().code).toBe('payout_changed');
+    expect((await record({ destination: 'MonCash · Autre · 00000000' })).json().code).toBe('payout_changed');
+    expect((await record({})).statusCode).toBe(204);
     // Une vente payée puis remboursée après coup : rien à rendre tant qu'il n'y a pas de nouvelle vente.
     const sold = (await sql.query("SELECT id FROM orders WHERE status = 'succeeded' AND kind = 'creator' LIMIT 1")).rows[0].id as string;
     await call('POST', `/v1/admin/orders/${sold}/refund`, admin, { reference: 'R-3' });

@@ -11,6 +11,7 @@ export function OrderTile({ order, action }: { order: Order; action?: ComponentC
         <span class="tile-text">
           <span class="tile-title">{orderLabel(order)}</span>
           <span class="tile-subtitle">{parts.filter(Boolean).join(' · ')}</span>
+          {action !== undefined && order.toRefund && <span class="tile-subtitle pink">{tr('Payée en trop : à rembourser')}</span>}
         </span>
         <span class="tile-trailing">
           <strong>{orderAmount(order)}</strong>

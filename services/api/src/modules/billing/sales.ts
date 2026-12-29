@@ -51,17 +51,26 @@ export async function notifyRequest(db: Db | Transaction<Database>, requestId: s
     ON CONFLICT (user_id, kind, actor_id, video_id) WHERE kind NOT IN ('comment','reply') DO UPDATE SET created_at = now(), read_at = NULL`.execute(db);
 }
 
-/** La commande est payée : accès ouvert, registre écrit. À appeler dans une transaction, commande verrouillée. */
-export async function fulfil(trx: Transaction<Database>, order: Order, grantedBy: string | null = null, recurring = false) {
+/**
+ * La commande est payée : accès ouvert, registre écrit. À appeler dans une transaction, commande verrouillée.
+ * Rend le problème à signaler quand l'argent reçu est à rembourser.
+ */
+export async function fulfil(trx: Transaction<Database>, order: Order, grantedBy: string | null = null, recurring = false): Promise<string | undefined> {
+  // Deux paiements du même acheteur confirmés en même temps se suivent : aucun mois n'est perdu.
+  await sql`SELECT pg_advisory_xact_lock(hashtextextended(${order.buyer_user_id}, 0))`.execute(trx);
   // Commande privée : rien n'est dû au créateur avant la livraison (voir bookSale).
   if (order.kind === 'custom') {
     await trx.updateTable('orders').set({ status: 'succeeded', paid_at: new Date() }).where('id', '=', order.id).execute();
     const paid = await trx.updateTable('custom_requests').set({ status: 'paid', paid_at: new Date(), updated_at: new Date() })
-      .where('id', '=', order.request_id!).where('status', '=', 'quoted').executeTakeFirst();
-    // Annulée ou déjà payée entre-temps : la commande reste à rembourser, visible dans les finances.
-    if (paid.numUpdatedRows) await notifyRequest(trx, order.request_id!, 'request_paid');
+      .where('id', '=', order.request_id!).where('status', '=', 'quoted').where('price_usd', '=', order.amount_usd).executeTakeFirst();
+    // Annulée, déjà payée ou au prix changé entre-temps : la commande reste à rembourser.
+    if (!paid.numUpdatedRows) return 'commande privée déjà payée, annulée ou au prix changé : à rembourser';
+    await notifyRequest(trx, order.request_id!, 'request_paid');
     return;
   }
+  const twice = order.kind === 'post' && Boolean(await trx.selectFrom('entitlements').select('id').where('user_id', '=', order.buyer_user_id).where('kind', '=', 'post').where('video_id', '=', order.video_id)
+    .where((eb) => eb.or([eb('ends_at', 'is', null), eb('ends_at', '>', new Date())])).executeTakeFirst());
+  const problem = twice ? 'publication payée deux fois : à rembourser' : undefined;
   let ends: Date | null = null;
   if (order.months) {
     // Un abonnement racheté avant sa fin prolonge celui en cours.
@@ -97,7 +106,7 @@ export async function fulfil(trx: Transaction<Database>, order: Order, grantedBy
     }).returning('id').executeTakeFirstOrThrow();
     await trx.updateTable('orders').set({ subscription_id: id }).where('id', '=', order.id).execute();
   }
-  if (!order.creator_id) return;
+  if (!order.creator_id) return problem;
   await bookSale(trx, order);
   // S'abonner à un créateur, c'est aussi le suivre.
   if (order.kind === 'creator') {
@@ -105,6 +114,7 @@ export async function fulfil(trx: Transaction<Database>, order: Order, grantedBy
       SELECT ${order.buyer_user_id}, user_id FROM creator_accounts WHERE id = ${order.creator_id} AND user_id <> ${order.buyer_user_id}
       ON CONFLICT DO NOTHING`.execute(trx);
   }
+  return problem;
 }
 
 /** Argent rendu ou contesté : accès retiré, écritures contraires au registre. Rien n'est effacé. */
@@ -124,7 +134,11 @@ export async function revoke(trx: Transaction<Database>, order: Order, status: '
         WHERE user_id = ${order.buyer_user_id} AND kind = ${order.kind} AND creator_id IS NOT DISTINCT FROM ${order.creator_id} AND ends_at > ${right.ends_at}`.execute(trx);
     }
   }
-  if (order.request_id) await trx.updateTable('custom_requests').set({ status: 'refunded', updated_at: now }).where('id', '=', order.request_id).execute();
+  // Rembourser un paiement en double ne touche pas à la commande qu'un autre paiement couvre.
+  if (order.request_id) {
+    await sql`UPDATE custom_requests r SET status = 'refunded', updated_at = ${now} WHERE r.id = ${order.request_id}
+      AND NOT EXISTS (SELECT 1 FROM orders o WHERE o.request_id = r.id AND o.status = 'succeeded' AND o.amount_usd = r.price_usd)`.execute(trx);
+  }
   if (!order.creator_id) return;
   // Commande privée non livrée : rien n'avait été compté au créateur.
   const booked = await trx.selectFrom('creator_ledger_entries').select('order_id').where('order_id', '=', order.id).where('entry_type', '=', 'sale').executeTakeFirst();

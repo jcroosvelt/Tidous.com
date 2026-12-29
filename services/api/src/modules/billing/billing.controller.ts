@@ -2,10 +2,11 @@ import { randomUUID } from 'node:crypto';
 import { Payments } from '../../integrations/payments/payments.js';
 import { fulfil, openOrder, type Sale } from './sales.js';
 import { requireCreator } from '../performers/creator.js';
+import { PaymentChecks } from './checks.js';
 import { gourdes } from '../../database/money.js';
 import { Body, Controller, Get, HttpCode, Inject, Param, Post, Put } from '@nestjs/common';
 import { IsBoolean, IsIn, IsInt, IsNumber, IsOptional, IsString, Max, Min, ValidateIf } from 'class-validator';
-import { CurrentUser, OptionalAuth, Public, Roles, type AuthUser } from '../../common/auth.guard.js';
+import { CurrentUser, OptionalAuth, Public, Roles, Sensitive, type AuthUser } from '../../common/auth.guard.js';
 import { Problem } from '../../common/problem.js';
 import { DB, type Db } from '../../database/db.js';
 
@@ -41,10 +42,12 @@ export class GrantDto {
 /** Offres, réglages et abonnements accordés par un administrateur. Les achats passent par PaymentsController. */
 @Controller({ version: '1' })
 export class BillingController {
-  constructor(@Inject(DB) private readonly db: Db, private readonly payments: Payments) {}
+  constructor(@Inject(DB) private readonly db: Db, private readonly payments: Payments, private readonly checks: PaymentChecks) {}
 
   @OptionalAuth() @Get('plans')
   async plans(@CurrentUser() user: AuthUser | undefined) {
+    // Un paiement fait puis quitté trop tôt est confirmé dès le retour sur les offres.
+    if (user) await this.checks.pending(user.id, 2);
     const rows = await this.db.selectFrom('platform_plans').select(['code', 'price_usd']).select(gourdes('price_htg', 'price_usd').as('price_htg')).orderBy('months').execute();
     const active = user && await this.db.selectFrom('entitlements').select('ends_at').where('user_id', '=', user.id).where('kind', '=', 'platform').where('ends_at', '>', new Date()).orderBy('ends_at', 'desc').executeTakeFirst();
     return { items: rows.map((r) => ({ code: r.code, priceHtg: price(r.price_htg), priceUsd: price(r.price_usd) })), activeUntil: active?.ends_at ?? null, paymentsAvailable: Boolean(this.payments.current) };
@@ -57,10 +60,11 @@ export class BillingController {
     return { percent: row.commission_bps === null ? null : row.commission_bps / 100 };
   }
 
-  @Roles('admin') @Put('admin/commission') @HttpCode(204)
+  @Sensitive() @Roles('admin') @Put('admin/commission') @HttpCode(204)
   async setCommission(@CurrentUser() user: AuthUser, @Body() dto: CommissionDto) {
+    const { commission_bps: before } = await this.db.selectFrom('platform_settings').select('commission_bps').executeTakeFirstOrThrow();
     await this.db.updateTable('platform_settings').set({ commission_bps: Math.round(dto.percent * 100) }).execute();
-    await this.db.insertInto('audit_logs').values({ actor_user_id: user.id, action: 'commission.set', target_type: 'platform', metadata_json: JSON.stringify(dto) }).execute();
+    await this.db.insertInto('audit_logs').values({ actor_user_id: user.id, action: 'commission.set', target_type: 'platform', metadata_json: JSON.stringify({ ...dto, before: before === null ? null : before / 100 }) }).execute();
   }
 
   @Public() @Get('exchange-rate')
@@ -69,10 +73,11 @@ export class BillingController {
     return { htgPerUsd: price(row.htg_per_usd) };
   }
 
-  @Roles('admin') @Put('admin/exchange-rate') @HttpCode(204)
+  @Sensitive() @Roles('admin') @Put('admin/exchange-rate') @HttpCode(204)
   async setRate(@CurrentUser() user: AuthUser, @Body() dto: RateDto) {
+    const { htgPerUsd: before } = await this.rate();
     await this.db.updateTable('platform_settings').set({ htg_per_usd: String(dto.htgPerUsd) }).execute();
-    await this.db.insertInto('audit_logs').values({ actor_user_id: user.id, action: 'rate.set', target_type: 'platform', metadata_json: JSON.stringify(dto) }).execute();
+    await this.db.insertInto('audit_logs').values({ actor_user_id: user.id, action: 'rate.set', target_type: 'platform', metadata_json: JSON.stringify({ ...dto, before }) }).execute();
   }
 
   @Get('creator/prices')
@@ -89,16 +94,17 @@ export class BillingController {
     await this.db.insertInto('creator_accounts').values({ user_id: user.id, ...values }).onConflict((c) => c.column('user_id').doUpdateSet(values)).execute();
   }
 
-  @Roles('admin') @Put('admin/plans/:code') @HttpCode(204)
+  @Sensitive() @Roles('admin') @Put('admin/plans/:code') @HttpCode(204)
   async setPlan(@CurrentUser() user: AuthUser, @Param('code') code: string, @Body() dto: PricesDto) {
     if (dto.priceUsd !== null && dto.priceHtg === null && (await this.rate()).htgPerUsd === null) throw new Problem(400, 'htg_price_required', 'Enregistrez d’abord le taux de change.');
     await this.requireGourdes(dto);
+    const before = await this.db.selectFrom('platform_plans').select(['price_htg', 'price_usd']).where('code', '=', code as 'monthly').executeTakeFirst();
     const result = await this.db.updateTable('platform_plans').set({ price_htg: dto.priceHtg, price_usd: dto.priceUsd }).where('code', '=', code as 'monthly').executeTakeFirst();
     if (!result.numUpdatedRows) throw new Problem(404, 'plan_not_found', 'Offre inconnue.');
-    await this.db.insertInto('audit_logs').values({ actor_user_id: user.id, action: 'plan.price', target_type: 'plan', metadata_json: JSON.stringify({ code, ...dto }) }).execute();
+    await this.db.insertInto('audit_logs').values({ actor_user_id: user.id, action: 'plan.price', target_type: 'plan', metadata_json: JSON.stringify({ code, ...dto, before: before && { priceHtg: price(before.price_htg), priceUsd: price(before.price_usd) } }) }).execute();
   }
 
-  @Roles('admin') @Post('admin/subscriptions') @HttpCode(204)
+  @Sensitive() @Roles('admin') @Post('admin/subscriptions') @HttpCode(204)
   async grant(@CurrentUser() user: AuthUser, @Body() dto: GrantDto) {
     const target = await this.db.selectFrom('user_profiles').select('user_id').where('username', '=', dto.username.toLowerCase()).executeTakeFirst();
     if (!target) throw new Problem(404, 'user_not_found', 'Utilisateur introuvable.');

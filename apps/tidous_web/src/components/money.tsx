@@ -7,11 +7,11 @@ import { useQuery } from '../lib/query';
 export type Payout = {
   username: string; displayName: string; period: string; status: string; sales: number;
   grossUsd: number; commissionUsd: number; netUsd: number; deductedUsd: number; netHtg: number | null;
-  method: string | null; reference: string | null; destination: string | null; accountMethod: string | null;
+  method: string | null; reference: string | null; destination: string | null; accountMethod: string | null; accountChanged?: boolean;
 };
 
 /** Une commande, vue par l'acheteur ou par l'administrateur. */
-export type Order = { id: string; kind: string; status: string; amountMinor: number; currency: string; test: boolean; createdAt: string; buyer: string | null; creator: string | null; title: string | null };
+export type Order = { id: string; kind: string; status: string; amountMinor: number; currency: string; test: boolean; createdAt: string; buyer: string | null; creator: string | null; title: string | null; toRefund?: boolean };
 
 export const payoutMethods: Record<string, string> = { moncash: 'MonCash', natcash: 'NatCash', bank: 'Virement bancaire', western_union: 'Western Union', other: 'Autre moyen' };
 

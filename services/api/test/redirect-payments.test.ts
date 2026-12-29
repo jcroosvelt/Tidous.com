@@ -134,3 +134,65 @@ describe('paiement sur la page du fournisseur', () => {
     expect(mine.find((o) => o.id === order.id)!.status).toBe('succeeded');
   });
 });
+
+describe('protections de l’argent', () => {
+  const buyAs = (token: string, key = `cle-protection-${++keys}`) => call('POST', '/v1/orders', token, { kind: 'platform', plan: 'monthly', method: 'moncash', idempotencyKey: key });
+  const age = (name: string) => sql.query("UPDATE sessions SET created_at = now() - interval '1 hour', confirmed_at = NULL WHERE user_id = (SELECT id FROM users WHERE email = $1)", [`${name}@example.test`]);
+
+  it('redemande le mot de passe avant une action sur l’argent', async () => {
+    const boss = await account('gerant');
+    await sql.query("INSERT INTO user_roles (user_id, role_key) SELECT id, 'admin' FROM users WHERE email = 'gerant@example.test'");
+    const rate = () => call('PUT', '/v1/admin/exchange-rate', boss, { htgPerUsd: 140 });
+    expect((await rate()).statusCode).toBe(204); // connexion toute récente
+    await age('gerant');
+    expect((await rate()).json().code).toBe('confirmation_required');
+    for (const [method, path, body] of [
+      ['PUT', '/v1/admin/commission', { percent: 1 }],
+      ['PUT', '/v1/admin/plans/monthly', { priceHtg: null, priceUsd: 100 }],
+      ['POST', '/v1/admin/subscriptions', { username: 'curieux', plan: 'annual' }],
+      ['PUT', '/v1/creator/payout-account', { method: 'moncash', holderName: 'Autre', number: '37000000' }],
+    ] as const) {
+      expect((await call(method, path, boss, body)).json().code, path).toBe('confirmation_required');
+    }
+    expect((await call('POST', '/v1/auth/confirm', boss, { password: 'pas-le-bon' })).json().code).toBe('wrong_password');
+    expect((await rate()).json().code).toBe('confirmation_required');
+    expect((await call('POST', '/v1/auth/confirm', boss, { password: 'mot-de-passe-long' })).statusCode).toBe(204);
+    expect((await rate()).statusCode).toBe(204);
+  });
+
+  it('confirme deux paiements simultanés sans perdre un mois', async () => {
+    const buyer = await account('doublement');
+    const ids = [(await buyAs(buyer)).json(), (await buyAs(buyer)).json()];
+    for (const o of ids) paid.set(o.id, { amountMinor: o.amountMinor, currency: 'HTG' });
+    await Promise.all(ids.map((o) => call('POST', `/v1/orders/${o.id}/check`, buyer)));
+    const until = (await call('GET', '/v1/plans', buyer)).json().activeUntil as string;
+    expect(Date.parse(until) - Date.now()).toBeGreaterThan(55 * 86_400_000);
+  });
+
+  it('limite les demandes en attente et laisse expirer les anciennes', async () => {
+    const buyer = await account('rafale');
+    const first = (await buyAs(buyer, 'cle-qui-vieillit')).json();
+    for (let i = 1; i < 10; i++) expect((await buyAs(buyer)).statusCode).toBe(201);
+    expect((await buyAs(buyer)).json().code).toBe('too_many_orders');
+    await sql.query("UPDATE orders SET created_at = now() - interval '2 hours' WHERE id = $1", [first.id]);
+    expect((await buyAs(buyer, 'cle-qui-vieillit')).json().code).toBe('order_expired');
+  });
+
+  it('n’accepte aucun appel d’un fournisseur sans signature et ne garde aucune trace', async () => {
+    const before = (await sql.query('SELECT count(*)::int AS n FROM payment_webhook_events')).rows[0].n;
+    expect((await call('POST', '/v1/payments/webhooks/simule', undefined, { status: 'succeeded' })).statusCode).toBe(404);
+    expect((await sql.query('SELECT count(*)::int AS n FROM payment_webhook_events')).rows[0].n).toBe(before);
+  });
+
+  it('n’efface aucune trace d’argent', async () => {
+    await expect(sql.query('DELETE FROM orders')).rejects.toThrow('ne s');
+    await expect(sql.query('DELETE FROM payment_transactions')).rejects.toThrow('ne s');
+    await expect(sql.query("UPDATE audit_logs SET action = 'autre'")).rejects.toThrow('ne s');
+    await expect(sql.query('DELETE FROM audit_logs')).rejects.toThrow('ne s');
+    // Supprimer un compte de la base reste possible : seul l'auteur de la ligne s'efface.
+    const { rows } = await sql.query("INSERT INTO users (email, password_hash, date_of_birth) VALUES ('efface@example.test', 'x', '1990-01-01') RETURNING id");
+    await sql.query("INSERT INTO audit_logs (actor_user_id, action, target_type) VALUES ($1, 'essai', 'user')", [rows[0].id]);
+    await sql.query('DELETE FROM users WHERE id = $1', [rows[0].id]);
+    expect((await sql.query("SELECT actor_user_id FROM audit_logs WHERE action = 'essai'")).rows).toEqual([{ actor_user_id: null }]);
+  });
+});

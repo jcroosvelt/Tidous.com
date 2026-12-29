@@ -5,7 +5,7 @@ import { IsDateString, IsIn, IsInt, IsOptional, IsString, Length, Max, Min } fro
 import { sql } from 'kysely';
 import { suspend } from './suspension.js';
 import type { FastifyRequest } from 'fastify';
-import { CurrentUser, Roles, type AuthUser } from '../../common/auth.guard.js';
+import { CurrentUser, Roles, Sensitive, type AuthUser } from '../../common/auth.guard.js';
 import { hashIp } from '../../common/crypto.js';
 import { Problem } from '../../common/problem.js';
 import { CONFIG, type Config } from '../../config/env.js';
@@ -27,7 +27,7 @@ export class PageDto {
 export class AdminController {
   constructor(@Inject(DB) private readonly db: Db, @Inject(CONFIG) private readonly config: Config) {}
 
-  @Post('users/:id/roles') @HttpCode(204)
+  @Sensitive() @Post('users/:id/roles') @HttpCode(204)
   async grant(@CurrentUser() admin: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: GrantRoleDto, @Req() req: FastifyRequest) {
     await this.db.transaction().execute(async (trx) => {
       const user = await trx.selectFrom('users').select('id').where('id', '=', id).executeTakeFirst();

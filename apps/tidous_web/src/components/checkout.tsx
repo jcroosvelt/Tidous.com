@@ -66,9 +66,13 @@ function Sheet({ sale: { title, price, terms, item, renews, onPaid } }: { sale: 
     // De retour de la page de paiement : vérification immédiate.
     const back = () => void (document.visibilityState === 'visible' && check(waiting.id));
     document.addEventListener('visibilitychange', back);
+    // La page de paiement garde un lien avec cet onglet : le navigateur demande avant de le quitter.
+    const leaving = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener('beforeunload', leaving);
     return () => {
       clearInterval(timer);
       document.removeEventListener('visibilitychange', back);
+      window.removeEventListener('beforeunload', leaving);
     };
   }, [waiting]);
 

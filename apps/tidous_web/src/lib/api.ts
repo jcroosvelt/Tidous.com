@@ -32,10 +32,19 @@ async function send(method: string, path: string, body: unknown): Promise<Respon
   return fetch(`${apiUrl}${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), credentials: 'include', signal: AbortSignal.timeout(20_000) });
 }
 
+/** La fenêtre qui redemande le mot de passe (voir components/confirm). */
+let confirmation: (() => Promise<boolean>) | null = null;
+export const onConfirmationNeeded = (ask: () => Promise<boolean>) => void (confirmation = ask);
+
 export async function api<T = void>(method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body?: unknown): Promise<T> {
   let response = await send(method, path, body);
   if (response.status === 401 && access && !path.startsWith('/v1/auth/re') && (await restore())) response = await send(method, path, body);
-  const text = await response.text();
+  let text = await response.text();
+  // Action sur l'argent : le mot de passe est demandé, puis la même demande repart.
+  if (response.status === 403 && problem(403, text).code === 'confirmation_required' && confirmation && (await confirmation())) {
+    response = await send(method, path, body);
+    text = await response.text();
+  }
   if (!response.ok) throw problem(response.status, text);
   try {
     return (text ? JSON.parse(text) : undefined) as T;

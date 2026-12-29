@@ -1,8 +1,8 @@
 import { Trim } from '../../common/input.js';
 import { Body, Controller, Get, HttpCode, Inject, Post, Put } from '@nestjs/common';
 import { sql } from 'kysely';
-import { IsIn, IsString, Length, Matches, ValidateIf } from 'class-validator';
-import { CurrentUser, Roles, type AuthUser } from '../../common/auth.guard.js';
+import { IsIn, IsInt, IsString, Length, Matches, MaxLength, Min, ValidateIf } from 'class-validator';
+import { CurrentUser, Roles, Sensitive, type AuthUser } from '../../common/auth.guard.js';
 import { Problem } from '../../common/problem.js';
 import { requireCreator } from '../performers/creator.js';
 import { DB, type Db, type PayoutMethod } from '../../database/db.js';
@@ -18,6 +18,9 @@ export class PayoutDto {
   @IsIn(METHODS) method: PayoutMethod;
   /** Numéro de la transaction faite hors de l'application. */
   @Trim() @IsString() @Length(3, 80) reference: string;
+  /** Ce que l'administrateur avait sous les yeux en payant. */
+  @IsInt() @Min(1) netUsd: number;
+  @IsString() @MaxLength(400) destination: string;
 }
 
 export class PayoutAccountDto {
@@ -57,7 +60,8 @@ const lines = sql`
               WHEN today.date <= (d.period + interval '1 month')::date + 4 THEN 'due'
               ELSE 'late' END AS status,
          x.method, x.reference, x.paid_at, d.creator_id, x.destination,
-         a.method AS account_method, a.holder_name, a.account_number, a.detail
+         a.method AS account_method, a.holder_name, a.account_number, a.detail,
+         coalesce(a.updated_at > now() - interval '7 days', false) AS account_recent
   FROM due d
   JOIN creator_accounts c ON c.id = d.creator_id
   JOIN user_profiles p ON p.user_id = c.user_id
@@ -69,7 +73,7 @@ const lines = sql`
 interface Line {
   username: string; display_name: string; period: string; sales: number; gross: number; commission: number; earned: number; refunded: number;
   paid_net: number | null; paid_htg: string | null; rate: string | null; status: 'open' | 'due' | 'late' | 'paid'; method: PayoutMethod | null; reference: string | null; paid_at: Date | null; creator_id: string;
-  destination: string | null; account_method: PayoutMethod | null; holder_name: string | null; account_number: string | null; detail: string | null;
+  destination: string | null; account_method: PayoutMethod | null; holder_name: string | null; account_number: string | null; detail: string | null; account_recent: boolean;
 }
 
 function looksLikeCard(value: string) {
@@ -98,6 +102,8 @@ export async function payoutLines(db: Db, creatorUser?: string) {
       creatorId: r.creator_id, username: r.username, displayName: r.display_name, period: r.period, sales: r.sales, grossUsd: r.gross, commissionUsd: r.commission,
       deductedUsd: taken, netUsd: net, netHtg: htg === null ? null : Number(htg), status, method: r.method, reference: r.reference, paidAt: r.paid_at,
       accountMethod: r.account_method,
+      // Un compte tout juste changé se vérifie auprès du créateur avant de payer.
+      accountChanged: !paid && r.account_recent,
       destination: paid ? r.destination || null : r.account_method && describeAccount(r.account_method, r.holder_name!, r.account_number!, r.detail),
     };
   }).reverse();
@@ -121,7 +127,7 @@ export class PayoutsController {
     return { account: row ? { method: row.method, holderName: row.holder_name, number: row.account_number, detail: row.detail } : null };
   }
 
-  @Put('creator/payout-account') @HttpCode(204)
+  @Sensitive() @Put('creator/payout-account') @HttpCode(204)
   async setAccount(@CurrentUser() user: AuthUser, @Body() dto: PayoutAccountDto) {
     await requireCreator(this.db, user.id);
     const mobile = isMobile(dto.method);
@@ -145,13 +151,14 @@ export class PayoutsController {
     return { items: (await payoutLines(this.db, user.id)).slice(0, 120).map(item) };
   }
 
-  @Roles('admin') @Post('admin/payouts') @HttpCode(204)
+  @Sensitive() @Roles('admin') @Post('admin/payouts') @HttpCode(204)
   async pay(@CurrentUser() user: AuthUser, @Body() dto: PayoutDto) {
     const line = (await payoutLines(this.db)).find((l) => l.username === dto.username.toLowerCase() && l.period === dto.period);
     if (!line) throw new Problem(404, 'payout_not_found', 'Rien à payer pour ce créateur sur cette période.');
     if (line.status === 'paid') throw new Problem(409, 'already_paid', 'Cette période est déjà payée.');
     if (line.status === 'open') throw new Problem(409, 'period_open', 'Cette période se paie à partir du 25.');
     if (line.status === 'offset') throw new Problem(404, 'payout_not_found', 'Rien à payer pour ce créateur sur cette période.');
+    if (dto.netUsd !== line.netUsd || dto.destination !== (line.destination ?? '')) throw new Problem(409, 'payout_changed', 'Le montant ou le compte a changé. Actualisez avant d’enregistrer.');
     const inserted = await this.db.insertInto('creator_payouts').values({
       creator_id: line.creatorId, period: `${line.period}-01`, sales: line.sales, gross_usd: line.grossUsd, commission_usd: line.commissionUsd, net_usd: line.netUsd,
       net_htg: line.netHtg, method: dto.method, reference: dto.reference.trim(), paid_by: user.id,

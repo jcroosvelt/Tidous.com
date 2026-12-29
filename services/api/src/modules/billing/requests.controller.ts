@@ -130,12 +130,14 @@ export class RequestsController {
     await this.asCreator(user, id);
     await requireCreator(this.db, user.id);
     await this.db.transaction().execute(async (trx) => {
-      const request = await trx.selectFrom('custom_requests').select('status').where('id', '=', id).forUpdate().executeTakeFirstOrThrow();
+      const request = await trx.selectFrom('custom_requests').select(['status', 'price_usd']).where('id', '=', id).forUpdate().executeTakeFirstOrThrow();
       if (request.status !== 'paid') throw moved();
       const media = await trx.selectFrom('videos').select('status').where('request_id', '=', id).where('deleted_at', 'is', null).execute();
       if (!media.length || media.some((m) => m.status !== 'published')) throw new Problem(409, 'media_not_ready', 'Ajoutez les médias et attendez qu’ils soient tous prêts.');
       await trx.updateTable('custom_requests').set({ status: 'delivered', delivered_at: new Date(), updated_at: new Date() }).where('id', '=', id).execute();
-      const order = await trx.selectFrom('orders').selectAll().where('request_id', '=', id).where('status', '=', 'succeeded').executeTakeFirstOrThrow();
+      // Le paiement qui a réglé la demande : le premier au bon prix.
+      const order = await trx.selectFrom('orders').selectAll().where('request_id', '=', id).where('status', '=', 'succeeded').where('amount_usd', '=', request.price_usd!)
+        .orderBy('paid_at').limit(1).executeTakeFirstOrThrow();
       await bookSale(trx, order);
       await notifyRequest(trx, id, 'delivered');
     });

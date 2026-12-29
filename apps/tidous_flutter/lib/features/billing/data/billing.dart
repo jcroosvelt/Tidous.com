@@ -39,12 +39,16 @@ class Payout {
       method = j['method'] as String?,
       reference = j['reference'] as String?,
       destination = j['destination'] as String?,
-      accountMethod = j['accountMethod'] as String?;
+      accountMethod = j['accountMethod'] as String?,
+      accountChanged = j['accountChanged'] as bool? ?? false;
 
   final String username, displayName, period, status;
   final int sales, grossUsd, commissionUsd, netUsd, deductedUsd;
   final int? netHtg;
   final String? method, reference, destination, accountMethod;
+
+  /// Compte de paiement changé depuis moins de 7 jours.
+  final bool accountChanged;
 
   /// La période « 2026-07 » se paie du 25/07 au 05/08.
   (String, String) get window {
@@ -98,7 +102,8 @@ class Order {
       buyer = j['buyer'] as String?,
       creator = j['creator'] as String?,
       title = j['title'] as String?,
-      paymentUrl = j['paymentUrl'] as String?;
+      paymentUrl = j['paymentUrl'] as String?,
+      toRefund = j['toRefund'] as bool? ?? false;
 
   final String id, kind, status, currency;
   final int amountMinor;
@@ -106,6 +111,9 @@ class Order {
   final bool test;
   final DateTime createdAt;
   final String? buyer, creator, title, paymentUrl;
+
+  /// Payée en trop (ancien prix ou deux fois) : l'administrateur doit rembourser.
+  final bool toRefund;
 
   /// Le montant dans la devise où il a été payé.
   String get amount => currency == 'HTG' ? money(amountMinor, null, 'HTG') : money(null, amountMinor, 'USD');
@@ -176,7 +184,7 @@ class BillingRepository {
   Future<List<Payout>> earnings() => _payouts('/v1/creator/earnings');
   Future<List<Payout>> _payouts(String path) async => [for (final p in (await api.dio.get<Map<String, dynamic>>(path)).data!['items'] as List) Payout.fromJson(p as Map<String, dynamic>)];
   Future<void> recordPayout(Payout p, String method, String reference) =>
-      api.dio.post<void>('/v1/admin/payouts', data: {'username': p.username, 'period': p.period, 'method': method, 'reference': reference});
+      api.dio.post<void>('/v1/admin/payouts', data: {'username': p.username, 'period': p.period, 'method': method, 'reference': reference, 'netUsd': p.netUsd, 'destination': p.destination ?? ''});
 }
 
 final mySubscriptionsProvider = FutureProvider.autoDispose((ref) {

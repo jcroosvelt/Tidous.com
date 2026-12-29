@@ -66,7 +66,7 @@ Statuts : NOT_STARTED, IN_PROGRESS, BLOCKED, TESTING, DONE.
 - Les fichiers d'une publication supprimée (ou d'un compte supprimé) sont effacés 30 jours après par la tâche quotidienne. Les publications supprimées avant la migration `0026` gardent leurs fichiers.
 - La lecture d'un PDF dans l'application Android est compilée mais pas encore essayée sur un téléphone.
 - Avec Bunny, les vidéos partent en morceaux et reprennent après une coupure ; un envoi interrompu par la fermeture de la page recommence. Pas encore essayé avec un vrai compte Bunny.
-- La base Neon « tidous » a les migrations `0001` à `0029`.
+- La base Neon « tidous » a les migrations `0001` à `0030`.
 - Appels et directs : LiveKit est configuré en production (`/v1/communication/config`) ; aucun direct réel n'a encore été constaté. Pas de cadeaux.
 - Un appel acheté et jamais fait n'est pas remboursé automatiquement. Les appels et directs ne sont pas enregistrés : la modération d'un direct se fait pendant le direct.
 - Messagerie : sans le mot de passe de messagerie, un nouveau téléphone ne lit pas les anciens messages ; un mot de passe faible pourrait être deviné par qui détient la base. L'équipe ne lit que le texte qu'une personne joint à un signalement, sans pouvoir le vérifier. L'interdiction des liens est appliquée par l'application, le serveur ne pouvant pas lire les messages. Sur le Web, le chiffrement dépend du code servi par le site.
@@ -75,3 +75,4 @@ Statuts : NOT_STARTED, IN_PROGRESS, BLOCKED, TESTING, DONE.
 - L'APK doit être compilé avec `--dart-define=API_URL=…` pour atteindre le serveur en ligne.
 - Contrôle en 12 points (27/12/2026) : secrets, sécurité, isolation entre comptes, formulaires, robots, HTTPS, confidentialité, téléphone, vitesse, boutons et liens, page 404, Google. 89 tests API, 25 tests Flutter. 
 - Adresses des créateurs (27/12/2026) : `pseudo.tidous.com` et domaine personnel pour les créateurs vérifiés d'au moins 1000 abonnés. Codé et testé en local (93 tests API, 26 tests Flutter, ouverture par l'adresse simulée dans Chromium). BLOCKED pour la mise en service : tidous.com n'est pas acheté.
+- Sécurité de l'argent (29/12/2026) : voir D108 à D111. 156 tests API, 45 tests Flutter, essai du paiement et de l'administration dans Chromium. Aucun paiement réel confirmé à ce jour dans la base ; aucun audit par un tiers.

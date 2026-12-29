@@ -20,7 +20,7 @@ function translations(): Plugin {
 
 /** Les pages simples (confidentialité, 404, robots, plan du site) : une seule source, celle du site actuel. */
 function plainPages(): Plugin {
-  const names = ['confidentialite.html', 'conditions.html', '404.html', 'page.css', 'robots.txt', 'sitemap.xml'];
+  const names = ['confidentialite.html', 'conditions.html', '404.html', 'page.css', 'page.js', '404.js', 'robots.txt', 'sitemap.xml'];
   return {
     name: 'tidous-plain-pages',
     generateBundle() {

@@ -61,6 +61,6 @@ describe('Pay’m (PlopPlop)', () => {
     answer = { ...confirmed, trans_status: 'no' };
     expect(await provider().check!(order)).toBeNull();
     answer = { ...confirmed, refference_id: 'CMD-autre-site' };
-    expect(await provider().check!(order)).toBeNull();
+    await expect(provider().check!(order)).rejects.toThrow('incohérente');
   });
 });

@@ -136,3 +136,29 @@ describe('commandes privées', () => {
     expect((await list(viewer))[0].status).toBe('refunded');
   });
 });
+
+describe('paiements en trop sur une commande privée', () => {
+  it('signale à rembourser un paiement fait à un ancien prix ou en double', async () => {
+    const client = await account('cliente');
+    await call('PUT', '/v1/custom-requests/settings', author, { accepts: true });
+    const id = (await call('POST', '/v1/custom-requests', client, { creator: 'auteur', details: 'Une autre courte vidéo, au jardin.' })).json().id as string;
+    const quote = (priceUsd: number) => call('POST', `/v1/custom-requests/${id}/quote`, author, { priceUsd, days: 5 });
+    await quote(100);
+    const old = (await order(client, id)).json();
+    await quote(5000);
+    await pay(client, old.id); // l'ancien prix ne règle pas la demande
+    expect((await list(client))[0]).toMatchObject({ status: 'quoted', priceUsd: 5000 });
+    const good = (await order(client, id)).json();
+    const twin = (await order(client, id)).json();
+    await pay(client, good.id);
+    await pay(client, twin.id);
+    const mine = [old.id, good.id, twin.id];
+    const flags = async () => ((await call('GET', '/v1/admin/orders', admin)).json().items as { id: string; toRefund: boolean }[]).filter((o) => o.toRefund && mine.includes(o.id)).map((o) => o.id).sort();
+    expect(await flags()).toEqual([old.id, twin.id].sort());
+    // Rembourser les paiements en trop laisse la commande payée.
+    expect((await call('POST', `/v1/admin/orders/${twin.id}/refund`, admin, { reference: 'R-DOUBLE' })).statusCode).toBe(204);
+    expect((await call('POST', `/v1/admin/orders/${old.id}/refund`, admin, { reference: 'R-ANCIEN' })).statusCode).toBe(204);
+    expect((await list(client))[0]).toMatchObject({ status: 'paid' });
+    expect(await flags()).toEqual([]);
+  });
+});

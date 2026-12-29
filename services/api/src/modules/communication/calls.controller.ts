@@ -3,7 +3,7 @@ import { Body, Controller, Get, HttpCode, Inject, Logger, OnApplicationShutdown,
 import { Throttle } from '@nestjs/throttler';
 import { IsBoolean, IsInt, IsString, Length, Max, Min, ValidateIf } from 'class-validator';
 import { sql, type ExpressionBuilder } from 'kysely';
-import { CurrentUser, Roles, type AuthUser } from '../../common/auth.guard.js';
+import { CurrentUser, Roles, Sensitive, type AuthUser } from '../../common/auth.guard.js';
 import { Problem } from '../../common/problem.js';
 import { CONFIG, type Config } from '../../config/env.js';
 import { DB, type Database, type Db } from '../../database/db.js';
@@ -153,7 +153,7 @@ export class CallsController implements OnModuleInit, OnApplicationShutdown {
   }
 
   /** Tant qu'aucun paiement n'est relié, l'équipe enregistre les appels payés (ou offerts). */
-  @Roles('admin') @Post('sales') @HttpCode(204)
+  @Sensitive() @Roles('admin') @Post('sales') @HttpCode(204)
   async sell(@CurrentUser() user: AuthUser, @Body() dto: SellCallDto) {
     this.require();
     const buyer = await this.db.selectFrom('user_profiles').select('user_id').where('username', '=', dto.username.toLowerCase()).executeTakeFirst();

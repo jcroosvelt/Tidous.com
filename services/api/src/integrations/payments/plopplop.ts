@@ -44,7 +44,9 @@ export class PlopPlopProvider implements PaymentProvider {
   async check(order: PaymentOrder): Promise<PaymentEvent | null> {
     const answer = await this.post('paiement-verify', { refference_id: PREFIX + order.id });
     const transaction = String(answer.transaction_id ?? '');
-    if (answer.trans_status !== 'ok' || answer.refference_id !== PREFIX + order.id || !transaction) return null;
+    if (answer.trans_status !== 'ok') return null;
+    // Confirmé mais incohérent : rien n'est ouvert, et le journal du serveur le dit.
+    if (answer.refference_id !== PREFIX + order.id || !transaction) throw new Error('paiement-verify : confirmation incohérente');
     // Le montant confirmé est comparé à celui de la commande avant d'ouvrir quoi que ce soit.
     return { eventId: `${transaction}:ok`, orderId: order.id, transactionId: transaction, status: 'succeeded', amountMinor: Math.round(Number(answer.montant) * 100), currency: 'HTG' };
   }

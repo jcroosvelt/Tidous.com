@@ -33,6 +33,8 @@ export class PaymentChecks {
     let query = this.db.selectFrom('orders').select('id').where('status', '=', 'pending').where('method', 'is not', null)
       .where(sql<boolean>`created_at > now() - interval '3 days'`).orderBy('created_at', 'desc').limit(limit);
     if (buyer) query = query.where('buyer_user_id', '=', buyer);
-    for (const { id } of await query.execute()) await this.settle(id);
+    const ids = await query.execute();
+    // Quelques-unes à la fois : ni attente interminable, ni rafale chez le fournisseur.
+    for (let i = 0; i < ids.length; i += 4) await Promise.all(ids.slice(i, i + 4).map(({ id }) => this.settle(id)));
   }
 }

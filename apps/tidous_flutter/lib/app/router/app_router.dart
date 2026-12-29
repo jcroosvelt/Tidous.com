@@ -1,3 +1,4 @@
+import '../../core/widgets/confirm_password.dart';
 import '../../features/billing/presentation/earnings_page.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -73,6 +74,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier(0);
   ref.listen(sessionProvider, (_, _) => refresh.value++);
   final router = GoRouter(
+    navigatorKey: rootNavigator,
     refreshListenable: refresh,
     redirect: (context, state) {
       final linked = linkTarget(state.uri);

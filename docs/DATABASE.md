@@ -101,3 +101,7 @@ Sessions expirées : 30 jours. Événements bruts de paiement : durée légale c
 ## 0029 : paiement sur la page du fournisseur
 
 `orders.method` (moncash, natcash, card), `payment_url`, `checked_at` (dernière question posée au fournisseur).
+
+## 0030 : protections de l'argent
+
+`sessions.confirmed_at` (mot de passe redonné). Déclencheurs : pas d'effacement dans `orders`, `payment_transactions` ; `creator_payouts` et `audit_logs` ni modifiés ni effacés.

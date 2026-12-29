@@ -463,6 +463,7 @@ function Payouts({ payouts }: { payouts: Payout[] }) {
           {p.deductedUsd > 0 && <span>{tr('Remboursements retenus : {0}', [dollars(p.deductedUsd)])}</span>}
           <strong>{tr('À verser : {0}', [netLabel(p)])}</strong>
           {p.destination ? <span class="selectable">{tr('Compte : {0}', [p.destination])}</span> : p.status !== 'paid' && <span>{tr('Le créateur n’a pas encore indiqué son compte.')}</span>}
+          {p.accountChanged && <span class="pink">{tr('Compte modifié il y a moins de 7 jours : vérifiez auprès du créateur avant de payer.')}</span>}
           <span class={p.status === 'late' ? 'pink' : 'muted'}>{statusOf(p)}</span>
           {(p.status === 'due' || p.status === 'late') && <Button onClick={() => setRecording(p)}>{tr('Noter le paiement')}</Button>}
         </div>
@@ -477,13 +478,14 @@ function RecordDialog({ payout, onClose }: { payout: Payout; onClose: () => void
   const [reference, setReference] = useState('');
   const save = async () => {
     onClose();
-    if (await run(() => api('POST', '/v1/admin/payouts', { username: payout.username, period: payout.period, method, reference: reference.trim() }))) toast(tr('Paiement enregistré.'));
+    if (await run(() => api('POST', '/v1/admin/payouts', { username: payout.username, period: payout.period, method, reference: reference.trim(), netUsd: payout.netUsd, destination: payout.destination ?? '' }))) toast(tr('Paiement enregistré.'));
     invalidate('payouts');
   };
   const title = `@${payout.username} : ${netLabel(payout)}`;
   return (
     <Modal dialog label={title} onClose={onClose}>
       <h3>{title}</h3>
+      {payout.accountChanged && <p class="pink">{tr('Compte modifié il y a moins de 7 jours : vérifiez auprès du créateur avant de payer.')}</p>}
       <Chips label={tr('Comment recevoir mes revenus')} value={method} onChange={setMethod} options={Object.entries(payoutMethods).map(([key, label]) => [key, tr(label)])} />
       <Field label={tr('Numéro de transaction')} maxLength={100} value={reference} onInput={(e) => setReference(e.currentTarget.value)} />
       <div class="modal-actions">

@@ -51,6 +51,20 @@ export class AuthService {
     return user.id;
   }
 
+  /** Redonne son mot de passe avant une action sur l'argent. Mêmes limites d'essais qu'à la connexion. */
+  async confirm(userId: string, sessionId: string, password: string) {
+    const { email, password_set } = await this.db.selectFrom('users').select(['email', 'password_set']).where('id', '=', userId).executeTakeFirstOrThrow();
+    if (!password_set) throw new Problem(409, 'no_password', 'Déconnectez-vous puis reconnectez-vous pour confirmer.');
+    try {
+      await this.checkPassword(email, password);
+    } catch (e) {
+      // Pas de 401 ici : la connexion reste valable, seul le mot de passe est faux.
+      if (e instanceof Problem && e.getStatus() === 401) throw new Problem(403, 'wrong_password', 'Mot de passe incorrect.');
+      throw e;
+    }
+    await this.db.updateTable('sessions').set({ confirmed_at: new Date() }).where('id', '=', sessionId).execute();
+  }
+
   /**
    * Connexion avec Google. Un compte déjà créé avec la même adresse n'est relié qu'avec son mot de passe :
    * sans e-mail de confirmation, n'importe qui aurait pu l'ouvrir d'avance avec l'adresse d'un autre.

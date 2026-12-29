@@ -4,6 +4,7 @@ import { go, guard, isAccountPage, location, replace } from './lib/router';
 import { session, signedBefore, type Profile } from './lib/session';
 import { useSignal } from './lib/store';
 import { Checkout } from './components/checkout';
+import { Confirm } from './components/confirm';
 import { CookieBanner } from './components/cookie-banner';
 import { IncomingCall } from './components/incoming-call';
 import { Shield } from './components/shield';
@@ -179,6 +180,7 @@ export function App() {
       {screen}
       <CookieBanner />
       <Checkout />
+      <Confirm />
       <IncomingCall signedIn={!!user} />
       <Toasts />
       <Shield signedIn={!!user} />
