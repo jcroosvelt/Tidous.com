@@ -1,4 +1,5 @@
 import '../../../core/widgets/loading.dart';
+
 import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,6 +9,9 @@ import '../../../app/theme/color_tokens.dart';
 import '../../../core/i18n/i18n.dart';
 import '../../../core/network/api_error.dart';
 import '../data/billing.dart';
+import 'payment_page.dart';
+
+const _names = {'moncash': 'MonCash', 'natcash': 'NatCash', 'card': 'Carte bancaire'};
 
 /// Feuille d'achat. Rend vrai quand le serveur a confirmé le paiement ; lui seul ouvre l'accès.
 /// [item] : ce qui est demandé au serveur, qui fixe le prix.
@@ -57,6 +61,34 @@ class _CheckoutState extends ConsumerState<_Checkout> {
     if (mounted) setState(() => _busy = false);
   }
 
+  /// Paiement sur la page du fournisseur, ouverte dans l'application.
+  Future<void> _open(String method) async {
+    setState(() {
+      _busy = true;
+      _message = null;
+    });
+    try {
+      final order = await ref.read(billingRepositoryProvider).createOrder({...widget.item, 'method': method}, '$_key-$method');
+      if (!mounted) return;
+      if (order.status == 'succeeded') return Navigator.pop(context, true);
+      final url = Uri.tryParse(order.paymentUrl ?? '');
+      if (url == null || url.scheme != 'https') {
+        _message = tr('Le paiement a échoué. Aucun accès n’a été ouvert.');
+      } else {
+        final paid = await Navigator.of(context, rootNavigator: true).push<bool>(
+          MaterialPageRoute(
+            builder: (_) => PaymentPage(order: order, url: url),
+          ),
+        );
+        if (!mounted) return;
+        if (paid == true) return Navigator.pop(context, true);
+      }
+    } catch (e) {
+      _message = errorMessage(e);
+    }
+    if (mounted) setState(() => _busy = false);
+  }
+
   @override
   Widget build(BuildContext context) {
     final config = ref.watch(paymentsProvider).value;
@@ -81,6 +113,12 @@ class _CheckoutState extends ConsumerState<_Checkout> {
             const SizedBox(height: 16),
             if (config == null)
               const Center(child: Loading())
+            else if (config.available && config.methods.isNotEmpty)
+              for (final method in config.methods)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: OutlinedButton(onPressed: _busy ? null : () => _open(method), child: Text(tr(_names[method] ?? method))),
+                )
             else if (!config.available || !config.test)
               Text(tr('Le paiement n’est pas encore activé.'))
             else ...[

@@ -20,6 +20,7 @@ export interface Sale {
   subscriptionId?: string;
   /** Commande privée payée. */
   requestId?: string;
+  method?: 'moncash' | 'natcash' | 'card';
 }
 
 export type Order = Awaited<ReturnType<typeof openOrder>>;
@@ -28,7 +29,7 @@ export const openOrder = (db: Db | Transaction<Database>, s: Sale) =>
   db.insertInto('orders').values({
     buyer_user_id: s.buyer, kind: s.kind, creator_id: s.creatorId, video_id: s.videoId ?? null, months: s.months, minutes: s.minutes ?? null,
     amount_usd: s.amountUsd, amount_minor: s.amountMinor ?? s.amountUsd, currency: s.currency ?? 'USD',
-    commission_bps: s.commissionBps, provider: s.provider, idempotency_key: s.idempotencyKey, subscription_id: s.subscriptionId ?? null, request_id: s.requestId ?? null,
+    commission_bps: s.commissionBps, provider: s.provider, idempotency_key: s.idempotencyKey, subscription_id: s.subscriptionId ?? null, request_id: s.requestId ?? null, method: s.method ?? null,
   }).returningAll().executeTakeFirstOrThrow();
 
 const share = (amount: number, bps: number) => Math.round((amount * bps) / 10_000);

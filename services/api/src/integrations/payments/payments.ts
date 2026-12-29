@@ -12,17 +12,35 @@ export interface PaymentEvent {
   currency: string;
 }
 
-/** Contrat d'un moyen de paiement. MonCash, NatCash et la carte s'ajouteront avec leurs comptes marchands. */
+export const METHODS = ['moncash', 'natcash', 'card'] as const;
+export type PayMethod = (typeof METHODS)[number];
+export type Currency = 'USD' | 'HTG';
+export interface PaymentOrder {
+  id: string;
+  amountMinor: number;
+  currency: Currency;
+  method: PayMethod;
+}
+
+/** Contrat d'un fournisseur de paiement. */
 export interface PaymentProvider {
   name: string;
   /** Vrai : aucun argent réel ; l'application doit le dire. */
   test: boolean;
   /** Vrai : le fournisseur peut prélever à nouveau sans la présence de l'acheteur. */
   recurring: boolean;
+  /** Moyens proposés à l'acheteur ; vide pour le paiement de test. */
+  methods: readonly PayMethod[];
+  /** Devises encaissées par ce moyen, la première étant préférée. */
+  currencies?(method: PayMethod): readonly Currency[];
+  /** Paiement sur la page du fournisseur : rend son adresse (https). */
+  start?(order: PaymentOrder): Promise<string>;
+  /** Le serveur demande au fournisseur où en est la commande ; null tant que rien n'est tranché. */
+  check?(order: PaymentOrder): Promise<PaymentEvent | null>;
   /** Prélèvement d'un renouvellement, sa réponse signée comme un webhook. */
-  charge(order: { id: string; amountMinor: number; currency: string }): Promise<{ body: Buffer; signature: string }>;
+  charge?(order: { id: string; amountMinor: number; currency: string }): Promise<{ body: Buffer; signature: string }>;
   /** Rend l'événement si le corps brut est bien signé par le fournisseur, sinon null. */
-  verify(body: Buffer, signature: string | undefined): PaymentEvent | null;
+  verify?(body: Buffer, signature: string | undefined): PaymentEvent | null;
 }
 
 const TOLERANCE_S = 300;
@@ -32,6 +50,7 @@ export class SandboxProvider implements PaymentProvider {
   readonly name = 'sandbox';
   readonly test = true;
   readonly recurring = true;
+  readonly methods = [];
 
   async charge(order: { id: string; amountMinor: number; currency: string }) {
     return this.sign({ orderId: order.id, status: 'succeeded', amountMinor: order.amountMinor, currency: order.currency });

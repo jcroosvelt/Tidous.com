@@ -97,14 +97,15 @@ class Order {
       createdAt = DateTime.parse(j['createdAt'] as String).toLocal(),
       buyer = j['buyer'] as String?,
       creator = j['creator'] as String?,
-      title = j['title'] as String?;
+      title = j['title'] as String?,
+      paymentUrl = j['paymentUrl'] as String?;
 
   final String id, kind, status, currency;
   final int amountMinor;
   final int? amountUsd;
   final bool test;
   final DateTime createdAt;
-  final String? buyer, creator, title;
+  final String? buyer, creator, title, paymentUrl;
 
   /// Le montant dans la devise où il a été payé.
   String get amount => currency == 'HTG' ? money(amountMinor, null, 'HTG') : money(null, amountMinor, 'USD');
@@ -141,12 +142,15 @@ class BillingRepository {
   ];
   Future<void> cancelSubscription(String id) => api.dio.post<void>('/v1/subscriptions/$id/cancel');
 
-  Future<({bool available, bool test, bool recurring})> paymentsConfig() async {
+  Future<({bool available, bool test, bool recurring, List<String> methods})> paymentsConfig() async {
     final data = (await api.dio.get<Map<String, dynamic>>('/v1/payments/config')).data!;
-    return (available: data['available'] as bool, test: data['test'] as bool, recurring: data['recurring'] as bool? ?? false);
+    return (available: data['available'] as bool, test: data['test'] as bool, recurring: data['recurring'] as bool? ?? false, methods: [...?(data['methods'] as List?)?.cast<String>()]);
   }
 
   Future<Order> createOrder(Map<String, dynamic> item, String key) async => Order.fromJson((await api.dio.post<Map<String, dynamic>>('/v1/orders', data: {...item, 'idempotencyKey': key})).data!);
+
+  /// Le serveur interroge le fournisseur de paiement.
+  Future<Order> check(String id) async => Order.fromJson((await api.dio.post<Map<String, dynamic>>('/v1/orders/$id/check')).data!);
 
   /// Paiement de test seulement.
   Future<Order> simulate(String id, bool success) async =>

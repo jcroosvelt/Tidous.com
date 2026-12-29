@@ -1,6 +1,6 @@
 import { Trim } from '../../common/input.js';
 import { randomUUID } from 'node:crypto';
-import { Body, Controller, Get, HttpCode, Inject, Param, ParseUUIDPipe, Post, Req, type RawBodyRequest } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Inject, Logger, Param, ParseUUIDPipe, Post, Req, type RawBodyRequest } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { IsIn, IsOptional, IsString, IsUUID, Length } from 'class-validator';
 import type { FastifyRequest } from 'fastify';
@@ -9,9 +9,10 @@ import { CurrentUser, Public, Roles, type AuthUser } from '../../common/auth.gua
 import { Problem } from '../../common/problem.js';
 import { DB, type Db } from '../../database/db.js';
 import { gourdes } from '../../database/money.js';
-import { Payments } from '../../integrations/payments/payments.js';
+import { METHODS, Payments, type PaymentProvider, type PayMethod } from '../../integrations/payments/payments.js';
 import { currencyFor, GeoService } from '../context/geo.service.js';
 import { VideoQueries } from '../videos/videos.service.js';
+import { PaymentChecks } from './checks.js';
 import { PaymentProcessor } from './processor.js';
 import { payoutLines } from './payouts.controller.js';
 import { openOrder, revoke, type Order, type Sale } from './sales.js';
@@ -25,6 +26,8 @@ export class OrderDto {
   /** Pseudo du créateur (abonnement ou appel). */
   @IsOptional() @IsString() creator?: string;
   @IsOptional() @IsUUID() videoId?: string;
+  /** MonCash, NatCash ou carte, quand le fournisseur le demande. */
+  @IsOptional() @IsIn(METHODS) method?: PayMethod;
   /** Choisie par l'application : la même demande répétée ne crée qu'une commande. */
   @IsString() @Length(8, 80) idempotencyKey: string;
 }
@@ -41,16 +44,18 @@ export class RefundDto {
 type Item = Pick<Sale, 'kind' | 'creatorId' | 'videoId' | 'months' | 'minutes' | 'requestId' | 'amountUsd' | 'commissionBps'> & { htg: number | null };
 
 const missingPrice = () => new Problem(409, 'price_missing', 'Cette offre n’a pas encore de prix.');
-const orderView = (o: Order) => ({ id: o.id, kind: o.kind, status: o.status, amountMinor: Number(o.amount_minor), currency: o.currency, test: o.provider === 'sandbox', createdAt: o.created_at });
+const orderView = (o: Order) => ({ id: o.id, kind: o.kind, status: o.status, amountMinor: Number(o.amount_minor), currency: o.currency, method: o.method, test: o.provider === 'sandbox', createdAt: o.created_at });
 
 @Controller({ version: '1' })
 export class PaymentsController {
-  constructor(@Inject(DB) private readonly db: Db, private readonly payments: Payments, private readonly geo: GeoService, private readonly videos: VideoQueries, private readonly processor: PaymentProcessor) {}
+  private readonly logger = new Logger('Paiements');
+
+  constructor(@Inject(DB) private readonly db: Db, private readonly payments: Payments, private readonly geo: GeoService, private readonly videos: VideoQueries, private readonly processor: PaymentProcessor, private readonly checks: PaymentChecks) {}
 
   @Public() @Get('payments/config')
   config() {
     const current = this.payments.current;
-    return { available: Boolean(current), test: current?.test ?? false, recurring: current?.recurring ?? false };
+    return { available: Boolean(current), test: current?.test ?? false, recurring: current?.recurring ?? false, methods: current?.methods ?? [] };
   }
 
   @Get('subscriptions/mine')
@@ -68,30 +73,47 @@ export class PaymentsController {
     if (!result.numUpdatedRows) throw new Problem(404, 'subscription_not_found', 'Abonnement introuvable.');
   }
 
-  /** Ouvre une commande. Le prix vient toujours du serveur, et rien n'est débloqué avant la confirmation signée. */
+  /** Ouvre une commande. Le prix vient toujours du serveur, et rien n'est débloqué avant la confirmation du fournisseur. */
   @Throttle({ default: { limit: 20, ttl: 60_000 } }) @Post('orders')
   async create(@CurrentUser() user: AuthUser, @Body() dto: OrderDto, @Req() req: FastifyRequest) {
     const provider = this.payments.current;
     if (!provider) throw new Problem(503, 'payments_unavailable', 'Le paiement n’est pas encore activé.');
+    const method = provider.methods.length ? dto.method : undefined;
+    if (provider.methods.length && !(method && provider.methods.includes(method))) throw new Problem(400, 'method_required', 'Choisissez un moyen de paiement.');
     const same = () => this.db.selectFrom('orders').selectAll().where('buyer_user_id', '=', user.id).where('idempotency_key', '=', dto.idempotencyKey).executeTakeFirst();
     let order = await same();
     if (!order) {
       const item = await this.item(user, dto);
-      const local = currencyFor(this.geo.country(req.ip)) === 'HTG' && item.htg !== null;
+      const preferred = currencyFor(this.geo.country(req.ip));
+      // MonCash et NatCash encaissent en gourdes : le prix est alors converti au taux fixé par l'administrateur.
+      const accepted = method && provider.currencies?.(method);
+      const currency = accepted && !accepted.includes(preferred) ? accepted[0]! : preferred;
+      if (currency === 'HTG' && item.htg === null && accepted && !accepted.includes('USD')) throw missingPrice();
+      const local = currency === 'HTG' && item.htg !== null;
       try {
-        order = await openOrder(this.db, { ...item, buyer: user.id, provider: provider.name, idempotencyKey: dto.idempotencyKey, currency: local ? 'HTG' : 'USD', amountMinor: local ? item.htg! : item.amountUsd });
+        order = await openOrder(this.db, { ...item, buyer: user.id, provider: provider.name, method, idempotencyKey: dto.idempotencyKey, currency: local ? 'HTG' : 'USD', amountMinor: local ? item.htg! : item.amountUsd });
       } catch (e) {
         // Deux demandes identiques en même temps.
         order = await same();
         if (!order) throw e;
       }
     }
-    if (order.kind !== dto.kind) throw new Problem(409, 'idempotency_conflict', 'Cette demande de paiement a déjà servi.');
-    return orderView(order);
+    if (order.kind !== dto.kind || order.method !== (method ?? null)) throw new Problem(409, 'idempotency_conflict', 'Cette demande de paiement a déjà servi.');
+    return { ...orderView(order), paymentUrl: await this.page(provider, order) };
+  }
+
+  /** L'acheteur revient de la page de paiement : le serveur interroge le fournisseur. */
+  @Throttle({ default: { limit: 30, ttl: 60_000 } }) @Post('orders/:id/check') @HttpCode(200)
+  async check(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
+    const mine = () => this.db.selectFrom('orders').selectAll().where('id', '=', id).where('buyer_user_id', '=', user.id).executeTakeFirst();
+    if (!(await mine())) throw new Problem(404, 'order_not_found', 'Commande introuvable.');
+    await this.checks.settle(id);
+    return orderView((await mine())!);
   }
 
   @Get('orders/mine')
   async mine(@CurrentUser() user: AuthUser) {
+    await this.checks.pending(user.id, 3);
     return { items: await this.list(user.id) };
   }
 
@@ -116,13 +138,29 @@ export class PaymentsController {
     const provider = this.payments.byName(name);
     if (!provider) throw new Problem(404, 'provider_unknown', 'Moyen de paiement inconnu.');
     const header = req.headers['x-tidous-signature'];
-    const event = req.rawBody && provider.verify(req.rawBody, typeof header === 'string' ? header : undefined);
+    const event = req.rawBody && provider.verify?.(req.rawBody, typeof header === 'string' ? header : undefined);
     if (!event) {
       await this.db.insertInto('payment_webhook_events').values({ provider: name, event_id: `rejected:${randomUUID()}`, signature_valid: false, processing_status: 'rejected' }).execute();
       throw new Problem(401, 'signature_invalid', 'Signature invalide.');
     }
     await this.processor.process(name, event);
     return { received: true };
+  }
+
+  /** La page de paiement de la commande, demandée une fois au fournisseur puis gardée. */
+  private async page(provider: PaymentProvider, order: Order) {
+    if (order.status !== 'pending' || !order.method || !provider.start) return null;
+    if (order.payment_url) return order.payment_url;
+    let url: string;
+    try {
+      url = await provider.start({ id: order.id, amountMinor: Number(order.amount_minor), currency: order.currency, method: order.method });
+      if (!url.startsWith('https://')) throw new Error('adresse refusée');
+    } catch (e) {
+      this.logger.warn(`Paiement non ouvert : ${e instanceof Error ? e.message : 'erreur'}`);
+      throw new Problem(502, 'payment_start_failed', 'Le service de paiement ne répond pas. Réessayez dans un instant.');
+    }
+    await this.db.updateTable('orders').set({ payment_url: url }).where('id', '=', order.id).execute();
+    return url;
   }
 
   private async item(user: AuthUser, dto: OrderDto): Promise<Item> {

@@ -68,7 +68,7 @@ describe('paiement', () => {
   it('reste fermé sans configuration et interdit le test en production', async () => {
     expect(loadConfig(env).paymentSandboxSecret).toBeUndefined();
     expect(() => loadConfig({ ...env, APP_ENV: 'production', PAYMENT_SANDBOX_SECRET: secret })).toThrow('production');
-    expect((await call('GET', '/v1/payments/config')).json()).toEqual({ available: true, test: true, recurring: true });
+    expect((await call('GET', '/v1/payments/config')).json()).toEqual({ available: true, test: true, recurring: true, methods: [] });
   });
 
   it('ne débloque rien avant la confirmation, puis une seule fois', async () => {

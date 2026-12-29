@@ -25,6 +25,7 @@ import { LiveController } from './modules/communication/live.controller.js';
 import { Storage } from './integrations/storage/storage.js';
 import { BillingController } from './modules/billing/billing.controller.js';
 import { RequestsController } from './modules/billing/requests.controller.js';
+import { PaymentChecks } from './modules/billing/checks.js';
 import { PaymentProcessor } from './modules/billing/processor.js';
 import { Renewals } from './modules/billing/renewals.service.js';
 import { PaymentsController } from './modules/billing/payments.controller.js';
@@ -76,6 +77,7 @@ export class AppModule implements OnApplicationShutdown {
         PaymentProcessor,
         Renewals,
         Realtime,
+        PaymentChecks,
         Fcm,
         Push,
         { provide: APP_INTERCEPTOR, useClass: PushInterceptor },

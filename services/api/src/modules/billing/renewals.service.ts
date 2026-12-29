@@ -49,7 +49,7 @@ export class Renewals implements OnModuleInit, OnApplicationShutdown {
     const sub = await this.db.selectFrom('subscriptions').selectAll().where('id', '=', id).executeTakeFirst();
     const provider = sub && this.payments.byName(sub.provider);
     // Sans moyen de prélever, rien n'est tenté ni annulé.
-    if (!sub || !provider?.recurring) return;
+    if (!sub || !provider?.recurring || !provider.charge || !provider.verify) return;
     const price = await this.price(sub);
     if (!price) return void (await this.db.updateTable('subscriptions').set({ status: 'ended' }).where('id', '=', id).execute());
     // Jamais plus cher que ce qui a été accepté.
