@@ -165,7 +165,7 @@ const palettes = [
 export function DemoArt({ seed, icon = 'play_circle_outline', radius = 0, class: extra, children }: { seed: number; icon?: IconName; radius?: number; class?: string; children?: ComponentChildren }) {
   const [a, b] = palettes[seed % palettes.length]!;
   return (
-    <div class={`art ${extra ?? ''}`} style={{ background: `linear-gradient(135deg, ${a}, ${b})`, borderRadius: radius }}>
+    <div class={`art ${extra ?? ''}`} style={{ background: `linear-gradient(135deg, ${a}, ${b})`, borderRadius: `${radius}px` }}>
       <span class="art-icon">
         <Icon name={icon} size={48} />
       </span>
@@ -234,7 +234,7 @@ export type MenuItem = { label: string; onSelect: () => void; checked?: boolean 
 
 /** Menu déroulant d'un bouton. */
 export function Menu({ label, trigger, items, class: extra }: { label: string; trigger: ComponentChildren; items: MenuItem[]; class?: string }) {
-  const [open, setOpen] = useState<{ top: number; right: number } | null>(null);
+  const [open, setOpen] = useState<Record<string, string> | null>(null);
   const button = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -256,7 +256,9 @@ export function Menu({ label, trigger, items, class: extra }: { label: string; t
     const rect = button.current!.getBoundingClientRect();
     // Près du bas, le menu s'ouvre vers le haut.
     const height = items.length * 44 + 16;
-    setOpen({ top: rect.bottom + height > window.innerHeight ? Math.max(8, rect.top - height) : rect.bottom, right: window.innerWidth - rect.right });
+    // Depuis la moitié gauche de l'écran, le menu s'ouvre vers la droite : sinon il en sortirait.
+    const top = `${rect.bottom + height > window.innerHeight ? Math.max(8, rect.top - height) : rect.bottom}px`;
+    setOpen(rect.left + rect.width / 2 < window.innerWidth / 2 ? { top, left: `${Math.max(8, rect.left)}px` } : { top, right: `${Math.max(8, window.innerWidth - rect.right)}px` });
   };
   return (
     <>

@@ -37,6 +37,7 @@ Statuts : NOT_STARTED, IN_PROGRESS, BLOCKED, TESTING, DONE.
 | 2 | Photo de profil et bannière, reprise de lecture, publication programmée | TESTING | essai sur appareil Android ; vrai volume |
 | 3 | Prix des créateurs, accès gratuit/abonnés/payant, offres mensuelle et annuelle, téléchargement, paiement mensuel des créateurs noté en administration | IN_PROGRESS | paiement MonCash, NatCash et carte (BLOCKED : comptes marchands) ; les droits ne sont accordés que par un administrateur |
 | 2 | J’aime, commentaires, suivi, vues, recherche, chaînes publiques, Shorts | TESTING | hébergement et vrai volume ; modération des commentaires signalés |
+| 2 | Page de profil façon réseau social (site et application) | TESTING | essai sur téléphone réel par le propriétaire |
 | 1 | Vérification e-mail, mot de passe oublié | BLOCKED | domaine et fournisseur e-mail ; écrans Flutter |
 | 1 | Âge et consentement des personnes filmées | IN_PROGRESS | tables et contraintes faites ; envoi des pièces (Bunny), contrôle et blocage de publication en Phase 2 |
 | 3 | Commandes, paiement de test, webhook, registre, remboursements, finances | TESTING | hébergement ; rapprochement avec les relevés d'un vrai fournisseur |

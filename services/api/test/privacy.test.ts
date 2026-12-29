@@ -135,3 +135,15 @@ describe('comptes bloqués et notifications', () => {
     expect((await inbox()).items).toHaveLength(1);
   });
 });
+
+describe('profil d’un créateur', () => {
+  it('compte ce que tout le monde peut voir', async () => {
+    const reader = await account('curieux');
+    await sql.query("UPDATE users SET status = 'active' WHERE email = 'patron@example.test'");
+    const res = await call('GET', '/v1/creators/patron', reader);
+    expect(res.json()).toMatchObject({ publications: 0, likes: 0, following: 0, verified: false });
+    expect(new Date(res.json().joinedAt).getTime()).toBeLessThanOrEqual(Date.now());
+    await call('PUT', '/v1/creators/patron/follow', reader);
+    expect((await call('GET', '/v1/creators/curieux', admin)).json()).toMatchObject({ following: 1, verified: false });
+  });
+});

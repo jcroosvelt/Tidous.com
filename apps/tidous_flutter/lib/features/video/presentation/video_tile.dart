@@ -8,12 +8,13 @@ import '../../../core/widgets/ui.dart';
 import '../data/video_repository.dart';
 
 class VideoThumbnail extends StatelessWidget {
-  const VideoThumbnail(this.video, {super.key});
+  const VideoThumbnail(this.video, {super.key, this.radius = 12});
   final Video video;
+  final double radius;
 
   @override
   Widget build(BuildContext context) => ClipRRect(
-    borderRadius: BorderRadius.circular(12),
+    borderRadius: BorderRadius.circular(radius),
     child: video.thumbnailUrl == null
         ? const DemoArt(3, icon: Icons.hourglass_empty)
         : Image.network(

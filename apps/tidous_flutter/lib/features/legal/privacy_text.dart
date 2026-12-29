@@ -48,7 +48,7 @@ const Map<String, List<PrivacySection>> privacySections = {
       'Sur votre appareil : la langue choisie, l’icône choisie, le fait que vous êtes connecté et vos clés de messagerie.',
     ]),
     ('Qui peut voir quoi', [
-      'Les autres comptes voient votre pseudo, votre nom affiché, votre présentation, vos publications publiques et vos commentaires. Ils ne voient jamais votre adresse e-mail ni votre date de naissance.',
+      'Les autres comptes voient votre pseudo, votre nom affiché, votre présentation, vos publications publiques et vos commentaires. Votre profil montre aussi le mois de votre inscription et le nombre de vos publications, de vos fans, des mentions J’aime reçues et des comptes que vous suivez. Ils ne voient jamais votre adresse e-mail ni votre date de naissance.',
       'L’équipe de modération voit les contenus signalés.',
       'Nos prestataires techniques traitent les données pour faire fonctionner le service : Vercel (hébergement), Neon (base de données, située aux États-Unis) et Bunny (vidéos et fichiers). Votre navigateur télécharge certains caractères, comme les émoticônes, chez Google (Google Fonts). Les moyens de paiement seront ajoutés ici quand ils seront activés.',
     ]),
@@ -95,7 +95,7 @@ const Map<String, List<PrivacySection>> privacySections = {
       'On your device: the chosen language, the chosen icon, the fact that you are signed in and your messaging keys.',
     ]),
     ('Who can see what', [
-      'Other accounts see your username, display name, bio, public publications and comments. They never see your email address or date of birth.',
+      'Other accounts see your username, display name, bio, public publications and comments. Your profile also shows the month you joined and how many publications, fans, likes received and followed accounts you have. They never see your email address or date of birth.',
       'The moderation team sees reported content.',
       'Our technical providers process data to run the service: Vercel (hosting), Neon (database, located in the United States) and Bunny (videos and files). Your browser downloads some characters, such as emoji, from Google (Google Fonts). Payment methods will be added here when they are turned on.',
     ]),
@@ -142,7 +142,7 @@ const Map<String, List<PrivacySection>> privacySections = {
       'En su dispositivo: el idioma elegido, el icono elegido, el hecho de estar conectado y sus claves de mensajería.',
     ]),
     ('Quién puede ver qué', [
-      'Las otras cuentas ven su seudónimo, su nombre visible, su presentación, sus publicaciones públicas y sus comentarios. Nunca ven su correo ni su fecha de nacimiento.',
+      'Las otras cuentas ven su seudónimo, su nombre visible, su presentación, sus publicaciones públicas y sus comentarios. Su perfil muestra también el mes de su inscripción y el número de sus publicaciones, de sus fans, de los Me gusta recibidos y de las cuentas que sigue. Nunca ven su correo ni su fecha de nacimiento.',
       'El equipo de moderación ve los contenidos denunciados.',
       'Nuestros proveedores técnicos tratan los datos para que el servicio funcione: Vercel (alojamiento), Neon (base de datos, en Estados Unidos) y Bunny (videos y archivos). Su navegador descarga algunos caracteres, como los emojis, desde Google (Google Fonts). Los medios de pago se añadirán aquí cuando se activen.',
     ]),
@@ -189,7 +189,7 @@ const Map<String, List<PrivacySection>> privacySections = {
       'No seu aparelho: o idioma escolhido, o ícone escolhido, o fato de estar conectado e as suas chaves de mensagens.',
     ]),
     ('Quem pode ver o quê', [
-      'As outras contas veem o seu nome de usuário, nome exibido, apresentação, publicações públicas e comentários. Nunca veem o seu e-mail nem a sua data de nascimento.',
+      'As outras contas veem o seu nome de usuário, nome exibido, apresentação, publicações públicas e comentários. O seu perfil mostra também o mês da sua inscrição e o número das suas publicações, dos seus fãs, das curtidas recebidas e das contas que você segue. Nunca veem o seu e-mail nem a sua data de nascimento.',
       'A equipe de moderação vê os conteúdos denunciados.',
       'Nossos fornecedores técnicos tratam os dados para o serviço funcionar: Vercel (hospedagem), Neon (banco de dados, nos Estados Unidos) e Bunny (vídeos e arquivos). Seu navegador baixa alguns caracteres, como os emojis, do Google (Google Fonts). Os meios de pagamento serão acrescentados aqui quando forem ativados.',
     ]),

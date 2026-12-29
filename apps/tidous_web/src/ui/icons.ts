@@ -114,6 +114,13 @@ import i112 from '@material-design-icons/svg/filled/graphic_eq.svg?raw';
 import i113 from '@material-design-icons/svg/outlined/emoji_emotions.svg?raw';
 import i114 from '@material-design-icons/svg/filled/keyboard.svg?raw';
 import i115 from '@material-design-icons/svg/outlined/gavel.svg?raw';
+import i116 from '@material-design-icons/svg/filled/grid_on.svg?raw';
+import i117 from '@material-design-icons/svg/outlined/smart_display.svg?raw';
+import i118 from '@material-design-icons/svg/filled/photo.svg?raw';
+import i119 from '@material-design-icons/svg/filled/verified.svg?raw';
+import i120 from '@material-design-icons/svg/filled/share.svg?raw';
+import i121 from '@material-design-icons/svg/outlined/calendar_today.svg?raw';
+import i122 from '@material-design-icons/svg/filled/collections.svg?raw';
 
 export const icons = {
   screenshot_outlined: i80,
@@ -231,6 +238,13 @@ export const icons = {
   graphic_eq: i112,
   emoji_emotions_outlined: i113,
   keyboard: i114,
+  grid_on: i116,
+  smart_display_outlined: i117,
+  photo: i118,
+  verified: i119,
+  share: i120,
+  calendar_today_outlined: i121,
+  collections: i122,
 };
 
 export type IconName = keyof typeof icons;

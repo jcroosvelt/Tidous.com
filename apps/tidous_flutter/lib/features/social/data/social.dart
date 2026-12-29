@@ -40,10 +40,16 @@ class Channel {
       subscriptionUsd = j['subscriptionUsd'] as int?,
       subscribed = j['subscribed'] as bool? ?? false,
       hasAvatar = (j['pictures'] as Map?)?['avatar'] == true,
-      hasBanner = (j['pictures'] as Map?)?['banner'] == true;
-  final bool subscribed, hasAvatar, hasBanner;
+      hasBanner = (j['pictures'] as Map?)?['banner'] == true,
+      publications = j['publications'] as int? ?? 0,
+      likes = j['likes'] as int? ?? 0,
+      following = j['following'] as int? ?? 0,
+      joinedAt = DateTime.tryParse(j['joinedAt'] as String? ?? ''),
+      verified = j['verified'] as bool? ?? false;
+  final bool subscribed, hasAvatar, hasBanner, verified;
   final String username, displayName, bio;
-  final int followers, views;
+  final int followers, views, publications, likes, following;
+  final DateTime? joinedAt;
   final bool followed, self;
   final int? subscriptionHtg, subscriptionUsd;
 }
@@ -77,6 +83,13 @@ class SocialRepository {
   Future<void> follow(String username, bool follow) => follow ? api.dio.put<void>('/v1/creators/$username/follow') : api.dio.delete<void>('/v1/creators/$username/follow');
 
   Future<List<Video>> videos({String? q, String? author, bool shorts = false}) => _list('/v1/videos', Video.fromJson, {'q': ?q, 'author': ?author, if (shorts) 'shorts': 'true'});
+
+  /// Publications publiques d'un créateur, par pages de 30.
+  Future<({List<Video> items, String? next})> published(String username, [String? before]) async {
+    final data = await _get('/v1/videos', {'limit': 30, 'author': username, 'before': ?before});
+    return (items: [for (final item in data['items'] as List) Video.fromJson(item as Map<String, dynamic>)], next: data['nextBefore'] as String?);
+  }
+
   Future<List<CreatorHit>> creators(String q) => _list('/v1/creators', (j) => (username: j['username'] as String, displayName: j['displayName'] as String), {'q': q});
 }
 
@@ -91,9 +104,9 @@ final channelProvider = FutureProvider.autoDispose.family<Channel, String>((ref,
   ref.watch(sessionProvider);
   return ref.watch(socialRepositoryProvider).channel(username);
 });
-final authorVideosProvider = FutureProvider.autoDispose.family<List<Video>, String>((ref, username) {
+final authorVideosProvider = FutureProvider.autoDispose.family<({List<Video> items, String? next}), String>((ref, username) {
   ref.watch(sessionProvider);
-  return ref.watch(socialRepositoryProvider).videos(author: username);
+  return ref.watch(socialRepositoryProvider).published(username);
 });
 final shortsProvider = FutureProvider.autoDispose((ref) {
   ref.watch(sessionProvider);

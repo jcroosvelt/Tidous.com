@@ -160,9 +160,20 @@ export class SocialController {
       .select((eb) => eb.fn.countAll().as('n')).where('creator_accounts.user_id', '=', row.userId).executeTakeFirstOrThrow();
     const followed = user && await this.db.selectFrom('follows').select('creator_user_id').where('follower_user_id', '=', user.id).where('creator_user_id', '=', row.userId).executeTakeFirst();
     const pictures = await this.db.selectFrom('user_profiles').select(['avatar_key', 'banner_key']).where('user_id', '=', row.userId).executeTakeFirstOrThrow();
+    // Les compteurs du profil ne portent que sur ce que tout le monde peut voir. Une publication à plusieurs médias compte pour une.
+    const totals = await sql<{ publications: string; likes: string; following: string; joined: Date; verified: boolean }>`
+      WITH shown AS (SELECT v.id, v.group_id, v.is_story FROM videos v JOIN creator_accounts c ON c.id = v.creator_id
+        WHERE c.user_id = ${row.userId} AND v.status = 'published' AND v.visibility = 'public' AND v.deleted_at IS NULL)
+      SELECT (SELECT count(DISTINCT coalesce(group_id, id)) FROM shown WHERE NOT is_story) AS publications,
+        (SELECT count(*) FROM video_reactions r JOIN shown ON shown.id = r.video_id WHERE r.value = 1) AS likes,
+        (SELECT count(*) FROM follows WHERE follower_user_id = ${row.userId}) AS following,
+        (SELECT created_at FROM users WHERE id = ${row.userId}) AS joined,
+        EXISTS (SELECT 1 FROM performers p WHERE p.declared_by = ${row.userId} AND p.is_self AND p.status = 'verified') AS verified`.execute(this.db);
+    const { publications, likes, following, joined, verified } = totals.rows[0]!;
     return {
       username: row.username, displayName: row.displayName, bio: row.bio, self: user?.id === row.userId,
       pictures: { avatar: pictures.avatar_key !== null, banner: pictures.banner_key !== null },
+      publications: Number(publications), likes: Number(likes), following: Number(following), joinedAt: joined, verified,
       followers: Number(followers.n), views: Number(views.n), followed: Boolean(followed), subscribed: user ? await this.subscribed(user.id, row.userId) : false,
       subscriptionHtg: row.htg === null ? null : Number(row.htg), subscriptionUsd: row.usd === null ? null : Number(row.usd),
     };
