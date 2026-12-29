@@ -26,7 +26,10 @@ Tests de l'API : `TEST_DATABASE_URL=postgres://… npm test` (la base indiquée 
 2. Déposer l'APK dans `releases/` et pousser : le workflow « Signer les APK » le re-signe.
 3. Secrets GitHub à créer une fois : `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`.
 
-Création de la clé, sur votre ordinateur : `keytool -genkeypair -v -keystore tidous.keystore -alias tidous -keyalg RSA -keysize 4096 -validity 10000`, puis `base64 -w0 tidous.keystore`. Conservez-la en lieu sûr : sans elle, aucune mise à jour de l'application n'est possible. Ne la mettez jamais dans Git.
+La clé définitive a été créée le 29/12/2026 (alias `tidous`, RSA 4096, valable jusqu'en 2054) et remise au propriétaire. **Ne pas en créer une autre** : une application installée ne se met à jour qu'avec la même clé. Ni la clé ni son mot de passe ne vont dans Git. Empreintes (publiques) :
+
+- SHA-1, pour le client Android « Connexion Google » : `FF:01:7D:9C:4C:AD:36:72:CF:5A:D2:4E:B0:4E:15:77:0B:53:90:A3`
+- SHA-256, pour les liens ouverts dans l'application : `58:E4:A9:10:2B:65:D3:50:11:33:74:80:DF:28:63:BC:2D:75:8F:62:C0:D9:33:CF:01:56:DF:F0:17:A3:85:E0`
 
 | Environnement | Base | Services externes |
 |---|---|---|
@@ -36,14 +39,10 @@ Création de la clé, sur votre ordinateur : `keytool -genkeypair -v -keystore t
 
 Secrets : variables d'environnement côté serveur, jamais dans Git. Les réglages sont décrits dans `services/api/.env.example`.
 
-## Ouvrir les liens partagés dans l'application Android (BLOCKED : domaine et clé de signature)
+## Ouvrir les liens partagés dans l'application Android (BLOCKED : domaine)
 
 1. Acheter `tidous.com` (ou changer `linkHost` dans `android/app/build.gradle.kts`), héberger le Web et construire avec `--dart-define=PUBLIC_URL=https://tidous.com`.
-2. Publier `https://tidous.com/.well-known/assetlinks.json` avec l'empreinte SHA-256 de la clé de signature de l'APK (`keytool -list -v -keystore <clé>`) :
-
-```json
-[{"relation": ["delegate_permission/common.handle_all_urls"], "target": {"namespace": "android_app", "package_name": "com.tidous.app", "sha256_cert_fingerprints": ["<EMPREINTE>"]}}]
-```
+2. `apps/tidous_web/public/.well-known/assetlinks.json` porte déjà l'empreinte de la clé définitive : il sera servi à `https://tidous.com/.well-known/assetlinks.json` dès que le domaine pointera sur `tidous-web`.
 
 Sans cette vérification, Android ouvre le lien dans le navigateur.
 

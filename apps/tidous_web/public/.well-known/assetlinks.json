@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.tidous.app",
+      "sha256_cert_fingerprints": ["58:E4:A9:10:2B:65:D3:50:11:33:74:80:DF:28:63:BC:2D:75:8F:62:C0:D9:33:CF:01:56:DF:F0:17:A3:85:E0"]
+    }
+  }
+]
