@@ -164,3 +164,4 @@ Le moteur de Flutter Web pèse environ 3 Mo compressés. La porte d'âge est don
 | D109 | La base refuse d'effacer une commande, une transaction, un versement ou une ligne du journal (déclencheurs de la migration 0030). |
 | D110 | Un paiement en trop (ancien prix d'une commande privée, publication payée deux fois) est marqué à rembourser et ne donne rien en double. Au plus 10 commandes en attente par heure et par acheteur ; la page de paiement expire après 1 h. |
 | D111 | Versement à un créateur : le montant et le compte affichés sont renvoyés au serveur, qui refuse s'ils ont changé ; un compte modifié depuis moins de 7 jours est signalé. Le site n'exécute que ses propres scripts (CSP). |
+| D112 | Seuls les paiements effectués s’affichent (achats et finances) : une demande non payée reste en base et continue d’être vérifiée, sans apparaître. Aucun retrait ni envoi d’argent depuis le site : les retraits se font sur la plateforme Pay’m (PlopPlop). |

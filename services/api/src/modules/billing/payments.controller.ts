@@ -90,7 +90,7 @@ export class PaymentsController {
       if (method) {
         const { n } = await this.db.selectFrom('orders').select((eb) => eb.fn.countAll().as('n')).where('buyer_user_id', '=', user.id).where('status', '=', 'pending')
           .where(sql<boolean>`created_at > now() - interval '1 hour'`).executeTakeFirstOrThrow();
-        if (Number(n) >= MAX_PENDING) throw new Problem(429, 'too_many_orders', 'Trop de paiements en attente. Réessayez dans une heure.');
+        if (Number(n) >= MAX_PENDING) throw new Problem(429, 'too_many_orders', 'Trop d’essais de paiement. Réessayez dans une heure.');
       }
       const item = await this.item(user, dto);
       const preferred = currencyFor(this.geo.country(req.ip));
@@ -230,6 +230,7 @@ export class PaymentsController {
     if (await query.executeTakeFirst()) throw new Problem(409, 'already_subscribed', 'Cet abonnement se renouvelle déjà tout seul.');
   }
 
+  /** Seuls les paiements effectués apparaissent : une demande non payée reste en base, sans s'afficher nulle part. */
   private async list(buyer?: string) {
     const rows = await sql<Order & { buyer: string; creator: string | null; title: string | null; to_refund: boolean }>`
       SELECT o.*, b.username AS buyer, p.username AS creator, v.title,
@@ -241,7 +242,7 @@ export class PaymentsController {
       FROM orders o JOIN user_profiles b ON b.user_id = o.buyer_user_id
       LEFT JOIN creator_accounts c ON c.id = o.creator_id LEFT JOIN user_profiles p ON p.user_id = c.user_id
       LEFT JOIN videos v ON v.id = o.video_id
-      ${buyer ? sql`WHERE o.buyer_user_id = ${buyer}` : sql``}
+      WHERE o.status IN ('succeeded','refunded','disputed') ${buyer ? sql`AND o.buyer_user_id = ${buyer}` : sql``}
       ORDER BY o.created_at DESC LIMIT 200`.execute(this.db);
     return rows.rows.map((o) => ({ ...orderView(o), buyer: o.buyer, creator: o.creator, title: o.title, months: o.months, amountUsd: o.amount_usd, manual: o.provider === 'manual', toRefund: o.to_refund }));
   }

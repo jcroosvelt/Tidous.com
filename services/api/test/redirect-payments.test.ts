@@ -174,6 +174,8 @@ describe('protections de l’argent', () => {
     const first = (await buyAs(buyer, 'cle-qui-vieillit')).json();
     for (let i = 1; i < 10; i++) expect((await buyAs(buyer)).statusCode).toBe(201);
     expect((await buyAs(buyer)).json().code).toBe('too_many_orders');
+    // Dix demandes non payées : aucune ne s'affiche.
+    expect((await call('GET', '/v1/orders/mine', buyer)).json().items).toEqual([]);
     await sql.query("UPDATE orders SET created_at = now() - interval '2 hours' WHERE id = $1", [first.id]);
     expect((await buyAs(buyer, 'cle-qui-vieillit')).json().code).toBe('order_expired');
   });

@@ -87,10 +87,8 @@ export function PurchasesPage() {
       <main class="content screen watch">
         <Loaded query={orders}>
           {({ items }) =>
-            items.length === 0 && subscriptions.length === 0 ? (
-              <Center>{tr('Aucun achat pour le moment.')}</Center>
-            ) : (
               <>
+                {items.length === 0 && subscriptions.length === 0 && <Center>{tr('Aucun achat pour le moment.')}</Center>}
                 {subscriptions.map((s) => (
                   <div key={s.id} class="card">
                     <Tile
@@ -112,7 +110,6 @@ export function PurchasesPage() {
                   {tr('Un problème avec un achat ? Écrivez à l’équipe.')}
                 </Button>
               </>
-            )
           }
         </Loaded>
       </main>

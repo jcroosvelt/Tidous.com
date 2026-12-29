@@ -27,10 +27,14 @@ class PurchasesPage extends ConsumerWidget {
           error: (e, _) => Center(child: Text(errorMessage(e))),
           data: (orders) {
             final subscriptions = ref.watch(mySubscriptionsProvider).value ?? const [];
-            if (orders.isEmpty && subscriptions.isEmpty) return Center(child: Text(tr('Aucun achat pour le moment.')));
             return ListView(
               padding: const EdgeInsets.all(12),
               children: [
+                if (orders.isEmpty && subscriptions.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 40),
+                    child: Center(child: Text(tr('Aucun achat pour le moment.'))),
+                  ),
                 for (final s in subscriptions) _SubscriptionTile(s),
                 for (final o in orders) OrderTile(o),
                 TextButton(onPressed: () => context.push('/contact?sujet=payment'), child: Text(tr('Un problème avec un achat ? Écrivez à l’équipe.'))),

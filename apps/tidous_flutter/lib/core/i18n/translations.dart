@@ -1351,6 +1351,6 @@ const translations = <String, List<String>>{
   'Payée en trop : à rembourser': ['Paid in excess: to be refunded', 'Pagado de más: hay que reembolsar', 'Pago a mais: reembolsar'],
   'Compte modifié il y a moins de 7 jours : vérifiez auprès du créateur avant de payer.': ['Account changed less than 7 days ago: check with the creator before paying.', 'Cuenta modificada hace menos de 7 días: confirma con el creador antes de pagar.', 'Conta alterada há menos de 7 dias: confirme com o criador antes de pagar.'],
   'Le montant ou le compte a changé. Actualisez avant d’enregistrer.': ['The amount or account has changed. Refresh before saving.', 'El importe o la cuenta ha cambiado. Actualiza antes de guardar.', 'O valor ou a conta mudou. Atualize antes de salvar.'],
-  'Trop de paiements en attente. Réessayez dans une heure.': ['Too many pending payments. Try again in an hour.', 'Demasiados pagos pendientes. Inténtalo en una hora.', 'Muitos pagamentos pendentes. Tente daqui a uma hora.'],
+  'Trop d’essais de paiement. Réessayez dans une heure.': ['Too many payment attempts. Try again in an hour.', 'Demasiados intentos de pago. Inténtalo en una hora.', 'Muitas tentativas de pagamento. Tente daqui a uma hora.'],
   'Cette demande a expiré. Fermez et recommencez.': ['This request has expired. Close it and start again.', 'Esta solicitud ha caducado. Ciérrala y vuelve a empezar.', 'Este pedido expirou. Feche e comece de novo.'],
 };
