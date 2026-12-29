@@ -134,8 +134,7 @@ class BillingRepository {
   Future<double?> exchangeRate() async => ((await api.dio.get<Map<String, dynamic>>('/v1/exchange-rate')).data!['htgPerUsd'] as num?)?.toDouble();
   Future<void> setExchangeRate(double rate) => api.dio.put<void>('/v1/admin/exchange-rate', data: {'htgPerUsd': rate});
   Future<void> setPlanPrices(String code, int? htg, int usd) => api.dio.put<void>('/v1/admin/plans/$code', data: {'priceHtg': htg, 'priceUsd': usd});
-  Future<void> grant(String username, String plan, {String creator = '', bool paid = false}) =>
-      api.dio.post<void>('/v1/admin/subscriptions', data: {'username': username, 'plan': plan, if (creator.isNotEmpty) 'creator': creator, if (paid) 'paid': true});
+  Future<void> grant(String username, String plan) => api.dio.post<void>('/v1/admin/subscriptions', data: {'username': username, 'plan': plan});
 
   Future<List<Subscription>> subscriptions() async => [
     for (final item in (await api.dio.get<Map<String, dynamic>>('/v1/subscriptions/mine')).data!['items'] as List) Subscription.fromJson(item as Map<String, dynamic>),

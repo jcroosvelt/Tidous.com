@@ -1,7 +1,5 @@
 import '../../../core/i18n/i18n.dart';
 
-import '../../communication/data/communication.dart';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -23,10 +21,8 @@ class _AdminOffersState extends ConsumerState<AdminOffers> {
     for (final code in ['monthly', 'annual']) code: (htg: TextEditingController(), usd: TextEditingController()),
   };
   final _username = TextEditingController();
-  final _creator = TextEditingController();
   final _commission = TextEditingController();
   final _rate = TextEditingController();
-  var _paid = false;
 
   @override
   void dispose() {
@@ -35,7 +31,6 @@ class _AdminOffersState extends ConsumerState<AdminOffers> {
       f.usd.dispose();
     }
     _username.dispose();
-    _creator.dispose();
     _commission.dispose();
     _rate.dispose();
     super.dispose();
@@ -110,6 +105,11 @@ class _AdminOffersState extends ConsumerState<AdminOffers> {
           alignment: Alignment.centerLeft,
           child: Text(entry.key == 'annual' ? tr('Annuel') : tr('Mensuel'), style: const TextStyle(color: TidousColors.muted)),
         ),
+        for (final plan in ref.watch(plansProvider).value?.items.where((plan) => plan.code == entry.key) ?? const <Plan>[])
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Text(plan.usd == null ? tr('Pas encore fixé.') : tr('Actuel : {0}', [money(plan.htg, plan.usd, 'HTG')]), style: const TextStyle(fontWeight: FontWeight.w700)),
+          ),
         const SizedBox(height: 6),
         PriceFields(htg: entry.value.htg, usd: entry.value.usd),
         Align(
@@ -130,37 +130,13 @@ class _AdminOffersState extends ConsumerState<AdminOffers> {
         controller: _username,
         decoration: InputDecoration(labelText: tr('Pseudo à abonner')),
       ),
-      const SizedBox(height: 8),
-      TextField(
-        controller: _creator,
-        decoration: InputDecoration(labelText: tr('Au créateur (vide : abonnement Tidous)')),
-      ),
-      CheckboxListTile(
-        contentPadding: EdgeInsets.zero,
-        controlAffinity: ListTileControlAffinity.leading,
-        value: _paid,
-        onChanged: (v) => setState(() => _paid = v ?? false),
-        title: Text(tr('L’abonné a payé ce créateur (compte dans ses revenus)')),
-      ),
       Row(
         mainAxisAlignment: MainAxisAlignment.end,
         children: [
-          for (final (code, label) in [('monthly', _paid ? tr('Accorder 1 mois') : tr('Offrir 1 mois')), ('annual', _paid ? tr('Accorder 1 an') : tr('Offrir 1 an'))])
-            TextButton(
-              onPressed: () => _run(tr('Abonnement accordé.'), () => ref.read(billingRepositoryProvider).grant(_username.text.trim(), code, creator: _creator.text.trim(), paid: _paid)),
-              child: Text(label),
-            ),
+          for (final (code, label) in [('monthly', tr('Offrir 1 mois')), ('annual', tr('Offrir 1 an'))])
+            TextButton(onPressed: () => _run(tr('Abonnement accordé.'), () => ref.read(billingRepositoryProvider).grant(_username.text.trim(), code)), child: Text(label)),
         ],
       ),
-      if (ref.watch(modulesProvider).value?.video ?? false)
-        Align(
-          alignment: Alignment.centerRight,
-          child: TextButton.icon(
-            icon: const Icon(Icons.videocam_outlined),
-            onPressed: () => _run(tr('Appel vidéo enregistré.'), () => ref.read(communicationProvider).sellCall(_username.text.trim(), _creator.text.trim(), _paid)),
-            label: Text(_paid ? tr('Enregistrer un appel vidéo payé') : tr('Offrir un appel vidéo')),
-          ),
-        ),
     ],
   );
 }

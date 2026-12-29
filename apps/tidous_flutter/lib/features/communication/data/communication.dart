@@ -42,8 +42,6 @@ class CommunicationRepository {
   }
 
   Future<void> setCallPrice(int? htg, int? usd, int? minutes) => api.dio.put<void>('$_base/calls/price', data: {'priceHtg': htg, 'priceUsd': usd, 'minutes': minutes});
-  Future<void> sellCall(String username, String creator, bool paid) => api.dio.post<void>('$_base/calls/sales', data: {'username': username, 'creator': creator, 'paid': paid});
-
   Future<CallAccess> call(String username) async => _call(await _post('/calls', {'username': username}));
   Future<CallAccess> answer(String id) async => _call(await _post('/calls/$id/answer'));
   Future<({String status, int? secondsLeft})> callStatus(String id) async {

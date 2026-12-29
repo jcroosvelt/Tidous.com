@@ -1,6 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { commentReasons } from '../components/comments';
-import { liveReasons, useModules } from '../lib/rooms';
+import { liveReasons } from '../lib/rooms';
 import { useState } from 'preact/hooks';
 import { accessToken, api, apiUrl, errorMessage } from '../lib/api';
 import { dayLabel, money, parsePrice, percentLabel } from '../lib/format';
@@ -15,7 +15,7 @@ import { PriceFields, type Prices } from '../components/price-fields';
 import { Picture } from '../components/picture';
 import { pictureReasons, reportReasons } from '../components/report';
 import { VideoTile } from '../components/video-tile';
-import { AppBar, Avatar, BackButton, Button, Center, Check, Chips, Field, Icon, IconButton, Loaded, Modal, Tile, toast } from '../ui/ui';
+import { AppBar, Avatar, BackButton, Button, Center, Chips, Field, Icon, IconButton, Loaded, Modal, Tile, toast } from '../ui/ui';
 import type { IconName } from '../ui/icons';
 import { run } from './library';
 
@@ -372,13 +372,11 @@ const decimal = (text: string) => Number(text.trim().replace(',', '.') || Number
 function Offers() {
   const rate = useQuery('rate', () => api<{ htgPerUsd: number | string | null }>('GET', '/v1/exchange-rate').then((d) => (d.htgPerUsd == null ? null : Number(d.htgPerUsd)))).data;
   const commission = useCommission().data;
-  const video = useModules()?.video;
+  const plans = useQuery('plans', () => api<{ items: { code: string; priceHtg: number | null; priceUsd: number | null }[]; activeUntil: string | null }>('GET', '/v1/plans')).data?.items ?? [];
   const [newRate, setRate] = useState('');
   const [newCommission, setCommission] = useState('');
   const [prices, setPrices] = useState<Record<string, Prices>>({ monthly: { htg: '', usd: '' }, annual: { htg: '', usd: '' } });
   const [username, setUsername] = useState('');
-  const [creator, setCreator] = useState('');
-  const [paid, setPaid] = useState(false);
   const save = async (done: string, valid: boolean, action: () => Promise<unknown>) => {
     if (!valid) return toast(tr('Une erreur est survenue.'));
     if (!(await run(action))) return;
@@ -399,9 +397,11 @@ function Offers() {
         const value = prices[code]!;
         const htg = parsePrice(value.htg);
         const usd = parsePrice(value.usd);
+        const current = plans.find((plan) => plan.code === code);
         return (
           <div key={code} class="form" style={{ paddingBottom: 0 }}>
             <span class="muted">{code === 'annual' ? tr('Annuel') : tr('Mensuel')}</span>
+            {current && <strong>{current.priceUsd === null ? tr('Pas encore fixé.') : tr('Actuel : {0}', [money(current.priceHtg, current.priceUsd, 'HTG')])}</strong>}
             <PriceFields value={value} onChange={(next) => setPrices({ ...prices, [code]: next })} />
             <Button variant="text" onClick={() => void save(tr('Prix enregistrés.'), usd !== null && (htg !== null || !value.htg.trim()), () => api('PUT', `/v1/admin/plans/${code}`, { priceHtg: htg, priceUsd: usd }))}>
               {tr('Enregistrer le prix')}
@@ -410,34 +410,22 @@ function Offers() {
         );
       })}
       <Field label={tr('Pseudo à abonner')} maxLength={30} autoCapitalize="none" value={username} onInput={(e) => setUsername(e.currentTarget.value)} />
-      <Field label={tr('Au créateur (vide : abonnement Tidous)')} maxLength={30} autoCapitalize="none" value={creator} onInput={(e) => setCreator(e.currentTarget.value)} />
-      <Check title={tr('L’abonné a payé ce créateur (compte dans ses revenus)')} checked={paid} onChange={setPaid} />
       <div class="modal-actions">
         {(
           [
-            ['monthly', paid ? tr('Accorder 1 mois') : tr('Offrir 1 mois')],
-            ['annual', paid ? tr('Accorder 1 an') : tr('Offrir 1 an')],
+            ['monthly', tr('Offrir 1 mois')],
+            ['annual', tr('Offrir 1 an')],
           ] as const
         ).map(([plan, label]) => (
           <Button
             key={plan}
             variant="text"
             disabled={!username.trim()}
-            onClick={() => void save(tr('Abonnement accordé.'), true, () => api('POST', '/v1/admin/subscriptions', { username: username.trim(), plan, ...(creator.trim() && { creator: creator.trim() }), ...(paid && { paid: true }) }))}
+            onClick={() => void save(tr('Abonnement accordé.'), true, () => api('POST', '/v1/admin/subscriptions', { username: username.trim(), plan }))}
           >
             {label}
           </Button>
         ))}
-        {video && (
-          <Button
-            variant="text"
-            icon="videocam_outlined"
-            disabled={!username.trim() || !creator.trim()}
-            onClick={() => void save(tr('Appel vidéo enregistré.'), true, () => api('POST', '/v1/communication/calls/sales', { username: username.trim(), creator: creator.trim(), paid }))}
-          >
-            {paid ? tr('Enregistrer un appel vidéo payé') : tr('Offrir un appel vidéo')}
-          </Button>
-        )}
       </div>
     </>
   );
