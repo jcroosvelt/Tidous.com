@@ -843,6 +843,7 @@ const translations = <String, List<String>>{
   'Paiement de test : aucun argent n’est prélevé.': ['Test payment: no money is taken.', 'Pago de prueba: no se cobra dinero.', 'Pagamento de teste: nenhum dinheiro é cobrado.'],
   'Payer (test)': ['Pay (test)', 'Pagar (prueba)', 'Pagar (teste)'],
   'Simuler un échec': ['Simulate a failure', 'Simular un fallo', 'Simular uma falha'],
+  'Ce montant est trop petit pour ce moyen de paiement (20 HTG au minimum).': ['This amount is too small for this payment method (20 HTG minimum).', 'Este importe es demasiado pequeño para este medio de pago (mínimo 20 HTG).', 'Este valor é pequeno demais para esta forma de pagamento (mínimo de 20 HTG).'],
   'Carte bancaire': ['Bank card', 'Tarjeta bancaria', 'Cartão bancário'],
   'Paiement': ['Payment', 'Pago', 'Pagamento'],
   'J’ai payé, vérifier': ['I have paid, check', 'Ya pagué, verificar', 'Já paguei, verificar'],

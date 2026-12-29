@@ -1,6 +1,7 @@
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import { CONFIG, type Config } from '../../config/env.js';
+import { PlopPlopProvider } from './plopplop.js';
 
 /** Ce qu'un fournisseur confirme au serveur, une fois sa signature vérifiée. */
 export interface PaymentEvent {
@@ -31,6 +32,8 @@ export interface PaymentProvider {
   recurring: boolean;
   /** Moyens proposés à l'acheteur ; vide pour le paiement de test. */
   methods: readonly PayMethod[];
+  /** Plus petit montant accepté, en centimes de la devise encaissée. */
+  minimumMinor?: number;
   /** Devises encaissées par ce moyen, la première étant préférée. */
   currencies?(method: PayMethod): readonly Currency[];
   /** Paiement sur la page du fournisseur : rend son adresse (https). */
@@ -78,17 +81,19 @@ export class SandboxProvider implements PaymentProvider {
 @Injectable()
 export class Payments {
   readonly sandbox?: SandboxProvider;
+  private readonly plopplop?: PlopPlopProvider;
 
   constructor(@Inject(CONFIG) config: Config) {
     if (config.paymentSandboxSecret) this.sandbox = new SandboxProvider(config.paymentSandboxSecret);
+    if (config.plopplop) this.plopplop = new PlopPlopProvider(config.plopplop);
   }
 
   /** Le moyen proposé aux acheteurs ; aucun tant que rien n'est configuré. */
   get current(): PaymentProvider | undefined {
-    return this.sandbox;
+    return this.plopplop ?? this.sandbox;
   }
 
   byName(name: string): PaymentProvider | undefined {
-    return name === 'sandbox' ? this.sandbox : undefined;
+    return name === 'sandbox' ? this.sandbox : name === 'plopplop' ? this.plopplop : undefined;
   }
 }

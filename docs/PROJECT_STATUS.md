@@ -39,17 +39,17 @@ Statuts : NOT_STARTED, IN_PROGRESS, BLOCKED, TESTING, DONE.
 | 6 | Nous contacter | TESTING | essai sur appareil ; aux visiteurs sans compte, réponse par e-mail hors de Tidous |
 | 6 | Aspect et textes (audit « effet IA ») | TESTING | essai sur appareil |
 | 2 | Photo de profil et bannière, reprise de lecture, publication programmée | TESTING | essai sur appareil Android ; vrai volume |
-| 3 | Prix des créateurs, accès gratuit/abonnés/payant, offres mensuelle et annuelle, téléchargement, paiement mensuel des créateurs noté en administration | IN_PROGRESS | paiement MonCash, NatCash et carte (BLOCKED : comptes marchands) ; les droits ne sont accordés que par un administrateur |
+| 3 | Prix des créateurs, accès gratuit/abonnés/payant, offres mensuelle et annuelle, téléchargement, paiement mensuel des créateurs noté en administration | IN_PROGRESS | paiement MonCash, NatCash et carte par Pay'm (voir ci-dessous) ; les droits ne sont accordés que par un administrateur |
 | 2 | J’aime, commentaires, suivi, vues, recherche, chaînes publiques, Shorts | TESTING | hébergement et vrai volume ; modération des commentaires signalés |
 | 2 | Page de profil façon réseau social (site et application) | TESTING | essai sur téléphone réel par le propriétaire |
 | 1 | Vérification e-mail, mot de passe oublié | BLOCKED | domaine et fournisseur e-mail ; écrans Flutter |
 | 1 | Âge et consentement des personnes filmées | IN_PROGRESS | tables et contraintes faites ; envoi des pièces (Bunny), contrôle et blocage de publication en Phase 2 |
-| 3 | Commandes, paiement de test, webhook, registre, remboursements, finances | TESTING | hébergement ; rapprochement avec les relevés d'un vrai fournisseur |
-| 3 | MonCash, NatCash, carte | BLOCKED | comptes marchands |
+| 3 | Commandes, paiement de test, webhook, registre, remboursements, finances | TESTING | hébergement ; rapprochement avec les relevés de Pay'm |
+| 3 | MonCash, NatCash, carte (Pay'm PlopPlop) | TESTING | `PLOPPLOP_CLIENT_ID` dans Vercel et taux de change ; un vrai paiement de chaque moyen (pas de mode d'essai) |
 | 4 | Stories, notifications dans l'application | TESTING | notifications poussées sur le téléphone |
 | 4 | Messagerie chiffrée de bout en bout, temps réel (WebSocket), signalement d'un message | TESTING | essai sur appareil et hébergement |
 | 4 | Suspension et rétablissement de comptes (anti-abus) | TESTING | — |
-| 3 | Renouvellement automatique, durée des appels, commandes privées | TESTING | paiement réel (BLOCKED : comptes marchands) |
+| 3 | Renouvellement automatique, durée des appels, commandes privées | TESTING | paiement réel ; pas de prélèvement automatique chez Pay'm |
 | 3 | Taux de change, commission de la plateforme (réglages) | TESTING | la commission ne sera prélevée qu'avec les paiements |
 | 2 | Protection : téléchargement, captures, partage d'une heure, icônes discrètes | TESTING | essai sur un appareil Android ; DRM chez l'hébergeur vidéo |
 | 1 | Connexion Google dans l'application Android | TESTING | essai sur téléphone avec l'APK signé par la clé définitive |
@@ -66,7 +66,7 @@ Statuts : NOT_STARTED, IN_PROGRESS, BLOCKED, TESTING, DONE.
 - Les fichiers d'une publication supprimée (ou d'un compte supprimé) sont effacés 30 jours après par la tâche quotidienne. Les publications supprimées avant la migration `0026` gardent leurs fichiers.
 - La lecture d'un PDF dans l'application Android est compilée mais pas encore essayée sur un téléphone.
 - Avec Bunny, les vidéos partent en morceaux et reprennent après une coupure ; un envoi interrompu par la fermeture de la page recommence. Pas encore essayé avec un vrai compte Bunny.
-- La base Neon « tidous » a les migrations `0001` à `0028`.
+- La base Neon « tidous » a les migrations `0001` à `0029`.
 - Appels et directs : LiveKit est configuré en production (`/v1/communication/config`) ; aucun direct réel n'a encore été constaté. Pas de cadeaux.
 - Un appel acheté et jamais fait n'est pas remboursé automatiquement. Les appels et directs ne sont pas enregistrés : la modération d'un direct se fait pendant le direct.
 - Messagerie : sans le mot de passe de messagerie, un nouveau téléphone ne lit pas les anciens messages ; un mot de passe faible pourrait être deviné par qui détient la base. L'équipe ne lit que le texte qu'une personne joint à un signalement, sans pouvoir le vérifier. L'interdiction des liens est appliquée par l'application, le serveur ne pouvant pas lire les messages. Sur le Web, le chiffrement dépend du code servi par le site.

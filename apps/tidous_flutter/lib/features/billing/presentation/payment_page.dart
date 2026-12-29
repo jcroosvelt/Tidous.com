@@ -10,10 +10,15 @@ import '../../../core/network/api_error.dart';
 import '../data/billing.dart';
 
 /// La page du fournisseur de paiement, affichée dans l'application. Remplaçable dans les tests.
-final paymentViewProvider = Provider<Widget Function(Uri url)>(
+/// [onReturn] : le fournisseur renvoie vers la page de retour du compte marchand.
+final paymentViewProvider = Provider<Widget Function(Uri url, VoidCallback onReturn)>(
   (ref) =>
-      (url) => _ProviderPage(url),
+      (url, onReturn) => _ProviderPage(url, onReturn),
 );
+
+/// La page de retour est réglée pour tout le compte marchand (elle peut être celle d'un autre site) : elle
+/// n'est pas chargée dans l'application. La référence « TD- » la fait reconnaître.
+bool isPaymentReturn(Uri url) => (url.queryParameters['refference_id']?.startsWith('TD-') ?? false) && url.queryParameters.containsKey('statut');
 
 /// Rend vrai quand le serveur a confirmé le paiement. Ce que la page affiche ne compte pas.
 class PaymentPage extends ConsumerStatefulWidget {
@@ -27,7 +32,7 @@ class PaymentPage extends ConsumerStatefulWidget {
 
 class _PaymentPageState extends ConsumerState<PaymentPage> {
   late final Timer _timer;
-  late final Widget _page = ref.read(paymentViewProvider)(widget.url);
+  late final Widget _page = ref.read(paymentViewProvider)(widget.url, () => _check(asked: true));
   // Cinq minutes de vérification ; ensuite, le bouton et « Mes achats » prennent le relais.
   var _left = 60;
   var _done = false;
@@ -92,8 +97,9 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
 }
 
 class _ProviderPage extends StatefulWidget {
-  const _ProviderPage(this.url);
+  const _ProviderPage(this.url, this.onReturn);
   final Uri url;
+  final VoidCallback onReturn;
 
   @override
   State<_ProviderPage> createState() => _ProviderPageState();
@@ -105,7 +111,14 @@ class _ProviderPageState extends State<_ProviderPage> {
     ..setNavigationDelegate(
       NavigationDelegate(
         // Rien ne sort de la page : ni autre application, ni navigateur.
-        onNavigationRequest: (request) => const {'https', 'about', 'data', 'blob'}.contains(Uri.tryParse(request.url)?.scheme) ? NavigationDecision.navigate : NavigationDecision.prevent,
+        onNavigationRequest: (request) {
+          final url = Uri.tryParse(request.url);
+          if (url != null && isPaymentReturn(url)) {
+            widget.onReturn();
+            return NavigationDecision.prevent;
+          }
+          return const {'https', 'about', 'data', 'blob'}.contains(url?.scheme) ? NavigationDecision.navigate : NavigationDecision.prevent;
+        },
       ),
     )
     ..loadRequest(widget.url);

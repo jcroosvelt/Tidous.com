@@ -28,6 +28,8 @@ export interface Config {
   livekit?: { url: string; key: string; secret: string };
   /** Notifications sur téléphone (Firebase) ; absent, rien n'est envoyé. */
   firebase?: { projectId: string; clientEmail: string; privateKey: string; tokenUrl: string; apiUrl: string };
+  /** MonCash, NatCash et carte par Pay'm (PlopPlop). */
+  plopplop?: { clientId: string; apiUrl: string };
   /** Active le paiement de test, sans argent réel. Refusé en production. */
   paymentSandboxSecret?: string;
   /** Modules de communication activés : rien par défaut. */
@@ -83,6 +85,7 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
   if (!/^([a-z]{2,3}\.)?storage\.bunnycdn\.com$/.test(storageHost)) throw new Error('BUNNY_STORAGE_HOSTNAME invalide');
   // Bunny prévient cette adresse quand une vidéo est prête ; Vercel donne le nom public du projet.
   const publicHost = source.VERCEL_ENV === 'preview' ? undefined : source.VERCEL_PROJECT_PRODUCTION_URL?.trim() || undefined;
+  const merchant = source.PLOPPLOP_CLIENT_ID?.trim() || undefined;
   const googleId = source.GOOGLE_CLIENT_ID?.trim() || undefined;
   // Les adresses de Google ne se remplacent que pour les tests, par un faux serveur.
   const account = serviceAccount(source.FIREBASE_SERVICE_ACCOUNT);
@@ -112,6 +115,7 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
     },
     bunnyStorage: storage && { url: (local && source.BUNNY_STORAGE_URL) || `https://${storageHost}`, zone: storage[0]!, password: storage[1]! },
     paymentSandboxSecret: sandbox,
+    plopplop: merchant ? { clientId: merchant, apiUrl: (local && source.PLOPPLOP_API_URL) || 'https://plopplop.solutionip.app' } : undefined,
     livekit,
     modules: { video: Boolean(livekit) && wanted.has('video'), live: Boolean(livekit) && wanted.has('live') },
     port: Number(source.PORT ?? 3000),

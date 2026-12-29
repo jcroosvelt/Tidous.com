@@ -116,6 +116,18 @@ Cette clé donne tous les droits sur le compte Bunny. Pour s'en passer, fournir 
 
 Un compte créé avec Google n'a pas de mot de passe : « Paramètres → Changer mon mot de passe » permet d'en définir un (nécessaire pour l'application Android). Sur Android, l'application ouvre la fenêtre de comptes du téléphone, avec l'identifiant Web donné par `/v1/context` ; un client OAuth « Android » (paquet `com.tidous.app`, SHA-1 de la clé définitive ci-dessus) a été créé chez Google le 29/12/2026. Elle ne fonctionne donc que sur un APK signé avec cette clé ; essai sur téléphone à faire. À l'achat du domaine, ajouter `https://tidous.com` aux origines chez Google.
 
+## MonCash, NatCash et carte : Pay'm (PlopPlop) (29/12/2026)
+
+Documentation du fournisseur : <https://plopplop.solutionip.app/paiement-doc>.
+
+- Serveur : variable `PLOPPLOP_CLIENT_ID` du projet Vercel `tidous-api` (l'identifiant marchand, `pp_…`), puis redéployer. Le `client_secret` n'est pas demandé : il ne sert qu'aux retraits et aux webhooks.
+- Contrôle : `GET /v1/payments/config` doit répondre `"available":true` avec les trois moyens.
+- Il faut aussi un taux de change en administration : tout est encaissé en gourdes (20 HTG au minimum).
+- Pas de mode d'essai : chaque essai est un vrai paiement. Pas de prélèvement automatique : les abonnements ne se renouvellent pas seuls.
+- Le serveur interroge `api/paiement-verify` (application ouverte, « Mes achats », tâche quotidienne). La page de retour et la `webhook_url` sont réglées pour tout le compte marchand, partagé avec un autre site : Tidous n'en dépend pas et ne les demande pas.
+- Références des commandes : `TD-` suivi du numéro de commande.
+- Carte (Square) : montant converti en dollars au taux de PlopPlop. À vérifier avec un vrai paiement que `paiement-verify` annonce bien le montant en gourdes ; sinon la commande reste en attente et apparaît dans « erreurs » des finances.
+
 ## Notifications sur le téléphone (29/12/2026)
 
 Projet Firebase dédié `tidous-51b55` (rien d'autre dedans), application Android `com.tidous.app`.

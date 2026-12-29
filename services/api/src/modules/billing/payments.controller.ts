@@ -151,6 +151,9 @@ export class PaymentsController {
   private async page(provider: PaymentProvider, order: Order) {
     if (order.status !== 'pending' || !order.method || !provider.start) return null;
     if (order.payment_url) return order.payment_url;
+    if (provider.minimumMinor && Number(order.amount_minor) < provider.minimumMinor) {
+      throw new Problem(409, 'amount_too_low', 'Ce montant est trop petit pour ce moyen de paiement (20 HTG au minimum).');
+    }
     let url: string;
     try {
       url = await provider.start({ id: order.id, amountMinor: Number(order.amount_minor), currency: order.currency, method: order.method });

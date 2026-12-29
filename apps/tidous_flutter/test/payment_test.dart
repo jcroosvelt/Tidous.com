@@ -24,6 +24,12 @@ void main() {
     'paymentUrl': 'https://paiement.example.test/o1',
   };
 
+  test('la page de retour du compte marchand est reconnue, quelle qu’elle soit', () {
+    expect(isPaymentReturn(Uri.parse('https://autre-site.example/retour?statut=ok&id_transaction=1&refference_id=TD-abc')), isTrue);
+    expect(isPaymentReturn(Uri.parse('https://plopplop.solutionip.app/square/payment?id_transaction=1')), isFalse);
+    expect(isPaymentReturn(Uri.parse('https://autre-site.example/retour?statut=ok&refference_id=CMD-1')), isFalse);
+  });
+
   testWidgets('le moyen choisi ouvre la page dans l’application ; seul le serveur confirme', (tester) async {
     confirmed = false;
     final sent = <Map<String, dynamic>>[];
@@ -49,7 +55,7 @@ void main() {
     bool? paid;
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [apiClientProvider.overrideWithValue(client(api, MemoryStore('r1'))), paymentViewProvider.overrideWithValue((url) => Text('page $url'))],
+        overrides: [apiClientProvider.overrideWithValue(client(api, MemoryStore('r1'))), paymentViewProvider.overrideWithValue((url, onReturn) => Text('page $url'))],
         child: MaterialApp(
           home: Builder(
             builder: (context) => TextButton(

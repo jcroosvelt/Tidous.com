@@ -93,3 +93,11 @@ Sessions expirées : 30 jours. Événements bruts de paiement : durée légale c
 ## 0027 : messages à l'équipe
 
 `support_messages` : sujet, texte, réponse, date de classement ; `user_id` pour un membre, sinon `email`. Effacés avec le compte, et un an après le classement (tâche quotidienne). Nouveau type de notification `support_reply`.
+
+## 0028 : notifications sur le téléphone
+
+`push_tokens` : jeton, compte, session, langue, affichage discret ; effacés avec la session ou le compte. `notifications.pushed_at` : avis déjà envoyé.
+
+## 0029 : paiement sur la page du fournisseur
+
+`orders.method` (moncash, natcash, card), `payment_url`, `checked_at` (dernière question posée au fournisseur).
