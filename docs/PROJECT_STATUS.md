@@ -91,11 +91,9 @@ Non codé :
 
 Partiel :
 
-- Listes sans « voir plus » : 100 derniers messages, 200 commentaires, 50 notifications.
-- Vidéo dont le traitement échoue : pas de bouton pour relancer (il faut la renvoyer).
 - Tâches de fond : une tâche quotidienne, sans file d'attente ni Redis.
 - Surveillance : disponibilité seulement, pas d'alerte sur une erreur isolée.
-- Paiements : pas de rapprochement avec les relevés du fournisseur ; pas de prélèvement automatique chez Pay'm.
+- Paiements : pas de rapprochement avec les relevés du fournisseur ; pas de prélèvement automatique chez Pay'm ni PlopPlop (un rappel est envoyé 3 jours avant la fin d'un abonnement).
 - Tests : pas d'essai sur téléphone, de parcours automatique de bout en bout ni de test de charge.
 - Structure Flutter : découpage `data` / `presentation`, couche `domain` presque absente ; pas de dossier `packages/`.
 

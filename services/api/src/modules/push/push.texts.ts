@@ -16,6 +16,7 @@ const TEXTS: Record<string, [fr: string, en: string, es: string, pt: string]> = 
   live: ['{0} est en direct.', '{0} is live.', '{0} está en directo.', '{0} está ao vivo.'],
   renewed: ['Votre abonnement a été renouvelé.', 'Your subscription was renewed.', 'Su suscripción se renovó.', 'Sua assinatura foi renovada.'],
   renewal_failed: ['Le renouvellement de votre abonnement a échoué.', 'Your subscription renewal failed.', 'La renovación de su suscripción falló.', 'A renovação da sua assinatura falhou.'],
+  expiring: ['Un de vos abonnements se termine dans moins de 3 jours.', 'One of your subscriptions ends in less than 3 days.', 'Una de sus suscripciones termina en menos de 3 días.', 'Uma das suas assinaturas termina em menos de 3 dias.'],
   request: ['{0} vous a passé une commande privée.', '{0} sent you a private order.', '{0} le hizo un pedido privado.', '{0} fez um pedido privado para você.'],
   quote: ['{0} vous propose un prix pour votre commande.', '{0} sent a price for your order.', '{0} le propone un precio para su pedido.', '{0} propôs um preço para o seu pedido.'],
   request_paid: ['{0} a payé sa commande.', '{0} paid for their order.', '{0} pagó su pedido.', '{0} pagou o pedido.'],

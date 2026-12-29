@@ -68,7 +68,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
                       'rejected' || 'removed' => Icons.block,
                       'new_story' => Icons.motion_photos_on_outlined,
                       'live' => Icons.sensors,
-                      'renewed' || 'renewal_failed' => Icons.autorenew,
+                      'renewed' || 'renewal_failed' || 'expiring' => Icons.autorenew,
                       'request' || 'quote' || 'request_paid' || 'request_declined' || 'delivered' => Icons.photo_camera_outlined,
                       _ => Icons.movie_outlined,
                     }, color: TidousColors.pink),

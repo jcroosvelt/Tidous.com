@@ -345,6 +345,8 @@ const translations = <String, List<String>>{
   'Refusée': ['Refused', 'Rechazado', 'Recusado'],
   'Échec du traitement': ['Processing failed', 'Error de procesamiento', 'Falha no processamento'],
   'Relancer le traitement': ['Retry processing', 'Reintentar el procesamiento', 'Tentar processar novamente'],
+  'Votre abonnement Tidous se termine dans moins de 3 jours.': ['Your Tidous subscription ends in less than 3 days.', 'Su suscripción a Tidous termina en menos de 3 días.', 'Sua assinatura Tidous termina em menos de 3 dias.'],
+  'Votre abonnement à @{0} se termine dans moins de 3 jours.': ['Your subscription to @{0} ends in less than 3 days.', 'Su suscripción a @{0} termina en menos de 3 días.', 'Sua assinatura de @{0} termina em menos de 3 dias.'],
   'Le traitement est relancé.': ['Processing restarted.', 'El procesamiento se ha reiniciado.', 'O processamento foi reiniciado.'],
   'Cette publication n’est pas en échec.': ['This post has not failed.', 'Esta publicación no ha fallado.', 'Esta publicação não falhou.'],
   'La relance a échoué. Réessayez plus tard ; si cela persiste, publiez de nouveau le fichier.': ['The retry failed. Try again later; if it keeps failing, publish the file again.', 'El reintento falló. Inténtelo más tarde; si persiste, publique de nuevo el archivo.', 'A nova tentativa falhou. Tente mais tarde; se persistir, publique o arquivo novamente.'],

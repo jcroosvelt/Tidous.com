@@ -217,3 +217,20 @@ describe('renouvellement automatique', () => {
     refuse.mockRestore();
   });
 });
+
+describe('rappel de fin d’abonnement', () => {
+  it('prévient une seule fois, trois jours avant la fin, sans prélèvement en cours', async () => {
+    const buyer = await account('bientot');
+    const me = (await sql.query("SELECT user_id FROM user_profiles WHERE username='bientot'")).rows[0].user_id as string;
+    const seen = async () => (await call('GET', '/v1/notifications', buyer)).json().items.filter((n: { kind: string }) => n.kind === 'expiring') as { actor: string | null }[];
+    const grant = (kind: string, days: number) => sql.query(`INSERT INTO entitlements (user_id, kind, creator_id, ends_at, source, granted_by)
+      SELECT $1, $2::text, CASE WHEN $2 = 'creator' THEN (SELECT c.id FROM creator_accounts c JOIN user_profiles p USING (user_id) WHERE p.username = 'vedette') END, now() + $3 * interval '1 day', 'admin', $1`, [me, kind, days]);
+    await grant('platform', 10);
+    await app.get(Renewals).run();
+    expect(await seen()).toEqual([]);
+    await grant('creator', 2);
+    await app.get(Renewals).run();
+    await app.get(Renewals).run();
+    expect(await seen()).toMatchObject([{ actor: 'vedette' }]);
+  });
+});

@@ -13,7 +13,7 @@ const DAY = 24 * HOUR;
 /** Après trois refus, à un jour d'intervalle, l'abonnement s'arrête. */
 const ATTEMPTS = 3;
 
-/** Prélève les abonnements arrivés à échéance. */
+/** Prélève les abonnements arrivés à échéance ; sans prélèvement possible, prévient avant la fin. */
 @Injectable()
 export class Renewals implements OnModuleInit, OnApplicationShutdown {
   private readonly logger = new Logger('Renewals');
@@ -33,6 +33,7 @@ export class Renewals implements OnModuleInit, OnApplicationShutdown {
   }
 
   async run(now = new Date()) {
+    await this.remind(now);
     const soon = new Date(now.getTime() + HOUR);
     const due = await this.db.selectFrom('subscriptions').select('id').where('status', 'in', ['active', 'past_due'])
       .where(sql<boolean>`coalesce(next_attempt_at, renews_at) <= ${soon}`).orderBy('renews_at').limit(200).execute();
@@ -43,6 +44,20 @@ export class Renewals implements OnModuleInit, OnApplicationShutdown {
         this.logger.error(`abonnement ${id} : ${String(e)}`);
       }
     }
+  }
+
+  /** Trois jours avant la fin d'une période payée qui ne se renouvellera pas seule : un avis, une seule fois par période. */
+  private async remind(now: Date) {
+    const soon = new Date(now.getTime() + 3 * DAY);
+    await sql`
+      INSERT INTO notifications (user_id, kind, actor_id)
+      SELECT e.user_id, 'expiring', c.user_id
+      FROM (SELECT user_id, kind, creator_id, max(ends_at) AS ends FROM entitlements WHERE kind IN ('platform', 'creator') AND ends_at IS NOT NULL GROUP BY 1, 2, 3) e
+      LEFT JOIN creator_accounts c ON c.id = e.creator_id
+      WHERE e.ends > ${now} AND e.ends <= ${soon}
+        AND NOT EXISTS (SELECT 1 FROM subscriptions s WHERE s.user_id = e.user_id AND s.kind = e.kind AND s.creator_id IS NOT DISTINCT FROM e.creator_id AND s.status IN ('active', 'past_due'))
+        AND NOT EXISTS (SELECT 1 FROM notifications n WHERE n.user_id = e.user_id AND n.kind = 'expiring' AND n.actor_id IS NOT DISTINCT FROM c.user_id AND n.created_at > e.ends - interval '4 days')
+      ON CONFLICT (user_id, kind, actor_id, video_id) WHERE kind NOT IN ('comment', 'reply') DO UPDATE SET created_at = now(), read_at = NULL`.execute(this.db);
   }
 
   private async renew(id: string, now: Date) {
