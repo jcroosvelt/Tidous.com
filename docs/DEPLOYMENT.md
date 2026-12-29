@@ -108,13 +108,13 @@ Cette clé donne tous les droits sur le compte Bunny. Pour s'en passer, fournir 
 
 À savoir : le logo et le pseudo des vidéos sont affichés par le lecteur, ils ne sont pas dans le fichier téléchargé. Le filigrane de Bunny se règle en pourcentage de chaque image, le même pour toute la bibliothèque : il devient géant ou déformé sur les vidéos verticales. Une vidéo mise en ligne avant le retrait garde l'ancien filigrane : la supprimer et la republier. Les photos et les messages vocaux passent par le serveur, limité à 4 Mo par fichier ; le site et l'application réduisent les photos avant l'envoi.
 
-## Connexion Google (site ; réglée le 28/12/2026, contrôle réel à faire)
+## Connexion Google (site et application)
 
 1. Chez Google (`console.cloud.google.com`) : créer un projet, remplir « Branding », créer un client OAuth de type « Application Web » avec l'origine `https://tidous-web.vercel.app`, puis publier l'application (« Audience »).
 2. Donner l'identifiant client (`….apps.googleusercontent.com`, public) dans `GOOGLE_CLIENT_ID` du projet API (`services/api/vercel.json`). Aucun secret client n'est utilisé.
 3. Contrôler : créer un compte avec Google, puis relier un compte existant (le mot de passe est demandé une fois).
 
-Un compte créé avec Google n'a pas de mot de passe : « Paramètres → Changer mon mot de passe » permet d'en définir un (nécessaire pour l'application Android). Connexion Google sur Android : à faire avec la clé de signature définitive de l'APK. À l'achat du domaine, ajouter `https://tidous.com` aux origines chez Google.
+Un compte créé avec Google n'a pas de mot de passe : « Paramètres → Changer mon mot de passe » permet d'en définir un (nécessaire pour l'application Android). Sur Android, l'application ouvre la fenêtre de comptes du téléphone, avec l'identifiant Web donné par `/v1/context` ; un client OAuth « Android » (paquet `com.tidous.app`, SHA-1 de la clé définitive ci-dessus) a été créé chez Google le 29/12/2026. Elle ne fonctionne donc que sur un APK signé avec cette clé ; essai sur téléphone à faire. À l'achat du domaine, ajouter `https://tidous.com` aux origines chez Google.
 
 ## Pages simples, en-têtes et Google (27/12/2026)
 

@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/widgets/ui.dart';
 import '../../auth/data/auth_repository.dart';
 import '../../auth/presentation/auth_form.dart';
+import '../../auth/presentation/google_button.dart';
 import '../../auth/presentation/session_provider.dart';
 import '../../messaging/data/device_identity.dart';
 import '../../video/data/video_repository.dart';
@@ -22,6 +23,7 @@ class PasswordPage extends ConsumerStatefulWidget {
 class _PasswordPageState extends ConsumerState<PasswordPage> {
   final _current = TextEditingController();
   final _password = TextEditingController();
+  String? _google;
 
   @override
   void dispose() {
@@ -31,32 +33,67 @@ class _PasswordPageState extends ConsumerState<PasswordPage> {
   }
 
   @override
-  Widget build(BuildContext context) => AuthForm(
-    appBar: AppBar(leading: const BackOrHome(), title: Text(tr('Mot de passe'))),
-    title: tr('Changer mon mot de passe'),
-    action: tr('Changer le mot de passe'),
-    onSubmit: () async {
-      final messenger = ScaffoldMessenger.of(context);
-      final router = GoRouter.of(context);
-      await ref.read(authRepositoryProvider).changePassword(_current.text, _password.text);
-      messenger.showSnackBar(SnackBar(content: Text(tr('Mot de passe changé. Vos autres appareils ont été déconnectés.'))));
-      router.go('/parametres');
-    },
-    footer: const SizedBox.shrink(),
-    children: [
-      TextFormField(
-        controller: _current,
-        decoration: InputDecoration(labelText: tr('Mot de passe actuel')),
-        obscureText: true,
-        validator: (v) => (v ?? '').isEmpty ? tr('Entrez votre mot de passe.') : null,
-      ),
-      TextFormField(
-        controller: _password,
-        decoration: InputDecoration(labelText: tr('Nouveau mot de passe'), helperText: tr('10 caractères minimum.')),
-        obscureText: true,
-        validator: (v) => (v?.length ?? 0) >= 10 ? null : tr('10 caractères minimum.'),
-      ),
-    ],
+  Widget build(BuildContext context) {
+    final hasPassword = ref.watch(sessionProvider).value?.hasPassword ?? true;
+    return AuthForm(
+      appBar: AppBar(leading: const BackOrHome(), title: Text(tr('Mot de passe'))),
+      title: tr('Changer mon mot de passe'),
+      action: tr('Changer le mot de passe'),
+      onSubmit: () async {
+        final messenger = ScaffoldMessenger.of(context);
+        final router = GoRouter.of(context);
+        final session = ref.read(sessionProvider.notifier);
+        final repository = ref.read(authRepositoryProvider);
+        await repository.changePassword((password: hasPassword ? _current.text : null, google: _google), _password.text);
+        session.signedIn(await repository.me());
+        messenger.showSnackBar(SnackBar(content: Text(tr('Mot de passe changé. Vos autres appareils ont été déconnectés.'))));
+        router.go('/parametres');
+      },
+      footer: const SizedBox.shrink(),
+      children: [
+        if (hasPassword)
+          TextFormField(
+            controller: _current,
+            decoration: InputDecoration(labelText: tr('Mot de passe actuel')),
+            obscureText: true,
+            validator: (v) => (v ?? '').isEmpty ? tr('Entrez votre mot de passe.') : null,
+          )
+        else
+          _GoogleProof((token) => _google = token),
+        TextFormField(
+          controller: _password,
+          decoration: InputDecoration(labelText: tr('Nouveau mot de passe'), helperText: tr('10 caractères minimum.')),
+          obscureText: true,
+          validator: (v) => (v?.length ?? 0) >= 10 ? null : tr('10 caractères minimum.'),
+        ),
+      ],
+    );
+  }
+}
+
+/// Un compte Google sans mot de passe prouve qui il est en repassant par Google.
+class _GoogleProof extends StatelessWidget {
+  const _GoogleProof(this.onConfirmed);
+  final ValueChanged<String> onConfirmed;
+
+  @override
+  Widget build(BuildContext context) => FormField<String>(
+    validator: (token) => token == null ? tr('Confirmez avec votre compte Google.') : null,
+    builder: (field) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 8,
+      children: [
+        Text(field.value != null ? tr('Compte Google confirmé.') : tr('Confirmez avec votre compte Google.')),
+        if (field.value == null)
+          GoogleButton(
+            onCredential: (token) async {
+              onConfirmed(token);
+              field.didChange(token);
+            },
+          ),
+        if (field.hasError) Text(field.errorText!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+      ],
+    ),
   );
 }
 
@@ -70,6 +107,7 @@ class DeleteAccountPage extends ConsumerStatefulWidget {
 
 class _DeleteAccountPageState extends ConsumerState<DeleteAccountPage> {
   final _password = TextEditingController();
+  String? _google;
 
   @override
   void dispose() {
@@ -80,6 +118,7 @@ class _DeleteAccountPageState extends ConsumerState<DeleteAccountPage> {
   @override
   Widget build(BuildContext context) {
     final creator = ref.watch(creatorProvider);
+    final hasPassword = ref.watch(sessionProvider).value?.hasPassword ?? true;
     return AuthForm(
       appBar: AppBar(leading: const BackOrHome(), title: Text(tr('Supprimer mon compte'))),
       title: tr('Cette action est définitive.'),
@@ -89,7 +128,7 @@ class _DeleteAccountPageState extends ConsumerState<DeleteAccountPage> {
         final router = GoRouter.of(context);
         final session = ref.read(sessionProvider.notifier);
         final userId = ref.read(sessionProvider).value!.id;
-        await session.deleteAccount(_password.text);
+        await session.deleteAccount((password: hasPassword ? _password.text : null, google: _google));
         await forgetMessagingKey(userId);
         messenger.showSnackBar(SnackBar(content: Text(tr('Votre compte est supprimé.'))));
         router.go('/connexion');
@@ -105,12 +144,15 @@ class _DeleteAccountPageState extends ConsumerState<DeleteAccountPage> {
           tr('Les achats et ce que la loi oblige à garder sont conservés.'),
         ])
           Text('• $line'),
-        TextFormField(
-          controller: _password,
-          decoration: InputDecoration(labelText: tr('Mot de passe')),
-          obscureText: true,
-          validator: (v) => (v ?? '').isEmpty ? tr('Entrez votre mot de passe.') : null,
-        ),
+        if (hasPassword)
+          TextFormField(
+            controller: _password,
+            decoration: InputDecoration(labelText: tr('Mot de passe')),
+            obscureText: true,
+            validator: (v) => (v ?? '').isEmpty ? tr('Entrez votre mot de passe.') : null,
+          )
+        else
+          _GoogleProof((token) => _google = token),
       ],
     );
   }

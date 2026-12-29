@@ -7,7 +7,7 @@ import '../../../core/widgets/brand.dart';
 
 /// Cadre commun aux formulaires : logo, validation, envoi unique et message d'erreur.
 class AuthForm extends StatefulWidget {
-  const AuthForm({super.key, this.appBar, required this.title, required this.action, required this.onSubmit, required this.children, required this.footer});
+  const AuthForm({super.key, this.appBar, required this.title, required this.action, required this.onSubmit, required this.children, required this.footer, this.extra});
 
   final PreferredSizeWidget? appBar;
 
@@ -16,6 +16,9 @@ class AuthForm extends StatefulWidget {
   final Future<void> Function() onSubmit;
   final List<Widget> children;
   final Widget footer;
+
+  /// Autre façon d'entrer, sous le bouton principal.
+  final Widget? extra;
 
   @override
   State<AuthForm> createState() => _AuthFormState();
@@ -65,6 +68,7 @@ class _AuthFormState extends State<AuthForm> {
                       child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
                     ),
                   FilledButton(onPressed: _busy ? null : _submit, child: Text(_busy ? tr('Patientez…') : widget.action)),
+                  ?widget.extra,
                   widget.footer,
                 ],
               ),

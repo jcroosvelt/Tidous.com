@@ -52,8 +52,9 @@ Statuts : NOT_STARTED, IN_PROGRESS, BLOCKED, TESTING, DONE.
 | 3 | Renouvellement automatique, durée des appels, commandes privées | TESTING | paiement réel (BLOCKED : comptes marchands) |
 | 3 | Taux de change, commission de la plateforme (réglages) | TESTING | la commission ne sera prélevée qu'avec les paiements |
 | 2 | Protection : téléchargement, captures, partage d'une heure, icônes discrètes | TESTING | essai sur un appareil Android ; DRM chez l'hébergeur vidéo |
-| 5 | Directs et appels vidéo payants (LiveKit) | TESTING | projet ou serveur LiveKit et clés (BLOCKED en production) ; essai sur téléphone et réseau mobile ; sonnerie application fermée ; paiement réel |
-| 6 | Production : surveillance, sauvegarde, CI, accessibilité, conditions, suppression de compte | TESTING | liste de [PRODUCTION.md](PRODUCTION.md) : plan Vercel, juriste, Bunny, clés LiveKit, comptes marchands, e-mail, domaine |
+| 1 | Connexion Google dans l'application Android | TESTING | essai sur téléphone avec l'APK signé par la clé définitive |
+| 5 | Directs et appels vidéo payants (LiveKit) | TESTING | LiveKit activé en production le 29/12/2026, direct réel pas encore constaté ; essai sur téléphone et réseau mobile ; sonnerie application fermée ; paiement réel |
+| 6 | Production : surveillance, sauvegarde, CI, accessibilité, conditions, suppression de compte | TESTING | liste de [PRODUCTION.md](PRODUCTION.md) : plan Vercel, juriste, Bunny, comptes marchands, e-mail, domaine |
 
 ## Limites connues
 
@@ -64,8 +65,8 @@ Statuts : NOT_STARTED, IN_PROGRESS, BLOCKED, TESTING, DONE.
 - Les fichiers d'une publication supprimée (ou d'un compte supprimé) sont effacés 30 jours après par la tâche quotidienne. Les publications supprimées avant la migration `0026` gardent leurs fichiers.
 - La lecture d'un PDF dans l'application Android est compilée mais pas encore essayée sur un téléphone.
 - Avec Bunny, les vidéos partent en morceaux et reprennent après une coupure ; un envoi interrompu par la fermeture de la page recommence. Pas encore essayé avec un vrai compte Bunny.
-- La base Neon « tidous » a les migrations `0001` à `0026`.
-- Appels et directs affichent « pas encore disponible » tant que LiveKit n'est pas configuré. Pas de cadeaux.
+- La base Neon « tidous » a les migrations `0001` à `0027`.
+- Appels et directs : LiveKit est configuré en production (`/v1/communication/config`) ; aucun direct réel n'a encore été constaté. Pas de cadeaux.
 - Un appel acheté et jamais fait n'est pas remboursé automatiquement. Les appels et directs ne sont pas enregistrés : la modération d'un direct se fait pendant le direct.
 - Messagerie : sans le mot de passe de messagerie, un nouveau téléphone ne lit pas les anciens messages ; un mot de passe faible pourrait être deviné par qui détient la base. L'équipe ne lit que le texte qu'une personne joint à un signalement, sans pouvoir le vérifier. L'interdiction des liens est appliquée par l'application, le serveur ne pouvant pas lire les messages. Sur le Web, le chiffrement dépend du code servi par le site.
 - Captures d'écran : un navigateur ne permet pas de les interdire ; filmer l'écran reste toujours possible.

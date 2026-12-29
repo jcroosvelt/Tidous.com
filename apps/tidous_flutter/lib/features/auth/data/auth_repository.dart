@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/api_client.dart';
 import '../domain/profile.dart';
 
+/// Le mot de passe actuel, ou pour un compte Google qui n'en a pas, une nouvelle confirmation Google.
+typedef Proof = ({String? password, String? google});
+
 class AuthRepository {
   AuthRepository(this.api);
 
@@ -24,14 +27,21 @@ class AuthRepository {
     'acceptAdultContent': true,
   });
 
+  /// [password] relie un compte existant ; le pseudo et la date de naissance créent le compte.
+  Future<Profile> google(String credential, {String? password, String? username, DateTime? dateOfBirth}) => _open('/v1/auth/google', {
+    'credential': credential,
+    'password': ?password,
+    if (username != null) ...{'username': username, 'dateOfBirth': dateOfBirth!.toIso8601String().substring(0, 10), 'acceptTerms': true, 'acceptAdultContent': true},
+  });
+
   Future<void> requestPasswordReset(String email) => api.dio.post<void>('/v1/auth/password/forgot', data: {'email': email});
 
   Future<void> resetPassword(String code, String password) => api.dio.post<void>('/v1/auth/password/reset', data: {'token': code, 'password': password});
 
-  Future<void> changePassword(String current, String password) => api.dio.post<void>('/v1/account/password', data: {'current': current, 'password': password});
+  Future<void> changePassword(Proof proof, String password) => api.dio.post<void>('/v1/account/password', data: {'current': ?proof.password, 'google': ?proof.google, 'password': password});
 
-  Future<void> deleteAccount(String password) async {
-    await api.dio.post<void>('/v1/account/delete', data: {'password': password});
+  Future<void> deleteAccount(Proof proof) async {
+    await api.dio.post<void>('/v1/account/delete', data: {'password': ?proof.password, 'google': ?proof.google});
     await api.clear();
   }
 

@@ -1,5 +1,5 @@
 class Profile {
-  const Profile({this.id = '', required this.username, required this.displayName, required this.email, this.bio = '', this.visibility = 'public', this.roles = const []});
+  const Profile({this.id = '', required this.username, required this.displayName, required this.email, this.bio = '', this.visibility = 'public', this.roles = const [], this.hasPassword = true});
 
   factory Profile.fromJson(Map<String, dynamic> json) => Profile(
     id: json['id'] as String? ?? '',
@@ -9,6 +9,7 @@ class Profile {
     bio: json['bio'] as String? ?? '',
     visibility: json['visibility'] as String? ?? 'public',
     roles: (json['roles'] as List? ?? []).cast<String>(),
+    hasPassword: json['hasPassword'] as bool? ?? true,
   );
 
   final String id;
@@ -21,6 +22,9 @@ class Profile {
   bool get isModerator => roles.contains('moderator') || roles.contains('admin');
 
   bool get isAdmin => roles.contains('admin');
+
+  /// Faux pour un compte créé avec Google, tant qu'il n'a pas choisi de mot de passe.
+  final bool hasPassword;
 
   /// « public » ou « private »
   final String visibility;
