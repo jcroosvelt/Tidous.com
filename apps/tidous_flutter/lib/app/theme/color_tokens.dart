@@ -8,5 +8,6 @@ abstract final class TidousColors {
   static const purple = Color(0xFF7A1FE0);
   static const blue = Color(0xFF1E2FD6);
   static const muted = Color(0xFFB9B4CF);
-  static const gradient = LinearGradient(colors: [pink, Color(0xFFB217C9)]);
+  static const pinkDeep = Color(0xFFD6006F);
+  static const surfaceHigh = Color(0xFF2A2440);
 }

@@ -71,17 +71,16 @@ class AppDrawer extends ConsumerWidget {
                     ref.watch(creatorProvider) ? (tr('Nouvelle story'), Icons.motion_photos_on_outlined, '/publier?story=1') : (tr('Devenir créateur'), Icons.badge_outlined, '/publier'),
                     if (profile?.isModerator ?? false) (profile!.isAdmin ? tr('Administration') : tr('Modération'), Icons.verified_user_outlined, '/moderation'),
                   ])
-                    DecoratedBox(
-                      decoration: BoxDecoration(gradient: path == location ? TidousColors.gradient : null, borderRadius: BorderRadius.circular(16)),
-                      child: ListTile(
-                        dense: true,
-                        leading: Icon(icon, color: Colors.white),
-                        title: Text(tr(label), style: const TextStyle(color: Colors.white, fontSize: 15)),
-                        onTap: () {
-                          Scaffold.of(context).closeDrawer();
-                          if (path != location) context.push(path);
-                        },
-                      ),
+                    ListTile(
+                      dense: true,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                      tileColor: path == location ? TidousColors.surfaceHigh : null,
+                      leading: Icon(icon, color: path == location ? TidousColors.pink : Colors.white),
+                      title: Text(tr(label), style: const TextStyle(color: Colors.white, fontSize: 15)),
+                      onTap: () {
+                        Scaffold.of(context).closeDrawer();
+                        if (path != location) context.push(path);
+                      },
                     ),
                 ],
               ),

@@ -83,7 +83,7 @@ export function NotificationsPage() {
             items.length === 0 ? (
               <Center>{tr('Aucune notification.')}</Center>
             ) : (
-              items.map((n, i) => <Tile key={i} class={n.read ? '' : 'unread'} leading={<Icon name={iconOf(n.kind)} color="var(--pink)" />} title={text(n)} subtitle={when(n.createdAt)} onClick={() => go(pageOf(n))} />)
+              items.map((n, i) => <Tile key={i} class={n.read ? 'notice' : 'notice unread'} leading={<Icon name={iconOf(n.kind)} color="var(--pink)" />} title={text(n)} subtitle={when(n.createdAt)} onClick={() => go(pageOf(n))} />)
             )
           }
         </Loaded>

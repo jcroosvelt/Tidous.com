@@ -116,7 +116,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
       child: content?.type == 'audio'
           ? AudioBubble(widget.id, content!, key: ValueKey(content.audioId))
           : Text(
-              content == null ? tr('🔒 Illisible sur cet appareil') : maskLinks(content.text),
+              content == null ? tr('Illisible sur cet appareil') : maskLinks(content.text),
               style: TextStyle(color: Colors.white, fontStyle: content == null ? FontStyle.italic : null),
             ),
     );
@@ -184,7 +184,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                   Padding(
                     padding: EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                     child: Text(
-                      tr('🔒 Messages chiffrés de bout en bout : Tidous ne peut pas les lire.'),
+                      tr('Messages chiffrés de bout en bout : Tidous ne peut pas les lire.'),
                       textAlign: TextAlign.center,
                       style: TextStyle(fontSize: 11, color: TidousColors.muted),
                     ),

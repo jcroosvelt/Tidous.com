@@ -60,6 +60,6 @@ void main() {
   test('lit les trois sortes de messages', () {
     expect(MessageContent.decode(const MessageContent.text('Salut').encode()).text, 'Salut');
     expect(MessageContent.decode(const MessageContent.sticker('mesi').encode()).preview, 'Sticker');
-    expect(MessageContent.decode(const MessageContent.audio(audioId: 'a', audioKey: 'k', mime: 'audio/mp4', seconds: 4).encode()).preview, '🎤 Message vocal');
+    expect(MessageContent.decode(const MessageContent.audio(audioId: 'a', audioKey: 'k', mime: 'audio/mp4', seconds: 4).encode()).preview, 'Message vocal');
   });
 }

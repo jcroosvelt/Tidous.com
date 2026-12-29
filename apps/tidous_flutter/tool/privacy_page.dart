@@ -30,7 +30,7 @@ String _page(String name, Map<String, String> titles, Map<String, String> dates,
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${titles['fr']} — Tidous</title>
+<title>${titles['fr']} | Tidous</title>
 <meta name="description" content="$description">
 <meta name="rating" content="adult">
 <link rel="canonical" href="https://tidous-web.vercel.app/$name">

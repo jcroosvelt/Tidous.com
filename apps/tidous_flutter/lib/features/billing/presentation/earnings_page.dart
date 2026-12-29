@@ -1,4 +1,5 @@
 import '../../../core/widgets/loading.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -85,8 +86,8 @@ class _Period extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(tr('Période {0} — ventes : {1}', [p.period.split('-').reversed.join('/'), p.sales]), style: const TextStyle(fontWeight: FontWeight.w700)),
-            Text(tr('Encaissé : {0} — part Tidous : {1}', [money(null, p.grossUsd, 'USD'), money(null, p.commissionUsd, 'USD')])),
+            Text(tr('Période {0} · ventes : {1}', [p.period.split('-').reversed.join('/'), p.sales]), style: const TextStyle(fontWeight: FontWeight.w700)),
+            Text(tr('Encaissé : {0} · part Tidous : {1}', [money(null, p.grossUsd, 'USD'), money(null, p.commissionUsd, 'USD')])),
             if (p.deductedUsd > 0) Text(tr('Remboursements retenus : {0}', [money(null, p.deductedUsd, 'USD')])),
             Text(tr('Pour vous : {0}', [money(p.netHtg, p.netUsd, p.netHtg == null ? 'USD' : 'HTG')]), style: const TextStyle(fontWeight: FontWeight.w800)),
             Text(status, style: TextStyle(color: p.status == 'late' ? TidousColors.pink : TidousColors.muted)),

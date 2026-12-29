@@ -148,7 +148,7 @@ class WatchPage extends ConsumerWidget {
                 else
                   const AspectRatio(
                     aspectRatio: 16 / 9,
-                    child: DemoArt(4, icon: Icons.hourglass_empty, radius: 16),
+                    child: NoImage(icon: Icons.hourglass_empty, radius: 16),
                   ),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -314,7 +314,7 @@ class _Photo extends StatelessWidget {
   Widget build(BuildContext context) => ConstrainedBox(
     constraints: const BoxConstraints(maxHeight: 480),
     child: url == null
-        ? const AspectRatio(aspectRatio: 1, child: DemoArt(4, icon: Icons.hourglass_empty, radius: 16))
+        ? const AspectRatio(aspectRatio: 1, child: NoImage(icon: Icons.hourglass_empty, radius: 16))
         : ClipRRect(
             borderRadius: BorderRadius.circular(16),
             child: Stack(

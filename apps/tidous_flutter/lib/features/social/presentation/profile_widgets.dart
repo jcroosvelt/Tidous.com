@@ -98,9 +98,7 @@ class ProfileTop extends ConsumerWidget {
                 top: 0,
                 height: cover,
                 child: DecoratedBox(
-                  decoration: const BoxDecoration(
-                    gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF240046), Color(0xFF7B2CBF), TidousColors.pink]),
-                  ),
+                  decoration: const BoxDecoration(color: TidousColors.surfaceHigh),
                   child: Picture(username, 'banner'),
                 ),
               ),
@@ -114,7 +112,7 @@ class ProfileTop extends ConsumerWidget {
                   onTap: story ? () => context.push('/stories/$username') : null,
                   child: Container(
                     padding: const EdgeInsets.all(3),
-                    decoration: BoxDecoration(shape: BoxShape.circle, gradient: story ? TidousColors.gradient : null, color: story ? null : TidousColors.background),
+                    decoration: BoxDecoration(shape: BoxShape.circle, color: story ? TidousColors.pink : TidousColors.background),
                     child: Avatar(displayName, username: username, radius: 46),
                   ),
                 ),

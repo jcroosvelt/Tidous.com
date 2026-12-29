@@ -28,7 +28,7 @@ class StoriesRow extends ConsumerWidget {
             children: [
               Container(
                 padding: const EdgeInsets.all(3),
-                decoration: BoxDecoration(shape: BoxShape.circle, gradient: highlight ? TidousColors.gradient : null, color: highlight ? null : Colors.white24),
+                decoration: BoxDecoration(shape: BoxShape.circle, color: highlight ? TidousColors.pink : Colors.white24),
                 child: child,
               ),
               const SizedBox(height: 4),

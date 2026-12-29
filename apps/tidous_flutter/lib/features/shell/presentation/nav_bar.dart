@@ -51,7 +51,7 @@ class TidousNavBar extends ConsumerWidget {
               Expanded(
                 child: Center(
                   child: DecoratedBox(
-                    decoration: const BoxDecoration(gradient: TidousColors.gradient, shape: BoxShape.circle),
+                    decoration: const BoxDecoration(color: TidousColors.pinkDeep, shape: BoxShape.circle),
                     child: IconButton(
                       tooltip: tr('Publier'),
                       icon: const Icon(Icons.add, color: Colors.white),

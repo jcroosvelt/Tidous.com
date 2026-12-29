@@ -472,8 +472,8 @@ function Payouts({ payouts }: { payouts: Payout[] }) {
       {payouts.map((p) => (
         <div key={`${p.username}-${p.period}`} class="card period">
           <strong>{`${p.displayName} (@${p.username})`}</strong>
-          <span>{tr('Période {0} — ventes : {1}', [p.period.split('-').reverse().join('/'), p.sales])}</span>
-          <span>{tr('Encaissé : {0} — part Tidous : {1}', [dollars(p.grossUsd), dollars(p.commissionUsd)])}</span>
+          <span>{tr('Période {0} · ventes : {1}', [p.period.split('-').reverse().join('/'), p.sales])}</span>
+          <span>{tr('Encaissé : {0} · part Tidous : {1}', [dollars(p.grossUsd), dollars(p.commissionUsd)])}</span>
           {p.deductedUsd > 0 && <span>{tr('Remboursements retenus : {0}', [dollars(p.deductedUsd)])}</span>}
           <strong>{tr('À verser : {0}', [netLabel(p)])}</strong>
           {p.destination ? <span class="selectable">{tr('Compte : {0}', [p.destination])}</span> : p.status !== 'paid' && <span>{tr('Le créateur n’a pas encore indiqué son compte.')}</span>}

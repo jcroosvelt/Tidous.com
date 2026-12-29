@@ -153,19 +153,10 @@ export function Avatar({ name, username, radius = 18 }: { name: string; username
   );
 }
 
-const palettes = [
-  ['#3A0CA3', '#F72585'],
-  ['#023E8A', '#00B4D8'],
-  ['#5A189A', '#FF9E00'],
-  ['#14213D', '#2A9D8F'],
-  ['#240046', '#7B2CBF'],
-];
-
-/** Visuel abstrait qui remplace images et vidéos tant qu'il n'y en a pas. */
-export function DemoArt({ seed, icon = 'play_circle_outline', radius = 0, class: extra, children }: { seed: number; icon?: IconName; radius?: number; class?: string; children?: ComponentChildren }) {
-  const [a, b] = palettes[seed % palettes.length]!;
+/** Image ou vidéo pas encore là, ou illisible : un aplat et une icône. */
+export function NoImage({ icon = 'play_circle_outline', radius = 0, class: extra, children }: { icon?: IconName; radius?: number; class?: string; children?: ComponentChildren }) {
   return (
-    <div class={`art ${extra ?? ''}`} style={{ background: `linear-gradient(135deg, ${a}, ${b})`, borderRadius: `${radius}px` }}>
+    <div class={`art ${extra ?? ''}`} style={{ background: 'var(--surface)', borderRadius: `${radius}px` }}>
       <span class="art-icon">
         <Icon name={icon} size={48} />
       </span>

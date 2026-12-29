@@ -98,8 +98,8 @@ export const maskLinks = (text: string) => text.replace(link, () => tr('[lien ma
 
 /** Ligne montrée dans la liste des conversations. */
 export function preview(c: Content | null): string {
-  if (!c) return tr('🔒 Message chiffré');
-  return c.type === 'sticker' ? tr('Sticker') : c.type === 'audio' ? tr('🎤 Message vocal') : maskLinks(c.text);
+  if (!c) return tr('Message chiffré');
+  return c.type === 'sticker' ? tr('Sticker') : c.type === 'audio' ? tr('Message vocal') : maskLinks(c.text);
 }
 
 /** Ce qui lie un message chiffré à sa conversation et à son expéditeur. */

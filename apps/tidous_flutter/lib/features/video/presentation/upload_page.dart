@@ -126,7 +126,7 @@ class _UploadPageState extends ConsumerState<UploadPage> {
                 ? tr('Envoyé. Quand les médias sont prêts, touchez « Livrer ».')
                 : _publishAt != null
                 ? tr('Envoyé. La mise en ligne aura lieu à l’heure choisie.')
-                : tr('Envoyé. La publication sera visible après validation.'),
+                : tr('Envoyé. Elle sera en ligne dès que le traitement sera terminé.'),
           ),
         ),
       );
@@ -245,7 +245,7 @@ class _UploadPageState extends ConsumerState<UploadPage> {
           if (widget.story)
             Padding(
               padding: EdgeInsets.only(top: 12),
-              child: Text(tr('Visible 24 h après validation. Une vidéo dure 2 minutes au maximum.'), style: TextStyle(color: TidousColors.muted)),
+              child: Text(tr('Visible pendant 24 heures. Une vidéo dure 2 minutes au maximum.'), style: TextStyle(color: TidousColors.muted)),
             ),
           _section(tr('Détails')),
           TextField(

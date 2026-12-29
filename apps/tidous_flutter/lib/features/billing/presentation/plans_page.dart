@@ -60,8 +60,8 @@ class PlansPage extends ConsumerWidget {
                 for (final plan in plans.items)
                   Container(
                     margin: const EdgeInsets.only(top: 14),
-                    padding: const EdgeInsets.all(2),
-                    decoration: BoxDecoration(gradient: TidousColors.gradient, borderRadius: BorderRadius.circular(20)),
+                    padding: const EdgeInsets.all(1),
+                    decoration: BoxDecoration(color: TidousColors.surfaceHigh, borderRadius: BorderRadius.circular(20)),
                     child: Container(
                       padding: const EdgeInsets.all(18),
                       decoration: BoxDecoration(color: TidousColors.surface, borderRadius: BorderRadius.circular(18)),

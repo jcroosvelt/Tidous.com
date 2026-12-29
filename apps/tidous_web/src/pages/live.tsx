@@ -190,7 +190,7 @@ export function LiveRoomPage({ id }: { id: string }) {
       <VideoView class="room-main" track={live.host ? state.local : state.remote} mirror={live.host} />
       <div class="room-overlay">
         <div class="room-top">
-          <span class="pill live">{state.closed ? tr('Ce direct est terminé.') : tr('● EN DIRECT')}</span>
+          <span class="pill live">{state.closed ? tr('Ce direct est terminé.') : tr('EN DIRECT')}</span>
           <span class="pill">
             <Icon name="visibility" size={14} />
             {state.viewers.length}

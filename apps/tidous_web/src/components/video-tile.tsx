@@ -2,13 +2,13 @@ import { durationLabel, accessLabel, statusLabel, type Video } from '../lib/vide
 import { tr } from '../lib/i18n';
 import { go } from '../lib/router';
 import { useState } from 'preact/hooks';
-import { DemoArt, Icon, Tile } from '../ui/ui';
+import { Icon, NoImage, Tile } from '../ui/ui';
 
 export function Thumbnail({ url }: { url: string | null }) {
   const [broken, setBroken] = useState(false);
   return (
     <span class="thumb">
-      {url && !broken ? <img src={url} alt="" loading="lazy" onError={() => setBroken(true)} /> : <DemoArt seed={3} icon={broken ? 'broken_image_outlined' : 'hourglass_empty'} />}
+      {url && !broken ? <img src={url} alt="" loading="lazy" onError={() => setBroken(true)} /> : <NoImage icon={broken ? 'broken_image_outlined' : 'hourglass_empty'} />}
     </span>
   );
 }

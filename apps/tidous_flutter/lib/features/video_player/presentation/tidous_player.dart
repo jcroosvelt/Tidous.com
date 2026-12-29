@@ -236,7 +236,7 @@ class _SurfaceState extends State<_Surface> {
                     children: [
                       _button(Icons.replay_10, tr('Reculer de 10 secondes'), () => _jump(-10), size: 34),
                       DecoratedBox(
-                        decoration: const BoxDecoration(gradient: TidousColors.gradient, shape: BoxShape.circle),
+                        decoration: const BoxDecoration(color: TidousColors.pinkDeep, shape: BoxShape.circle),
                         child: _button(
                           value.isCompleted
                               ? Icons.replay
@@ -349,7 +349,7 @@ class _SeekPainter extends CustomPainter {
     RRect bar(double ratio) => RRect.fromRectAndRadius(Rect.fromLTWH(margin, y - 2, width * ratio, 4), const Radius.circular(2));
     canvas.drawRRect(bar(1), Paint()..color = Colors.white24);
     canvas.drawRRect(bar(buffered), Paint()..color = Colors.white38);
-    canvas.drawRRect(bar(played), Paint()..shader = TidousColors.gradient.createShader(Rect.fromLTWH(margin, 0, width, size.height)));
+    canvas.drawRRect(bar(played), Paint()..color = TidousColors.pink);
     final thumb = Offset(margin + width * played, y);
     canvas.drawCircle(thumb, 7, Paint()..color = Colors.white);
     canvas.drawCircle(thumb, 4, Paint()..color = TidousColors.pink);

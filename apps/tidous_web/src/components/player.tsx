@@ -243,7 +243,7 @@ export function Player({ url, viewer, author, reel, start, onPosition, onDownloa
 
 export const PlayerPlaceholder = () => (
   <div style={{ aspectRatio: '16 / 9' }}>
-    <div class="art" style={{ borderRadius: '16px', background: 'linear-gradient(135deg, #240046, #7B2CBF)' }}>
+    <div class="art" style={{ borderRadius: '16px', background: 'var(--surface)' }}>
       <span class="art-icon">
         <Icon name="hourglass_empty" size={48} />
       </span>

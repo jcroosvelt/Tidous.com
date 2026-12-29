@@ -36,6 +36,7 @@ Statuts : NOT_STARTED, IN_PROGRESS, BLOCKED, TESTING, DONE.
 | 2 | Studio créateur, historique | TESTING | essai sur appareil ; vrai volume |
 | 2 | Statistiques du créateur, tendances | TESTING | essai sur appareil ; vrai volume |
 | 6 | Page d’aide | TESTING | adresse de contact à fournir ; essai sur appareil |
+| 6 | Aspect et textes (audit « effet IA ») | TESTING | essai sur appareil |
 | 2 | Photo de profil et bannière, reprise de lecture, publication programmée | TESTING | essai sur appareil Android ; vrai volume |
 | 3 | Prix des créateurs, accès gratuit/abonnés/payant, offres mensuelle et annuelle, téléchargement, paiement mensuel des créateurs noté en administration | IN_PROGRESS | paiement MonCash, NatCash et carte (BLOCKED : comptes marchands) ; les droits ne sont accordés que par un administrateur |
 | 2 | J’aime, commentaires, suivi, vues, recherche, chaînes publiques, Shorts | TESTING | hébergement et vrai volume ; modération des commentaires signalés |
@@ -63,7 +64,7 @@ Statuts : NOT_STARTED, IN_PROGRESS, BLOCKED, TESTING, DONE.
 - La lecture d'un PDF dans l'application Android est compilée mais pas encore essayée sur un téléphone.
 - Avec Bunny, les vidéos partent en morceaux et reprennent après une coupure ; un envoi interrompu par la fermeture de la page recommence. Pas encore essayé avec un vrai compte Bunny.
 - La base Neon « tidous » a les migrations `0001` à `0026`.
-- Appels et directs affichent « pas encore disponible » tant que LiveKit n'est pas configuré. Pas de cadeaux ni de page d'aide.
+- Appels et directs affichent « pas encore disponible » tant que LiveKit n'est pas configuré. Pas de cadeaux.
 - Un appel acheté et jamais fait n'est pas remboursé automatiquement. Les appels et directs ne sont pas enregistrés : la modération d'un direct se fait pendant le direct.
 - Messagerie : sans le mot de passe de messagerie, un nouveau téléphone ne lit pas les anciens messages ; un mot de passe faible pourrait être deviné par qui détient la base. L'équipe ne lit que le texte qu'une personne joint à un signalement, sans pouvoir le vérifier. L'interdiction des liens est appliquée par l'application, le serveur ne pouvant pas lire les messages. Sur le Web, le chiffrement dépend du code servi par le site.
 - Captures d'écran : un navigateur ne permet pas de les interdire ; filmer l'écran reste toujours possible.

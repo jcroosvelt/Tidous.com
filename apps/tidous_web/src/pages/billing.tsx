@@ -227,8 +227,8 @@ export function EarningsPage() {
                 {items.length === 0 && <p style={{ padding: '24px 0' }}>{tr('Aucune vente pour le moment.')}</p>}
                 {items.map((p) => (
                   <div key={p.period} class="card period">
-                    <strong>{tr('Période {0} — ventes : {1}', [p.period.split('-').reverse().join('/'), p.sales])}</strong>
-                    <span>{tr('Encaissé : {0} — part Tidous : {1}', [dollars(p.grossUsd), dollars(p.commissionUsd)])}</span>
+                    <strong>{tr('Période {0} · ventes : {1}', [p.period.split('-').reverse().join('/'), p.sales])}</strong>
+                    <span>{tr('Encaissé : {0} · part Tidous : {1}', [dollars(p.grossUsd), dollars(p.commissionUsd)])}</span>
                     {p.deductedUsd > 0 && <span>{tr('Remboursements retenus : {0}', [dollars(p.deductedUsd)])}</span>}
                     <strong>{tr('Pour vous : {0}', [netLabel(p)])}</strong>
                     <span class={p.status === 'late' ? 'pink' : 'muted'}>{statusOf(p)}</span>

@@ -16,11 +16,11 @@ class VideoThumbnail extends StatelessWidget {
   Widget build(BuildContext context) => ClipRRect(
     borderRadius: BorderRadius.circular(radius),
     child: video.thumbnailUrl == null
-        ? const DemoArt(3, icon: Icons.hourglass_empty)
+        ? const NoImage(icon: Icons.hourglass_empty)
         : Image.network(
             video.thumbnailUrl!,
             fit: BoxFit.cover,
-            errorBuilder: (_, _, _) => const DemoArt(3, icon: Icons.broken_image_outlined),
+            errorBuilder: (_, _, _) => const NoImage(icon: Icons.broken_image_outlined),
           ),
   );
 }

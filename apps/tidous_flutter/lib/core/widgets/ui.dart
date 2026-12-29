@@ -5,35 +5,19 @@ import '../../app/theme/color_tokens.dart';
 import 'pictures.dart';
 
 /// Visuel abstrait qui remplace images et vidéos tant qu'il n'y en a pas de réelles.
-class DemoArt extends StatelessWidget {
-  const DemoArt(this.seed, {super.key, this.icon = Icons.play_circle_outline, this.child, this.radius = 0});
-  final int seed;
-  final IconData icon;
-  final Widget? child;
-  final double radius;
+/// Image ou vidéo pas encore là, ou illisible : un aplat et une icône.
+class NoImage extends StatelessWidget {
+  const NoImage({super.key, this.icon = Icons.play_circle_outline, this.radius = 0});
 
-  static const _palettes = [
-    [Color(0xFF3A0CA3), Color(0xFFF72585)],
-    [Color(0xFF023E8A), Color(0xFF00B4D8)],
-    [Color(0xFF5A189A), Color(0xFFFF9E00)],
-    [Color(0xFF14213D), Color(0xFF2A9D8F)],
-    [Color(0xFF240046), Color(0xFF7B2CBF)],
-  ];
+  final IconData icon;
+  final double radius;
 
   @override
   Widget build(BuildContext context) => ClipRRect(
     borderRadius: BorderRadius.circular(radius),
-    child: DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: _palettes[seed % _palettes.length]),
-      ),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          Center(child: Icon(icon, size: 48, color: Colors.white38)),
-          ?child,
-        ],
-      ),
+    child: ColoredBox(
+      color: TidousColors.surface,
+      child: Center(child: Icon(icon, size: 48, color: Colors.white38)),
     ),
   );
 }

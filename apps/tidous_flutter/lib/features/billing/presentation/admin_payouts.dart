@@ -66,8 +66,8 @@ class AdminPayouts extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text('${p.displayName} (@${p.username})', style: const TextStyle(fontWeight: FontWeight.w700)),
-            Text(tr('Période {0} — ventes : {1}', [p.period.split('-').reversed.join('/'), p.sales])),
-            Text(tr('Encaissé : {0} — part Tidous : {1}', [money(null, p.grossUsd, 'USD'), money(null, p.commissionUsd, 'USD')])),
+            Text(tr('Période {0} · ventes : {1}', [p.period.split('-').reversed.join('/'), p.sales])),
+            Text(tr('Encaissé : {0} · part Tidous : {1}', [money(null, p.grossUsd, 'USD'), money(null, p.commissionUsd, 'USD')])),
             if (p.deductedUsd > 0) Text(tr('Remboursements retenus : {0}', [money(null, p.deductedUsd, 'USD')])),
             Text(tr('À verser : {0}', [money(p.netHtg, p.netUsd, p.netHtg == null ? 'USD' : 'HTG')]), style: const TextStyle(fontWeight: FontWeight.w800)),
             if (p.status != 'paid') SelectableText(p.destination == null ? tr('Le créateur n’a pas encore indiqué son compte.') : tr('Compte : {0}', [p.destination])),

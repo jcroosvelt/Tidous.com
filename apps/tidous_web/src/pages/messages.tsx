@@ -219,7 +219,7 @@ function Chat({ id, user, identity }: { id: string; user: Profile; identity: Ide
         <Center>{query.error ? errorMessage(query.error) : <Spinner />}</Center>
       ) : (
         <>
-          <p class="e2ee-note">{tr('🔒 Messages chiffrés de bout en bout : Tidous ne peut pas les lire.')}</p>
+          <p class="e2ee-note">{tr('Messages chiffrés de bout en bout : Tidous ne peut pas les lire.')}</p>
           <main class="bubbles">
             {to.items.map((m) => (
               <div key={m.id} class={m.mine ? 'line mine' : 'line'}>
@@ -313,7 +313,7 @@ function Bubble({ conversation, message, onReport }: { conversation: string; mes
     );
   return (
     <span class="bubble" {...events}>
-      {content?.type === 'audio' ? <AudioBubble conversation={conversation} content={content} /> : content ? maskLinks(content.text) : <em>{tr('🔒 Illisible sur cet appareil')}</em>}
+      {content?.type === 'audio' ? <AudioBubble conversation={conversation} content={content} /> : content ? maskLinks(content.text) : <em>{tr('Illisible sur cet appareil')}</em>}
     </span>
   );
 }

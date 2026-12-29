@@ -35,7 +35,7 @@ class MessageContent {
   /// Ligne montrée dans la liste des conversations.
   String get preview => switch (type) {
     'sticker' => tr('Sticker'),
-    'audio' => tr('🎤 Message vocal'),
+    'audio' => tr('Message vocal'),
     _ => maskLinks(text),
   };
 }

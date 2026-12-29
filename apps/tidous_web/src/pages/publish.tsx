@@ -308,7 +308,7 @@ export function PublishPage({ story, request }: { story: boolean; request: strin
       }
       invalidate('videos:mine');
       invalidate('studio');
-      toast(request ? tr('Envoyé. Quand les médias sont prêts, touchez « Livrer ».') : schedule !== null ? tr('Envoyé. La mise en ligne aura lieu à l’heure choisie.') : tr('Envoyé. La publication sera visible après validation.'));
+      toast(request ? tr('Envoyé. Quand les médias sont prêts, touchez « Livrer ».') : schedule !== null ? tr('Envoyé. La mise en ligne aura lieu à l’heure choisie.') : tr('Envoyé. Elle sera en ligne dès que le traitement sera terminé.'));
       go(request ? '/commandes' : story ? '/' : '/chaine');
     } catch (e) {
       setBusy(false);
@@ -330,7 +330,7 @@ export function PublishPage({ story, request }: { story: boolean; request: strin
             </span>
           ))}
         </div>
-        {story && <p class="muted">{tr('Visible 24 h après validation. Une vidéo dure 2 minutes au maximum.')}</p>}
+        {story && <p class="muted">{tr('Visible pendant 24 heures. Une vidéo dure 2 minutes au maximum.')}</p>}
         <h3>{tr('Détails')}</h3>
         <Field label={story ? tr('Légende (facultatif)') : tr('Titre')} maxLength={120} value={title} onInput={(e) => setTitle(e.currentTarget.value)} />
         {!story && <TextArea label={tr('Légende')} maxLength={2000} value={description} onValue={setDescription} />}

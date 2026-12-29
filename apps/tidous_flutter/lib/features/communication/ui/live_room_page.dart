@@ -158,7 +158,7 @@ class _LiveRoomPageState extends ConsumerState<LiveRoomPage> {
                           Row(
                             spacing: 8,
                             children: [
-                              _pill(Text(_session.closed ? tr('Ce direct est terminé.') : tr('● EN DIRECT')), const Color(0xFFC1121F)),
+                              _pill(Text(_session.closed ? tr('Ce direct est terminé.') : tr('EN DIRECT')), const Color(0xFFC1121F)),
                               _pill(
                                 Row(
                                   children: [
