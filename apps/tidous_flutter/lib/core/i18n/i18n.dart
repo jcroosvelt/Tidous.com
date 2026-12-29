@@ -14,6 +14,8 @@ var _language = 'fr';
 String tr(String french, [List<Object?> args = const []]) {
   final index = const ['en', 'es', 'pt'].indexOf(_language);
   var text = index < 0 ? french : translations[french]?[index] ?? french;
+  // Espaces insécables : un guillemet ne passe jamais seul à la ligne.
+  text = text.replaceAll('« ', '«\u00a0').replaceAll(' »', '\u00a0»');
   for (var i = 0; i < args.length; i++) {
     text = text.replaceAll('{$i}', '${args[i]}');
   }

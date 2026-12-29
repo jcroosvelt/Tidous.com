@@ -68,7 +68,7 @@ class SocialRepository {
 
   Future<void> react(String videoId, int value) => api.dio.put<void>('/v1/videos/$videoId/reaction', data: {'value': value});
   Future<Comments> comments(String videoId, String sort, int limit) async {
-    final data = await _get('/v1/videos/$videoId/comments', {'sort': sort, 'limit': limit});
+    final data = await _get('/v1/videos/$videoId/comments', {'sort': sort, if (limit > 50) 'limit': limit});
     final items = [for (final item in data['items'] as List) Comment.fromJson(item as Map<String, dynamic>)];
     return (enabled: data['enabled'] as bool? ?? true, total: data['total'] as int? ?? items.length, more: data['more'] as bool? ?? false, items: items);
   }

@@ -20,7 +20,7 @@ export function Comments({ videoId, signedIn, locked, owner }: { videoId: string
   const [text, setText] = useState('');
   const input = useRef<HTMLTextAreaElement>(null);
   const limit = useRef(50);
-  const query = useQuery(`comments:${videoId}:${sort}`, () => api<{ enabled?: boolean; total: number; more: boolean; items: Comment[] }>('GET', `/v1/videos/${videoId}/comments?sort=${sort}&limit=${limit.current}`));
+  const query = useQuery(`comments:${videoId}:${sort}`, () => api<{ enabled?: boolean; total: number; more: boolean; items: Comment[] }>('GET', `/v1/videos/${videoId}/comments?sort=${sort}${limit.current > 50 ? `&limit=${limit.current}` : ''}`));
   const enabled = query.data?.enabled ?? true;
   const items = query.data?.items;
 

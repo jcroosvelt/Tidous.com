@@ -53,5 +53,6 @@ export function chooseLanguage(code: Language): void {
 export function tr(french: string, args: readonly unknown[] = []): string {
   const index = ['en', 'es', 'pt'].indexOf(language.get());
   const text = index < 0 ? french : (translations[french]?.[index] ?? french);
-  return args.reduce<string>((out, value, i) => out.replaceAll(`{${i}}`, String(value)), text);
+  // Espaces insécables : un guillemet ne passe jamais seul à la ligne.
+  return args.reduce<string>((out, value, i) => out.replaceAll(`{${i}}`, String(value)), text.replaceAll('« ', '«\u00a0').replaceAll(' »', '\u00a0»'));
 }
