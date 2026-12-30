@@ -25,6 +25,7 @@ import '../../video/presentation/report_sheet.dart';
 import '../../video/presentation/video_actions.dart';
 import '../../video_player/data/media.dart';
 import '../../video_player/presentation/tidous_player.dart';
+import '../../updates/update_page.dart';
 
 /// L'application s'ouvre sans le son ; une fois mis, il reste d'une publication à l'autre.
 final soundProvider = NotifierProvider<SoundChoice, bool>(SoundChoice.new);
@@ -188,6 +189,7 @@ class _FeedPageState extends ConsumerState<FeedPage> {
               ),
             ),
           ),
+          if (first == null && !flat) Positioned(top: MediaQuery.paddingOf(context).top + 58, left: 10, right: 10, child: const UpdateBanner()),
         ],
       ),
     );

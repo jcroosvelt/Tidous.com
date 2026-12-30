@@ -5,6 +5,8 @@ type Time = ColumnType<Date, Date | string | undefined, Date | string>;
 type Nullable<T> = ColumnType<T | null, T | null | undefined, T | null>;
 
 export interface Database {
+  app_releases: { id: Generated<string>; size_bytes: ColumnType<string, number, number>; notes: Generated<string>; version_code: Nullable<number>; version_name: Nullable<string>; sha256: Nullable<string>; created_by: Nullable<string>; created_at: Time; published_at: Nullable<Date>; url: Nullable<string> };
+  app_release_parts: { release_id: string; n: number; data: Buffer };
   users: { id: Generated<string>; email: string; password_hash: string; date_of_birth: ColumnType<Date, string, string>; status: Generated<'active' | 'suspended' | 'deleted'>; email_verified_at: Nullable<Date>; created_at: Time; updated_at: Time; password_set: Generated<boolean> };
   user_identities: { provider: 'google'; subject: string; user_id: string; created_at: Time };
   user_profiles: { user_id: string; username: string; display_name: string; bio: Generated<string>; country_code: Nullable<string>; language: Generated<string>; visibility: Generated<'public' | 'private'>; avatar_key: Nullable<string>; banner_key: Nullable<string>; muted_notifications: Generated<string[]>; updated_at: Time };

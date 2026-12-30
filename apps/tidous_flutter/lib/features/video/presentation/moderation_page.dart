@@ -120,6 +120,13 @@ class ModerationPage extends ConsumerWidget {
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () => context.push('/journal'),
                     ),
+                  if (admin)
+                    ListTile(
+                      leading: const Icon(Icons.download),
+                      title: Text(tr('Versions de l’application')),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => context.push('/versions'),
+                    ),
                   if (admin) const ModerationWords(),
                   if (liveReports.isNotEmpty) Text('${tr('Directs signalés')} (${liveReports.length})', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
                   for (final r in liveReports)

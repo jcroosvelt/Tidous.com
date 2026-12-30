@@ -7,6 +7,7 @@ function page({ kind, actor, videoId } = {}) {
   if (kind === 'call') return '/appels';
   if (kind === 'follow' && actor) return `/c/${name}`;
   if (kind === 'support_reply') return '/contact';
+  if (kind === 'app_update') return '/installer';
   if (kind === 'new_story' && actor) return `/stories/${name}`;
   if (kind === 'live') return '/direct';
   if (kind === 'renewed' || kind === 'renewal_failed') return '/achats';

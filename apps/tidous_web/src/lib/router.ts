@@ -49,7 +49,7 @@ export function back(): void {
 export function guard(signedIn: boolean, path: string): string | null {
   const account = path === '/connexion' || path === '/inscription' || path === '/mot-de-passe';
   // Sans compte : accueil, exploration, aperçus, aide et contact seulement.
-  const open = path === '/' || path === '/explorer' || path === '/aide' || path === '/contact' || path.startsWith('/video/') || path.startsWith('/c/');
+  const open = path === '/' || path === '/explorer' || path === '/aide' || path === '/contact' || path === '/installer' || path.startsWith('/video/') || path.startsWith('/c/');
   if (!signedIn) return account || open ? null : '/connexion';
   return account ? '/' : null;
 }

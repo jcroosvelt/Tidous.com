@@ -34,6 +34,8 @@ import { adultConfirmed, AgeGate, previewOpened } from './pages/gate';
 import { HelpPage } from './pages/help';
 import { HomePage } from './pages/feed';
 import { SharedPage } from './pages/shared';
+import { InstallPage } from './pages/install';
+import { ReleasesPage } from './pages/releases';
 import { Splash } from './pages/splash';
 import { WatchPage } from './pages/watch';
 import { pushSupported, syncPush } from './lib/push';
@@ -51,6 +53,10 @@ function Page({ path, query, user }: { path: string; query: URLSearchParams; use
       return <RegisterPage />;
     case 'mot-de-passe':
       return <ForgotPasswordPage />;
+    case 'installer':
+      return <InstallPage />;
+    case 'versions':
+      return <ReleasesPage user={user!} />;
     case 'aide':
       return <HelpPage user={user} />;
     case 'contact':

@@ -24,6 +24,7 @@ const TEXTS: Record<string, [fr: string, en: string, es: string, pt: string]> = 
   request_declined: ['{0} a refusé votre commande.', '{0} declined your order.', '{0} rechazó su pedido.', '{0} recusou o seu pedido.'],
   delivered: ['{0} a livré votre commande.', '{0} delivered your order.', '{0} entregó su pedido.', '{0} entregou o seu pedido.'],
   support_reply: ['L’équipe Tidous a répondu à votre message.', 'The Tidous team answered your message.', 'El equipo de Tidous respondió a su mensaje.', 'A equipe Tidous respondeu à sua mensagem.'],
+  app_update: ['Une nouvelle version de Tidous est disponible.', 'A new version of Tidous is available.', 'Hay una nueva versión de Tidous.', 'Há uma nova versão do Tidous.'],
   message: ['{0} vous a envoyé un message.', '{0} sent you a message.', '{0} le envió un mensaje.', '{0} enviou uma mensagem para você.'],
   call: ['{0} vous appelle.', '{0} is calling you.', '{0} le está llamando.', '{0} está ligando para você.'],
 };

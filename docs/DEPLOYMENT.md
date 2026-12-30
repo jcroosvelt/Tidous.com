@@ -44,6 +44,16 @@ La clé définitive a été créée le 29/12/2026 (alias `tidous`, RSA 4096, val
 
 Secrets : variables d'environnement côté serveur, jamais dans Git. Les réglages sont décrits dans `services/api/.env.example`.
 
+## Versions de l'application et mise à jour dans l'app (30/12/2026)
+
+L'administration dépose chaque APK signé dans « Versions de l'application » (site ou app). Le serveur vérifie le paquet, la clé de signature et le numéro de version, puis le publie dans les « Releases » GitHub du dépôt et supprime la version précédente. Les applications installées reçoivent une notification et un bouton, téléchargent le fichier, vérifient son empreinte et l'installent.
+
+- Variable à ajouter au projet tidous-api sur Vercel : `GITHUB_RELEASES_TOKEN` (jeton à droits fins, ce seul dépôt, « Contents : Read and write »). Sans elle, la publication est refusée (503 `github_not_configured`).
+- Le dépôt est public : le fichier publié est téléchargeable par tout le monde.
+- Chaque APK publié doit avoir un numéro de version plus grand (`version:` dans `pubspec.yaml`, après le « + »).
+- Android demande une fois l'autorisation d'installer depuis Tidous. Sur Android 12 et plus, les mises à jour suivantes peuvent se faire sans fenêtre ; avant, Android affiche toujours « Installer ».
+- Non vérifié sur un téléphone réel : l'installation depuis l'app.
+
 ## Ouvrir les liens partagés dans l'application Android (BLOCKED : domaine)
 
 1. Acheter `tidous.com` (ou changer `linkHost` dans `android/app/build.gradle.kts`), héberger le Web et construire avec `--dart-define=PUBLIC_URL=https://tidous.com`.

@@ -15,6 +15,7 @@ import { VideoReportSheet } from '../components/report';
 import { Stories } from '../components/stories-row';
 import { ReelIcon, type ReelIconName } from '../ui/reel-icons';
 import { Avatar, Brand, Button, Center, Modal, Spinner, toast } from '../ui/ui';
+import { InstallBanner } from './install';
 
 export type FeedTab = 'new' | 'following';
 
@@ -30,7 +31,12 @@ const load = async (tab: FeedTab, before?: string): Promise<Feed> => {
 
 /** L'accueil : toutes les publications en plein écran, l'une après l'autre. */
 export function HomePage({ user, tab }: { user: Profile | null; tab: FeedTab }) {
-  return <VideoFeed key={tab} user={user} tab={tab} />;
+  return (
+    <>
+      <VideoFeed key={tab} user={user} tab={tab} />
+      <InstallBanner />
+    </>
+  );
 }
 
 /** `first` : la publication touchée ailleurs (profil, Explorer, notification), montrée en premier. */

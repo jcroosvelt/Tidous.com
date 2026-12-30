@@ -43,6 +43,8 @@ import '../../features/settings/presentation/sessions_page.dart';
 import '../../features/settings/presentation/settings_page.dart';
 import '../../features/shell/presentation/splash_page.dart';
 import '../../features/social/presentation/public_channel_page.dart';
+import '../../features/updates/releases_page.dart';
+import '../../features/updates/update_page.dart';
 import '../../features/studio/presentation/statistics_page.dart';
 import '../../features/video/presentation/audit_page.dart';
 import '../../features/video/presentation/moderation_page.dart';
@@ -59,7 +61,7 @@ String? guard({required bool loading, required bool signedIn, required String pa
   final authPage = path == '/connexion' || path == '/inscription' || path == '/mot-de-passe';
   // Sans compte : accueil, exploration, aperçus, aide, contact et confidentialité seulement.
   final open =
-      path == '/' || path == '/explorer' || path == '/aide' || path == '/contact' || path == '/confidentialite' || path == '/conditions' || path.startsWith('/video/') || path.startsWith('/c/');
+      path == '/' || path == '/explorer' || path == '/aide' || path == '/contact' || path == '/mise-a-jour' || path == '/confidentialite' || path == '/conditions' || path.startsWith('/video/') || path.startsWith('/c/');
   if (!signedIn) {
     if (path == '/chargement') return '/';
     return authPage || open ? null : '/connexion';
@@ -150,6 +152,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/commandes', builder: (_, _) => const Narrow(RequestsPage())),
       GoRoute(path: '/achats', builder: (_, _) => const Narrow(PurchasesPage())),
       GoRoute(path: '/finances', builder: (_, _) => const Narrow(FinancePage(), width: 900)),
+      GoRoute(path: '/versions', builder: (_, _) => const Narrow(ReleasesPage())),
+      GoRoute(path: '/mise-a-jour', builder: (_, _) => const Narrow(UpdatePage())),
       GoRoute(path: '/journal', builder: (_, _) => const Narrow(AuditPage())),
       GoRoute(path: '/assistance', builder: (_, _) => const Narrow(SupportInboxPage())),
       GoRoute(path: '/revenus', builder: (_, _) => const Narrow(EarningsPage())),

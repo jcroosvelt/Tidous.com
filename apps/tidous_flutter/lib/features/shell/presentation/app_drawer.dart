@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../updates/app_update.dart';
+
 import '../../../app/theme/color_tokens.dart';
 import '../../../core/widgets/ui.dart';
 import '../../auth/presentation/session_provider.dart';
@@ -70,6 +72,7 @@ class AppDrawer extends ConsumerWidget {
                 children: [
                   for (final (label, icon, path) in [
                     ..._items,
+                    if (ref.watch(updateProvider).value != null) (tr('Mise à jour'), Icons.download, '/mise-a-jour'),
                     if (ref.watch(creatorProvider)) ('Studio', Icons.dashboard_outlined, '/studio'),
                     if (ref.watch(creatorProvider)) (tr('Mes tarifs'), Icons.sell_outlined, '/tarifs'),
                     if (ref.watch(creatorProvider)) (tr('Mes revenus'), Icons.account_balance_wallet_outlined, '/revenus'),

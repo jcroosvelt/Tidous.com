@@ -59,6 +59,7 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "tidous/update").setMethodCallHandler(Updater(this))
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "tidous/pdf").setMethodCallHandler { call, result ->
             val bytes = call.arguments as? ByteArray
             if (call.method != "pages" || bytes == null) {

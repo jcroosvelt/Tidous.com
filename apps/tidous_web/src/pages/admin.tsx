@@ -100,6 +100,7 @@ export function ModerationPage({ user }: { user: Profile }) {
                     <Tile leading={<Icon name="query_stats" />} title={tr('Finances et remboursements')} trailing={<Icon name="chevron_right" />} onClick={() => go('/finances')} />
                     <Tile leading={<Icon name="mail_outline" />} title={tr('Messages reçus')} trailing={<Icon name="chevron_right" />} onClick={() => go('/assistance')} />
                     <Tile leading={<Icon name="history" />} title={tr('Journal d’administration')} trailing={<Icon name="chevron_right" />} onClick={() => go('/journal')} />
+                    <Tile leading={<Icon name="download" />} title={tr('Versions de l’application')} trailing={<Icon name="chevron_right" />} onClick={() => go('/versions')} />
                     <ModerationWords />
                   </>
                 )}

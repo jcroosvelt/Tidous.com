@@ -30,6 +30,8 @@ export interface Config {
   firebase?: { projectId: string; clientEmail: string; privateKey: string; tokenUrl: string; apiUrl: string };
   /** MonCash, NatCash et carte par Pay'm (PlopPlop). */
   plopplop?: { clientId: string; apiUrl: string; card: boolean };
+  apkCertSha256: string;
+  releases: { repo: string; token?: string; apiUrl: string; uploadUrl: string };
   /** Active le paiement de test, sans argent réel. Refusé en production. */
   paymentSandboxSecret?: string;
   /** Modules de communication activés : rien par défaut. */
@@ -115,6 +117,15 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
     },
     bunnyStorage: storage && { url: (local && source.BUNNY_STORAGE_URL) || `https://${storageHost}`, zone: storage[0]!, password: storage[1]! },
     paymentSandboxSecret: sandbox,
+    // Empreinte publique de la clé qui signe l'APK de Tidous (la même que dans assetlinks.json).
+    apkCertSha256: (local && source.APK_CERT_SHA256) || '58e4a9102b65d35011337480df2863bc2d758f62c0d933cf0156dff017a385e0',
+    // Les versions de l'application sont des « Releases » GitHub ; sans jeton, rien ne peut être publié.
+    releases: {
+      repo: source.GITHUB_RELEASES_REPO || 'jcroosvelt/tidous.com',
+      token: source.GITHUB_RELEASES_TOKEN || undefined,
+      apiUrl: (local && source.GITHUB_API_URL) || 'https://api.github.com',
+      uploadUrl: (local && source.GITHUB_API_URL) || 'https://uploads.github.com',
+    },
     plopplop: merchant ? { clientId: merchant, apiUrl: (local && source.PLOPPLOP_API_URL) || 'https://plopplop.solutionip.app', card: source.PLOPPLOP_CARD === 'active' } : undefined,
     livekit,
     modules: { video: Boolean(livekit) && wanted.has('video'), live: Boolean(livekit) && wanted.has('live') },

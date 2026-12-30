@@ -34,6 +34,7 @@ function text({ kind, actor, title }: Notification): string {
     case 'removed': return tr('« {0} » a été retirée.', [title]);
     case 'renewed': return actor === null ? tr('Votre abonnement Tidous a été renouvelé.') : tr('Votre abonnement à @{0} a été renouvelé.', [actor]);
     case 'renewal_failed': return actor === null ? tr('Le renouvellement de votre abonnement Tidous a échoué.') : tr('Le renouvellement de votre abonnement à @{0} a échoué.', [actor]);
+    case 'app_update': return tr('Une nouvelle version de Tidous est disponible.');
     case 'server_error': return tr('Le serveur a rencontré une erreur.');
     case 'expiring': return actor === null ? tr('Votre abonnement Tidous se termine dans moins de 3 jours.') : tr('Votre abonnement à @{0} se termine dans moins de 3 jours.', [actor]);
     case 'request': return tr('@{0} vous a passé une commande privée.', [actor]);
@@ -51,13 +52,14 @@ const ORDERS = ['request', 'quote', 'request_paid', 'request_declined', 'deliver
 
 function iconOf(kind: string): IconName {
   if (ORDERS.includes(kind)) return 'photo_camera_outlined';
-  const icons: Record<string, IconName> = { follow: 'person_add_alt', comment: 'chat_bubble_outline', like: 'favorite_border', published: 'check_circle_outline', rejected: 'block', removed: 'block', new_story: 'motion_photos_on_outlined', live: 'sensors', renewed: 'autorenew', renewal_failed: 'autorenew', expiring: 'autorenew', server_error: 'info_outline', support_reply: 'mail_outline' };
+  const icons: Record<string, IconName> = { follow: 'person_add_alt', comment: 'chat_bubble_outline', like: 'favorite_border', published: 'check_circle_outline', rejected: 'block', removed: 'block', new_story: 'motion_photos_on_outlined', live: 'sensors', renewed: 'autorenew', renewal_failed: 'autorenew', expiring: 'autorenew', server_error: 'info_outline', support_reply: 'mail_outline', app_update: 'download' };
   return icons[kind] ?? 'movie_outlined';
 }
 
 function pageOf({ kind, actor, videoId }: Notification): string {
   if (kind === 'follow') return `/c/${actor}`;
   if (kind === 'support_reply') return '/contact';
+  if (kind === 'app_update') return '/installer';
   if (kind === 'new_story') return `/stories/${actor}`;
   if (kind === 'live') return '/direct';
   if (kind === 'renewed' || kind === 'renewal_failed') return '/achats';
@@ -110,7 +112,7 @@ export function NotificationsPage({ category }: { category: NoticeCategory | nul
             ) : (
               <>
                 {items.map((n, i) => (
-                  <Tile key={i} class={n.read ? 'notice' : 'notice unread'} leading={<Icon name={iconOf(n.kind)} color="var(--pink)" />} title={text(n)} subtitle={when(n.createdAt)} onClick={() => go(pageOf(n))} />
+                  <Tile key={i} class={n.read ? 'notice' : 'notice unread'} leading={<Icon name={iconOf(n.kind)} color="var(--pink)" />} title={text(n)} subtitle={when(n.createdAt)} trailing={n.kind === 'app_update' ? <span class="btn filled small">{tr('Télécharger')}</span> : undefined} onClick={() => go(pageOf(n))} />
                 ))}
                 {more && (
                   <Button variant="text" onClick={() => void older()}>
