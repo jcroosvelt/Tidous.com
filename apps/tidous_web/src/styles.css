@@ -340,25 +340,51 @@ textarea.input { resize: vertical; }
 .story-sound { position: absolute; right: 8px; bottom: 8px; color: #fff; }
 .story-title { padding: 16px; text-align: center; font-size: 16px; }
 
-/* Shorts */
-.shorts-screen { height: calc(100dvh - var(--banner, 0px)); display: flex; flex-direction: column; }
+/* Reels : plein écran, un par un, comme un fil vertical. */
+.shorts-screen { height: calc(100dvh - var(--banner, 0px)); display: flex; flex-direction: column; background: #000; }
+.shorts-stage { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .shorts { flex: 1; min-height: 0; overflow-y: auto; scroll-snap-type: y mandatory; scrollbar-width: none; }
 .shorts > section { height: 100%; scroll-snap-align: start; scroll-snap-stop: always; }
 .short { position: relative; height: 100%; max-width: 640px; margin: 0 auto; overflow: hidden; background: #000; color: #fff; }
-.short video, .short > img:not(.spinner) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
-/* Format « reels » : l'image remplit l'écran quand seuls ses côtés en sortent. */
+.short-view { position: absolute; inset: 0; -webkit-touch-callout: none; user-select: none; touch-action: manipulation; }
+.short video, .short-view > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+/* L'image remplit l'écran quand seuls ses côtés en sortent. */
 .short video.tall { object-fit: cover; }
-/* Sur grand écran, une colonne verticale comme les reels. */
+/* Sur grand écran, une colonne verticale. */
 @media (min-width: 700px) { .short { max-width: calc((100dvh - var(--banner, 0px) - 64px) * 9 / 16); } }
-.short-wait { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
-.short-over { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 14px; pointer-events: none; background: linear-gradient(#00000066, transparent 13%, transparent 62%, #000000e6); }
-.short-head, .short-foot > * { pointer-events: auto; }
-.short-head { display: flex; align-items: center; gap: 8px; }
-.short-head strong { font-size: 18px; }
-.short-head .grow { flex: 1; }
-.short-foot { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
-.short-author { display: flex; align-items: center; gap: 10px; max-width: 100%; }
-.short-counts { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0; border: 0; background: none; color: #fff; }
+.short::after { content: ''; position: absolute; inset: auto 0 0; height: 38%; background: linear-gradient(transparent, #000000b3); pointer-events: none; }
+.short .by { top: 24%; }
+.short-wait { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+.short-top { position: absolute; top: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: center; min-height: 56px; color: #fff; pointer-events: none; text-shadow: 0 1px 3px #000a; }
+.short-top .icon-btn { position: absolute; left: 6px; top: 8px; pointer-events: auto; filter: drop-shadow(0 1px 3px #000a); }
+.short-top strong { font-size: 17px; }
+.short-paused, .short-burst { position: absolute; left: 50%; top: 50%; translate: -50% -50%; pointer-events: none; }
+.short-paused { opacity: .7; filter: drop-shadow(0 2px 6px #000a); }
+.short-burst { color: var(--pink); animation: burst .7s ease-out forwards; }
+@keyframes burst { 0% { scale: .4; opacity: 0; } 30% { scale: 1.15; opacity: 1; } 70% { scale: 1; opacity: 1; } 100% { scale: 1; opacity: 0; } }
+@keyframes short-fade { 0%, 100% { opacity: 0; } 20%, 70% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .short-burst { animation-name: short-fade; } }
+.short .short-sound { position: absolute; left: 6px; top: 64px; z-index: 1; color: #fff; background: #00000073; }
+.short-foot { position: absolute; z-index: 1; left: 12px; right: 76px; bottom: 16px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; pointer-events: none; text-shadow: 0 1px 3px #000c; }
+.short-foot > * { pointer-events: auto; max-width: 100%; }
+.short-foot .author { font-size: 16px; }
+.short-foot .caption { display: flex; flex-direction: column; gap: 2px; padding: 0; border: 0; background: none; color: #fff; text-align: left; font-size: 14px; }
+.short-foot .caption span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; overflow-wrap: anywhere; }
+.short-foot .caption.open { max-height: 40dvh; overflow-y: auto; }
+.short-foot .caption.open span { display: block; white-space: pre-wrap; }
+.short-rail { position: absolute; z-index: 1; right: 6px; bottom: 14px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.short-rail button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-width: 48px; min-height: 40px; padding: 0; border: 0; background: none; color: #fff; font-size: 12px; font-weight: 700; filter: drop-shadow(0 1px 3px #000c); }
+.short-rail button.on { color: var(--pink); }
+.short-rail .reel-icon, .short-top .reel-icon, .short-paused .reel-icon, .short-burst .reel-icon { display: block; overflow: visible; }
+.short-rail .face { position: relative; margin-bottom: 8px; }
+.short-rail .face > button .avatar { border: 2px solid #fff; }
+.short-rail .reel-plus { position: absolute; left: 50%; bottom: -9px; translate: -50% 0; width: 22px; height: 22px; min-width: 0; min-height: 0; border-radius: 50%; background: var(--pink); filter: none; }
+.short-progress { position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; height: 3px; background: #ffffff38; }
+.short-progress i { display: block; width: 0; height: 100%; background: var(--pink); }
+/* Petit téléphone : les boutons se serrent pour ne pas remonter sur le pseudo. */
+@media (max-height: 700px) { .short-rail { gap: 2px; bottom: 8px; } .short-rail button { min-height: 36px; } .short-rail > button .reel-icon { width: 28px; height: 28px; } }
+.reel-comments { min-height: 50dvh; }
+.reel-comments .comments { margin-top: 0; }
 
 /* Publication, Studio */
 .form { display: flex; flex-direction: column; gap: 14px; padding-bottom: 32px; text-align: left; }

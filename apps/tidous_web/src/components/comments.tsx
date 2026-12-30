@@ -10,12 +10,13 @@ type Comment = { id: string; parentId: string | null; authorId: string; author: 
 export const commentReasons: Record<string, string> = { minor: 'Concerne une personne mineure', harassment: 'Insulte ou harcèlement', violence: 'Menace ou violence', spam: 'Spam ou arnaque', other: 'Autre problème' };
 
 /** Commentaires avec réponses, « j'aime », modification, signalement et blocage. */
-export function Comments({ videoId, signedIn, locked, owner }: { videoId: string; signedIn: boolean; locked: boolean; owner: boolean }) {
+export function Comments({ videoId, signedIn, locked, owner, open }: { videoId: string; signedIn: boolean; locked: boolean; owner: boolean; open?: boolean }) {
   const [sort, setSort] = useState<'recent' | 'top'>('recent');
   const [replyTo, setReplyTo] = useState<Comment | null>(null);
   const [editing, setEditing] = useState<Comment | null>(null);
   // Replié, seul le dernier commentaire est montré.
-  const [expanded, setExpanded] = useState(false);
+  // Dans la feuille d'un reel, tous les commentaires sont là d'emblée.
+  const [expanded, setExpanded] = useState(!!open);
   const [reporting, setReporting] = useState<Comment | null>(null);
   const [text, setText] = useState('');
   const input = useRef<HTMLTextAreaElement>(null);
@@ -165,7 +166,7 @@ export function Comments({ videoId, signedIn, locked, owner }: { videoId: string
               {tr('Voir plus de commentaires')}
             </Button>
           )}
-          {items.length > 1 && (
+          {items.length > 1 && !open && (
             <Button variant="text" style={{ alignSelf: 'flex-start' }} onClick={() => setExpanded(!expanded)}>
               {expanded ? tr('Voir moins') : tr('Voir plus')}
             </Button>

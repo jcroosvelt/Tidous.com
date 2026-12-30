@@ -11,7 +11,7 @@ import '../../../core/widgets/ui.dart';
 import '../../stories/data/stories.dart';
 import '../../video/data/video_repository.dart';
 import '../../video/presentation/video_tile.dart';
-import '../../video/presentation/watch_page.dart' show publicUrl;
+import '../../video/presentation/video_actions.dart' show publicUrl;
 import '../data/social.dart';
 
 /// 1 234 → « 1,2 k » : les compteurs tiennent sur une ligne de téléphone.

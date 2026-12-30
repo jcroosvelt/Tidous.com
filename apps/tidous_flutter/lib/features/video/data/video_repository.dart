@@ -202,6 +202,10 @@ class VideoRepository {
   Future<List<Video>> mine() => _list('/v1/videos/mine', Video.fromJson);
   Future<Video> video(String id) async => Video.fromJson(await _get('/v1/videos/$id'));
 
+  /// Fiche d'un reel préparé à l'avance : aucune vue n'est comptée avant qu'il passe à l'écran.
+  Future<Video> peek(String id) async => Video.fromJson(await _get('/v1/videos/$id?peek=true'));
+  Future<void> viewed(String id) => api.dio.post<void>('/v1/videos/$id/view').then((_) {}, onError: (Object _) {});
+
   /// Réserve un envoi puis transfère le fichier. Renvoie l'identifiant de l'envoi.
   Future<String> upload(String kind, PickedFile picked, {void Function(double)? onProgress}) async {
     final file = await _lighter(kind, picked);
@@ -321,6 +325,10 @@ final myVideosProvider = FutureProvider.autoDispose((ref) async {
 final savedProvider = FutureProvider.autoDispose((ref) {
   ref.watch(sessionProvider);
   return ref.watch(videoRepositoryProvider).saved();
+});
+final reelProvider = FutureProvider.autoDispose.family<Video, String>((ref, id) {
+  ref.watch(sessionProvider);
+  return ref.watch(videoRepositoryProvider).peek(id);
 });
 final videoProvider = FutureProvider.autoDispose.family<Video, String>((ref, id) {
   ref.watch(sessionProvider);

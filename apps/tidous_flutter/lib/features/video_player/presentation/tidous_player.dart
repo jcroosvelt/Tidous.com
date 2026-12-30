@@ -365,8 +365,11 @@ class _SeekPainter extends CustomPainter {
 
 /// Logo en haut à droite, tout petit, et pseudo du créateur à droite au milieu de l'image.
 class AuthorOverlay extends StatelessWidget {
-  const AuthorOverlay(this.author, {super.key, this.raised = false, this.logo = true});
+  const AuthorOverlay(this.author, {super.key, this.raised = false, this.logo = true, this.height = 0});
   final String author;
+
+  /// Hauteur du pseudo, de -1 (en haut) à 1 (en bas). Au milieu par défaut.
+  final double height;
 
   /// Commandes affichées : le pseudo monte un peu pour ne pas passer sous les boutons.
   final bool raised;
@@ -386,7 +389,7 @@ class AuthorOverlay extends StatelessWidget {
               child: Opacity(opacity: .92, child: Image.asset('assets/images/logo-horizontal-clair.webp', width: (box.maxWidth * .14).clamp(40.0, 80.0))),
             ),
           Align(
-            alignment: Alignment(1, raised ? -.24 : 0),
+            alignment: Alignment(1, raised ? -.24 : height),
             child: Padding(
               padding: const EdgeInsets.only(right: 8),
               child: Text(

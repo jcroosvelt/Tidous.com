@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
-import { api, ApiError, errorMessage, mediaUrl } from '../lib/api';
+import { buyVideo, downloadVideo, shareVideo } from '../lib/actions';
+import { api, errorMessage } from '../lib/api';
 import { money } from '../lib/format';
 import { isPicture, sameMedia } from '../lib/media';
 import { tr } from '../lib/i18n';
@@ -7,34 +8,24 @@ import { invalidate } from '../lib/query';
 import { go, replace } from '../lib/router';
 import type { Profile } from '../lib/session';
 import { statusLabel, useCurrency, useVideo, type Video } from '../lib/video';
-import { checkout } from '../components/checkout';
 import { Comments } from '../components/comments';
 import { FollowButton } from '../components/follow';
 import { Player, PlayerPlaceholder } from '../components/player';
 import { VideoReportSheet } from '../components/report';
 import { Suggestions } from '../components/suggestions';
+import { ReelsFeed } from './shorts';
 import { AppBar, Avatar, BackButton, Button, Center, Icon, IconButton, Spinner, Tile, toast, Mark } from '../ui/ui';
 import type { IconName } from '../ui/icons';
 
 /** Retient où la lecture s'est arrêtée ; un échec du réseau est sans conséquence. */
 const remember = (id: string, seconds: number) => void api('PUT', `/v1/videos/${id}/position`, { seconds }).catch(() => {});
 
-/** Le fichier est reçu par la page puis remis au navigateur, qui reste sur Tidous. */
-async function saveFile(url: string, photo: boolean): Promise<void> {
-  const response = await fetch(url);
-  if (!response.ok) throw new ApiError(response.status, undefined, undefined);
-  const link = URL.createObjectURL(new Blob([await response.arrayBuffer()], { type: photo ? 'image/jpeg' : 'video/mp4' }));
-  const anchor = document.createElement('a');
-  anchor.href = link;
-  anchor.download = `tidous.${photo ? 'jpg' : 'mp4'}`;
-  anchor.click();
-  setTimeout(() => URL.revokeObjectURL(link), 1000);
-}
-
 /** Lecture d'une vraie publication, par lien signé. */
 export function WatchPage({ id, user }: { id: string; user: Profile | null }) {
   const query = useVideo(id);
   const video = query.data;
+  // Un reel publié s'ouvre dans le défilement vertical ; en traitement ou refusé, la fiche dit où il en est.
+  if (video?.short && video.status === 'published' && !video.isStory && video.group.length <= 1) return <ReelsFeed key={id} first={video} user={user} />;
   return (
     <div class="screen">
       <AppBar leading={<BackButton />} />
@@ -60,41 +51,8 @@ function Publication({ video, user }: { video: Video; user: Profile | null }) {
     }
   };
 
-  // Un abonné télécharge ; les autres sont envoyés vers les offres. C'est le serveur qui décide.
-  const download = async () => {
-    if (!signedIn) return go('/connexion');
-    try {
-      const { url } = await api<{ url: string }>('GET', `/v1/videos/${video.id}/download`);
-      await saveFile(mediaUrl(url)!, photo);
-      toast(tr('Enregistré sur votre appareil.'));
-    } catch (error) {
-      if (error instanceof ApiError && error.code === 'subscription_required') return go('/abonnement');
-      toast(errorMessage(error));
-    }
-  };
-
-  // Copie un lien valable une heure.
-  const share = async () => {
-    try {
-      const { token } = await api<{ token: string }>('POST', `/v1/videos/${video.id}/share`);
-      await navigator.clipboard.writeText(`${window.location.origin}/#/p/${token}`);
-      toast(tr('Lien copié, valable 1 heure.'));
-    } catch (error) {
-      toast(errorMessage(error));
-    }
-  };
-
-  const buy = () => {
-    const sale = video.access === 'paid';
-    checkout({
-      title: sale ? video.title : tr('S’abonner à @{0}', [video.author]),
-      price: sale ? money(video.priceHtg, video.priceUsd, currency) : money(video.subscriptionHtg, video.subscriptionUsd, currency),
-      terms: sale ? tr('Accès à ce contenu, payé une fois.') : tr('Abonnement d’un mois.'),
-      renews: !sale,
-      item: sale ? { kind: 'post', videoId: video.id } : { kind: 'creator', creator: video.author },
-      onPaid: () => invalidate(`video:${video.id}`),
-    });
-  };
+  const download = () => (signedIn ? downloadVideo(video) : go('/connexion'));
+  const buy = () => buyVideo(video, currency, () => invalidate(`video:${video.id}`));
 
   const src = video.playbackUrl ?? (signedIn && !video.locked ? null : video.previewUrl);
   const photoSrc = video.playbackUrl ?? video.previewUrl;
@@ -163,7 +121,7 @@ function Publication({ video, user }: { video: Video; user: Profile | null }) {
         <div class="actions-row">
           {counted('thumb_up', video.likes, tr('J’aime'), 1)}
           {counted('thumb_down', video.dislikes, tr('Je n’aime pas'), -1)}
-          {signedIn && <IconButton class="tonal" icon="reply" size={20} label={tr('Partager')} onClick={() => void share()} />}
+          {signedIn && <IconButton class="tonal" icon="reply" size={20} label={tr('Partager')} onClick={() => void shareVideo(video)} />}
           {signedIn && <IconButton class="tonal" icon={video.saved ? 'bookmark' : 'bookmark_border'} size={20} active={video.saved} label={video.saved ? tr('Enregistré') : tr('Enregistrer')} onClick={() => void act(() => api('PUT', `/v1/videos/${video.id}/saved`, { saved: !video.saved }))} />}
           {signedIn && !video.locked && <IconButton class="tonal" icon="download" size={20} label={tr('Télécharger')} onClick={() => void download()} />}
           <IconButton class="tonal" icon="flag_outlined" size={20} label={tr('Signaler')} onClick={() => (signedIn ? setReporting(true) : go('/connexion'))} />

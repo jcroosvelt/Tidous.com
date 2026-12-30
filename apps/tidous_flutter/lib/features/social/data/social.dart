@@ -86,6 +86,12 @@ class SocialRepository {
 
   Future<List<Video>> videos({String? q, String? author, bool shorts = false}) => _list('/v1/videos', Video.fromJson, {'q': ?q, 'author': ?author, if (shorts) 'shorts': 'true'});
 
+  /// Les reels, page par page ; [before] est le repère rendu par la page précédente.
+  Future<Reels> reels([String? before]) async {
+    final data = await _get('/v1/videos', {'shorts': 'true', 'before': ?before});
+    return (items: [for (final item in data['items'] as List) Video.fromJson(item as Map<String, dynamic>)], next: data['nextBefore'] as String?);
+  }
+
   /// Les plus regardées des 7 derniers jours.
   Future<List<Video>> trending() => _list('/v1/videos', Video.fromJson, {'trending': 'true', 'limit': 6});
 
@@ -115,9 +121,11 @@ final authorVideosProvider = FutureProvider.autoDispose.family<({List<Video> ite
   ref.watch(sessionProvider);
   return ref.watch(socialRepositoryProvider).published(username);
 });
+typedef Reels = ({List<Video> items, String? next});
+
 final shortsProvider = FutureProvider.autoDispose((ref) {
   ref.watch(sessionProvider);
-  return ref.watch(socialRepositoryProvider).videos(shorts: true);
+  return ref.watch(socialRepositoryProvider).reels();
 });
 final trendingProvider = FutureProvider.autoDispose((ref) {
   ref.watch(sessionProvider);

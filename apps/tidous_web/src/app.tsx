@@ -75,7 +75,7 @@ function Page({ path, query, user }: { path: string; query: URLSearchParams; use
     case 'notifications':
       return <NotificationsPage />;
     case 'shorts':
-      return <ShortsPage />;
+      return <ShortsPage user={user} />;
     case 'stories':
       if (!second) break;
       return <StoryPage key={second} author={second} />;

@@ -235,8 +235,9 @@ export class VideosController {
     return { items: rows.map((r) => this.videos.view(r, open)) };
   }
 
+  /** « peek » : préparer le reel suivant sans compter une vue que personne n'a encore faite. */
   @OptionalAuth() @Get('videos/:id')
-  async show(@CurrentUser() user: AuthUser | undefined, @Param('id', ParseUUIDPipe) id: string) {
+  async show(@CurrentUser() user: AuthUser | undefined, @Param('id', ParseUUIDPipe) id: string, @Query('peek') peek?: string) {
     await publishDue(this.db);
     let row = await this.videos.visible(user, id);
     if (row.status === 'processing') {
@@ -246,17 +247,28 @@ export class VideosController {
     const group = await this.group(user, row);
     if (!user) return { ...this.videos.view(row, null), group, myReaction: 0, saved: false, mine: false };
     const open = await this.videos.unlocked(user, [row]);
-    // Une vue par compte, hors auteur, sur un contenu publié réellement ouvert.
-    if (row.status === 'published' && row.ownerId !== user.id && open.has(id)) {
-      row.views = String(Number(row.views) + (await this.videos.addView(user.id, id)));
-      await this.db.insertInto('watch_history').values({ user_id: user.id, video_id: id })
-        .onConflict((c) => c.columns(['user_id', 'video_id']).doUpdateSet({ watched_at: new Date() })).execute();
-    }
+    if (peek !== 'true') row.views = String(Number(row.views) + (await this.watched(user, row, open)));
     // Reprise : ni au tout début, ni quand il ne reste presque rien à voir.
     const at = (await this.db.selectFrom('watch_history').select('position_s').where('user_id', '=', user.id).where('video_id', '=', id).executeTakeFirst())?.position_s ?? 0;
     const resumeAt = at >= 5 && at < Number(row.duration_ms ?? 0) / 1000 - 5 ? at : 0;
     return { ...this.videos.view(row, open, user.id), group, resumeAt, myReaction: await this.videos.myReaction(user.id, id), mine: row.ownerId === user.id,
       saved: Boolean(await this.db.selectFrom('saved_videos').select('video_id').where('user_id', '=', user.id).where('video_id', '=', id).executeTakeFirst()) };
+  }
+
+  /** Le reel préchargé arrive à l'écran : la vue et l'historique comptent à ce moment. */
+  @Post('videos/:id/view') @HttpCode(204)
+  async view(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
+    const row = await this.videos.visible(user, id);
+    await this.watched(user, row, await this.videos.unlocked(user, [row]));
+  }
+
+  /** Une vue par compte, hors auteur, sur un contenu publié réellement ouvert. */
+  private async watched(user: AuthUser, row: { id: string; status: string; ownerId: string }, open: Set<string>) {
+    if (row.status !== 'published' || row.ownerId === user.id || !open.has(row.id)) return 0;
+    const added = await this.videos.addView(user.id, row.id);
+    await this.db.insertInto('watch_history').values({ user_id: user.id, video_id: row.id })
+      .onConflict((c) => c.columns(['user_id', 'video_id']).doUpdateSet({ watched_at: new Date() })).execute();
+    return added;
   }
 
   /** Où le lecteur en est, pour reprendre plus tard. Sans effet hors de l'historique. */

@@ -298,6 +298,14 @@ describe('réactions, commentaires, chaînes, recherche et Shorts', () => {
     expect((await call('GET', '/v1/creators/auteur')).json()).toMatchObject({ followers: 0, followed: false });
   });
 
+  it('ne compte la vue d’un reel préchargé qu’à son passage à l’écran', async () => {
+    await sql.query('DELETE FROM video_views WHERE video_id = $1', [id]);
+    expect((await call('GET', `/v1/videos/${id}?peek=true`, viewer)).json().views).toBe(0);
+    expect((await call('POST', `/v1/videos/${id}/view`, viewer)).statusCode).toBe(204);
+    expect((await call('GET', `/v1/videos/${id}?peek=true`, viewer)).json().views).toBe(1);
+    expect((await call('POST', `/v1/videos/${id}/view`)).statusCode).toBe(401);
+  });
+
   it('cherche sans interpréter les jokers et isole les Shorts', async () => {
     const titles = async (query: string) => (await call('GET', `/v1/videos?${query}`, viewer)).json().items.map((v: { title: string }) => v.title);
     expect(await titles('q=100%25')).toEqual(['Danse 100% verticale']);

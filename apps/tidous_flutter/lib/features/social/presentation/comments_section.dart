@@ -16,9 +16,12 @@ const commentReasons = {'minor': 'Concerne une personne mineure', 'harassment': 
 
 /// Commentaires avec réponses, « j'aime », modification, signalement et blocage.
 class CommentsSection extends ConsumerStatefulWidget {
-  const CommentsSection(this.videoId, {super.key, this.locked = false, this.owner = false});
+  const CommentsSection(this.videoId, {super.key, this.locked = false, this.owner = false, this.open = false});
   final String videoId;
   final bool locked, owner;
+
+  /// Dans la feuille d'un reel, tous les commentaires sont là d'emblée.
+  final bool open;
 
   @override
   ConsumerState<CommentsSection> createState() => _CommentsSectionState();
@@ -31,7 +34,7 @@ class _CommentsSectionState extends ConsumerState<CommentsSection> {
   Comment? _replyTo, _editing;
 
   /// Replié, seul le dernier commentaire est montré.
-  bool _expanded = false;
+  late bool _expanded = widget.open;
 
   @override
   void dispose() {
@@ -254,7 +257,7 @@ class _CommentsSectionState extends ConsumerState<CommentsSection> {
             else if (_latest(data.items) case final last?)
               _tile(last, signedIn),
             if (_expanded && data.more) TextButton(onPressed: () => ref.read(commentsLimitProvider(widget.videoId).notifier).more(), child: Text(tr('Voir plus de commentaires'))),
-            if (data.items.length > 1) TextButton(onPressed: () => setState(() => _expanded = !_expanded), child: Text(_expanded ? tr('Voir moins') : tr('Voir plus'))),
+            if (data.items.length > 1 && !widget.open) TextButton(onPressed: () => setState(() => _expanded = !_expanded), child: Text(_expanded ? tr('Voir moins') : tr('Voir plus'))),
           ],
         ),
       ],
