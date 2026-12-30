@@ -22,13 +22,10 @@ Tests de l'API : `TEST_DATABASE_URL=postgres://… npm test` (la base indiquée 
 
 ## APK et signature
 
-1. Compiler (sur demande seulement), APK universel (ARM et Intel, Android 7 ou plus, plein écran sur Chromebook) :
-   `flutter build apk --release --dart-define=API_URL=https://tidous-api.vercel.app --dart-define=PUBLIC_URL=https://tidous-web.vercel.app`
-2. Signer avec la clé définitive (`apksigner`), ou déposer l'APK dans `releases/` et pousser : le workflow « Signer les APK » le re-signe.
-   Deux fichiers sont remis : Android universel (les deux ARM, 33 Mo) et Intel (`x86_64`, 20 Mo). Ajouter `--split-debug-info=<dossier>` à la compilation, copier l'APK, retirer les autres processeurs
-   (`zip -d android.apk 'lib/x86_64/*'` ; `zip -d intel.apk 'lib/arm64-v8a/*' 'lib/armeabi-v7a/*'`), puis `zipalign -z -f 4` et signer.
-   Ne pas utiliser `--split-per-abi`, qui change le numéro de version d'un fichier à l'autre.
-   Chaque nouvelle version doit augmenter le numéro après « + » dans `pubspec.yaml`.
+1. Compiler (sur demande seulement), un seul APK pour tous les Android (les deux ARM, Android 7 ou plus, environ 33 Mo) :
+   `flutter build apk --release --target-platform android-arm,android-arm64 --split-debug-info=<dossier> --dart-define=API_URL=https://tidous-api.vercel.app --dart-define=PUBLIC_URL=https://tidous-web.vercel.app`
+2. Retirer les processeurs en trop (`zip -d app.apk 'lib/x86_64/*'`), puis `zipalign -z -f 4` et signer avec la clé définitive (`apksigner`), ou déposer l'APK dans `releases/` et pousser : le workflow « Signer les APK » le re-signe.
+   Ne pas utiliser `--split-per-abi`, qui change le numéro de version. Chaque nouvelle version doit augmenter le numéro après « + » dans `pubspec.yaml`.
 3. Secrets GitHub à créer une fois : `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`.
 
 La clé définitive a été créée le 29/12/2026 (alias `tidous`, RSA 4096, valable jusqu'en 2054) et remise au propriétaire. **Ne pas en créer une autre** : une application installée ne se met à jour qu'avec la même clé. Ni la clé ni son mot de passe ne vont dans Git. Empreintes (publiques) :
