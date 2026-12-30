@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks';
+import { ask } from '../components/confirm';
 import { api, errorMessage, sendFile } from '../lib/api';
 import { dayLabel } from '../lib/format';
 import { tr } from '../lib/i18n';
@@ -37,7 +38,7 @@ export function ReleasesPage({ user }: { user: Profile }) {
     setProgress(null);
   };
   const remove = async (id: string) => {
-    if (!window.confirm(tr('Retirer cette version ?'))) return;
+    if (!(await ask(tr('Retirer cette version ?'), tr('Retirer')))) return;
     try {
       await api('DELETE', `/v1/admin/releases/${id}`);
       refresh();

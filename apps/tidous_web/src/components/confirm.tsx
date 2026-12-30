@@ -14,10 +14,41 @@ onConfirmationNeeded(
     }),
 );
 
+/** Une question oui ou non, dans une fenêtre du site plutôt que celle du navigateur. */
+const question = signal<{ text: string; action: string; answer: (yes: boolean) => void } | null>(null);
+export const ask = (text: string, action: string) =>
+  new Promise<boolean>((answer) => {
+    question.set({ text, action, answer });
+  });
+
+function Question({ text, action, answer }: { text: string; action: string; answer: (yes: boolean) => void }) {
+  const finish = (yes: boolean) => {
+    question.set(null);
+    answer(yes);
+  };
+  return (
+    <Modal dialog label={text} onClose={() => finish(false)}>
+      <h3>{text}</h3>
+      <div class="modal-actions">
+        <Button variant="text" onClick={() => finish(false)}>
+          {tr('Annuler')}
+        </Button>
+        <Button onClick={() => finish(true)}>{action}</Button>
+      </div>
+    </Modal>
+  );
+}
+
 /** Avant une action sur l'argent, le serveur redemande le mot de passe. */
 export function Confirm() {
   const answer = useSignal(asked);
-  return answer && <Dialog answer={answer} />;
+  const asking = useSignal(question);
+  return (
+    <>
+      {asking && <Question {...asking} />}
+      {answer && <Dialog answer={answer} />}
+    </>
+  );
 }
 
 function Dialog({ answer }: { answer: (done: boolean) => void }) {
