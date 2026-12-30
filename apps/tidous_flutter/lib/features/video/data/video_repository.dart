@@ -103,7 +103,6 @@ class Video {
       isStory = j['isStory'] as bool? ?? false,
       seen = j['seen'] as bool? ?? false,
       overlayAuthor = j['overlayAuthor'] as bool? ?? false,
-      isShort = j['short'] as bool? ?? false,
       saved = j['saved'] as bool? ?? false,
       mine = j['mine'] as bool? ?? false,
       likes = j['likes'] as int? ?? 0,
@@ -131,9 +130,6 @@ class Video {
 
   /// Le pseudo n'est pas incrusté dans la vidéo : le lecteur l'affiche.
   final bool overlayAuthor;
-
-  /// Vidéo verticale courte, lue au format « reels ».
-  final bool isShort;
 
   final String id, title, description, status, author, visibility;
 
@@ -186,13 +182,6 @@ class VideoRepository {
   Future<List<T>> _list<T>(String path, T Function(Map<String, dynamic>) from) async => [for (final item in (await _get(path))['items'] as List) from(item as Map<String, dynamic>)];
 
   Future<List<Performer>> performers() => _list('/v1/performers', Performer.fromJson);
-  Future<List<Video>> feed() => _list('/v1/videos', Video.fromJson);
-
-  /// Une page du fil, à partir de [before].
-  Future<({List<Video> items, String? next})> page(int limit, [String? before]) async {
-    final data = (await api.dio.get<Map<String, dynamic>>('/v1/videos', queryParameters: {'limit': limit, 'before': ?before})).data!;
-    return (items: [for (final item in data['items'] as List) Video.fromJson(item as Map<String, dynamic>)], next: data['nextBefore'] as String?);
-  }
 
   /// Jeton d'un lien de partage, valable une heure.
   Future<String> share(String id) async => (await api.dio.post<Map<String, dynamic>>('/v1/videos/$id/share')).data!['token'] as String;
@@ -270,7 +259,6 @@ class VideoRepository {
     int? priceHtg,
     int? priceUsd,
     bool story = false,
-    bool reel = false,
     String? groupId,
     String? requestId,
     DateTime? publishAt,
@@ -286,7 +274,6 @@ class VideoRepository {
       'attestRights': true,
       'kind': kind,
       'story': story,
-      if (reel) 'reel': true,
       'groupId': ?groupId,
       'requestId': ?requestId,
       'publishAt': ?publishAt?.toUtc().toIso8601String(),
@@ -306,12 +293,6 @@ class VideoRepository {
 }
 
 final videoRepositoryProvider = Provider((ref) => VideoRepository(ref.watch(apiClientProvider)));
-
-/// Rechargées quand l'utilisateur change.
-final feedProvider = FutureProvider.autoDispose((ref) {
-  ref.watch(sessionProvider);
-  return ref.watch(videoRepositoryProvider).feed();
-});
 
 /// Tant qu'une vidéo est en traitement, la liste se recharge toute seule.
 final myVideosProvider = FutureProvider.autoDispose((ref) async {

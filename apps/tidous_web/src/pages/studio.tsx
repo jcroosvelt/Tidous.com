@@ -39,7 +39,7 @@ export function StudioPage() {
     if (await run(() => api('POST', `/v1/videos/${video.id}/retry`))) toast(tr('Le traitement est relancé.'));
     invalidate('videos:');
   };
-  const count = (icon: 'visibility_outlined' | 'thumb_up_outlined' | 'chat_bubble_outline', label: string, value: number) => (
+  const count = (icon: 'visibility_outlined' | 'favorite_border' | 'chat_bubble_outline', label: string, value: number) => (
     <span title={label}>
       <Icon name={icon} size={16} label={label} />
       {value}
@@ -99,7 +99,7 @@ export function StudioPage() {
                   )}
                   <div class="counts">
                     {count('visibility_outlined', tr('Vues'), v.views)}
-                    {count('thumb_up_outlined', tr('J’aime'), v.likes)}
+                    {count('favorite_border', tr('J’aime'), v.likes)}
                     {count('chat_bubble_outline', tr('Commentaires'), v.comments)}
                     <span style={{ flex: 1 }} />
                     {v.status !== 'removed' && <IconButton icon="edit_outlined" size={20} label={tr('Modifier')} onClick={() => go(`/studio/${v.id}`)} />}

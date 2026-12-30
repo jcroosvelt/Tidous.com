@@ -84,16 +84,17 @@ class SocialRepository {
   Future<Channel> channel(String username) async => Channel.fromJson(await _get('/v1/creators/$username'));
   Future<void> follow(String username, bool follow) => follow ? api.dio.put<void>('/v1/creators/$username/follow') : api.dio.delete<void>('/v1/creators/$username/follow');
 
-  Future<List<Video>> videos({String? q, String? author, bool shorts = false}) => _list('/v1/videos', Video.fromJson, {'q': ?q, 'author': ?author, if (shorts) 'shorts': 'true'});
+  Future<List<Video>> videos({String? q, String? author}) => _list('/v1/videos', Video.fromJson, {'q': ?q, 'author': ?author});
 
-  /// Les reels, page par page ; [before] est le repère rendu par la page précédente.
-  Future<Reels> reels([String? before]) async {
-    final data = await _get('/v1/videos', {'shorts': 'true', 'before': ?before});
+  /// Les publications, page par page ; [before] est le repère rendu par la page précédente.
+  /// [following] : seulement les créateurs suivis ou payés.
+  Future<Reels> posts({bool following = false, String? before, String? q}) async {
+    final data = await _get('/v1/videos', {if (following) 'following': 'true', 'before': ?before, if (q != null && q.isNotEmpty) 'q': q});
     return (items: [for (final item in data['items'] as List) Video.fromJson(item as Map<String, dynamic>)], next: data['nextBefore'] as String?);
   }
 
   /// Les plus regardées des 7 derniers jours.
-  Future<List<Video>> trending() => _list('/v1/videos', Video.fromJson, {'trending': 'true', 'limit': 6});
+  Future<List<Video>> trending() => _list('/v1/videos', Video.fromJson, {'trending': 'true', 'limit': 30});
 
   /// Publications publiques d'un créateur, par pages de 30.
   Future<({List<Video> items, String? next})> published(String username, [String? before]) async {
@@ -123,17 +124,21 @@ final authorVideosProvider = FutureProvider.autoDispose.family<({List<Video> ite
 });
 typedef Reels = ({List<Video> items, String? next});
 
-final shortsProvider = FutureProvider.autoDispose((ref) {
+/// La première page des nouveautés d'Explorer, ou des résultats d'une recherche.
+final explorePostsProvider = FutureProvider.autoDispose.family<Reels, String>((ref, q) {
   ref.watch(sessionProvider);
-  return ref.watch(socialRepositoryProvider).reels();
+  return ref.watch(socialRepositoryProvider).posts(q: q);
+});
+
+final postsProvider = FutureProvider.autoDispose.family<Reels, bool>((ref, following) {
+  ref.watch(sessionProvider);
+  return ref.watch(socialRepositoryProvider).posts(following: following);
 });
 final trendingProvider = FutureProvider.autoDispose((ref) {
   ref.watch(sessionProvider);
   return ref.watch(socialRepositoryProvider).trending();
 });
-final searchProvider = FutureProvider.autoDispose.family<({List<CreatorHit> creators, List<Video> videos}), String>((ref, q) async {
+final searchProvider = FutureProvider.autoDispose.family<List<CreatorHit>, String>((ref, q) {
   ref.watch(sessionProvider);
-  final repository = ref.watch(socialRepositoryProvider);
-  final results = await (repository.creators(q), repository.videos(q: q)).wait;
-  return (creators: q.isEmpty ? <CreatorHit>[] : results.$1, videos: results.$2);
+  return ref.watch(socialRepositoryProvider).creators(q);
 });

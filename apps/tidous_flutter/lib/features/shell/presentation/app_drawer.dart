@@ -16,7 +16,6 @@ class AppDrawer extends ConsumerWidget {
   static const _items = <(String, IconData, String)>[
     ('Accueil', Icons.home_rounded, '/'),
     ('Explorer', Icons.search, '/explorer'),
-    ('Reels', Icons.bolt, '/shorts'),
     ('En direct', Icons.sensors, '/direct'),
     ('Messages', Icons.mail_outline, '/messages'),
     ('Appels', Icons.videocam_outlined, '/appels'),
@@ -32,6 +31,11 @@ class AppDrawer extends ConsumerWidget {
     ('Aide', Icons.help_outline, '/aide'),
     ('Politique de confidentialité', Icons.privacy_tip_outlined, '/confidentialite'),
   ];
+
+  /// Le menu s'ouvre à droite sur le profil.
+  void _close(BuildContext context) => Scaffold.of(context)
+    ..closeDrawer()
+    ..closeEndDrawer();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -67,6 +71,7 @@ class AppDrawer extends ConsumerWidget {
                   for (final (label, icon, path) in [
                     ..._items,
                     if (ref.watch(creatorProvider)) ('Studio', Icons.dashboard_outlined, '/studio'),
+                    if (ref.watch(creatorProvider)) (tr('Mes tarifs'), Icons.sell_outlined, '/tarifs'),
                     if (ref.watch(creatorProvider)) (tr('Mes revenus'), Icons.account_balance_wallet_outlined, '/revenus'),
                     ref.watch(creatorProvider) ? (tr('Nouvelle story'), Icons.motion_photos_on_outlined, '/publier?story=1') : (tr('Devenir créateur'), Icons.badge_outlined, '/publier'),
                     if (profile?.isModerator ?? false) (profile!.isAdmin ? tr('Administration') : tr('Modération'), Icons.verified_user_outlined, '/moderation'),
@@ -78,13 +83,24 @@ class AppDrawer extends ConsumerWidget {
                       leading: Icon(icon, color: path == location ? TidousColors.pink : Colors.white),
                       title: Text(tr(label), style: const TextStyle(color: Colors.white, fontSize: 15)),
                       onTap: () {
-                        Scaffold.of(context).closeDrawer();
+                        _close(context);
                         if (path != location) context.push(path);
                       },
                     ),
                 ],
               ),
             ),
+            if (profile != null)
+              ListTile(
+                dense: true,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 28),
+                leading: const Icon(Icons.share, color: Colors.white),
+                title: Text(tr('Partager le profil'), style: const TextStyle(color: Colors.white, fontSize: 15)),
+                onTap: () {
+                  shareProfile(context, profile.username);
+                  _close(context);
+                },
+              ),
             Padding(
               padding: const EdgeInsets.all(12),
               child: FilledButton.tonalIcon(

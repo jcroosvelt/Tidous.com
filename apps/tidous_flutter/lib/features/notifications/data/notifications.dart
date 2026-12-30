@@ -58,18 +58,18 @@ String notificationPath(String kind, String? actor, String? videoId) => switch (
   _ => videoId == null ? '/notifications' : '/video/$videoId',
 };
 
-typedef Inbox = ({List<AppNotification> items, bool more, int unread, int unreadMessages});
+typedef Inbox = ({List<AppNotification> items, bool more, int unread, int unreadMessages, Map<String, int> kinds});
 
 /// Les avis plus anciens que ceux déjà affichés.
-Future<({List<AppNotification> items, bool more})> olderNotifications(ApiClient api, List<AppNotification> shown) async {
-  final data = (await api.dio.get<Map<String, dynamic>>('/v1/notifications', queryParameters: {'limit': (shown.length + 50).clamp(1, 500)})).data!;
+Future<({List<AppNotification> items, bool more})> olderNotifications(ApiClient api, List<AppNotification> shown, [String? category]) async {
+  final data = (await api.dio.get<Map<String, dynamic>>('/v1/notifications', queryParameters: {'limit': (shown.length + 50).clamp(1, 500), 'category': ?category})).data!;
   final items = [for (final item in data['items'] as List) AppNotification.fromJson(item as Map<String, dynamic>)].where((n) => n.at.isBefore(shown.last.at)).toList();
   return (items: items, more: (data['more'] as bool? ?? false) && items.isNotEmpty);
 }
 
 /// Rechargée toutes les 20 s tant qu'un écran l'affiche.
 final inboxProvider = FutureProvider.autoDispose<Inbox>((ref) async {
-  const empty = (items: <AppNotification>[], more: false, unread: 0, unreadMessages: 0);
+  const empty = (items: <AppNotification>[], more: false, unread: 0, unreadMessages: 0, kinds: <String, int>{});
   if (ref.watch(sessionProvider).value == null) return empty;
   Timer? timer;
   ref.onDispose(() => timer?.cancel());
@@ -77,5 +77,12 @@ final inboxProvider = FutureProvider.autoDispose<Inbox>((ref) async {
   if (data['unread'] == null) return empty;
   // Une relecture peut avoir remplacé celle-ci pendant l'attente : elle ne programme alors rien.
   if (ref.mounted) timer = Timer(const Duration(seconds: 60), ref.invalidateSelf);
-  return (items: [for (final item in data['items'] as List) AppNotification.fromJson(item as Map<String, dynamic>)], more: data['more'] as bool? ?? false, unread: data['unread'] as int, unreadMessages: data['unreadMessages'] as int);
+  return (items: [for (final item in data['items'] as List) AppNotification.fromJson(item as Map<String, dynamic>)], more: data['more'] as bool? ?? false, unread: data['unread'] as int, unreadMessages: data['unreadMessages'] as int, kinds: {for (final MapEntry(:key, :value) in (data['unreadKinds'] as Map? ?? const {}).entries) key as String: value as int});
+});
+
+/// Les avis d'une seule catégorie : abonnés, « j'aime », commentaires ou autres.
+final categoryProvider = FutureProvider.autoDispose.family<({List<AppNotification> items, bool more}), String>((ref, category) async {
+  ref.watch(sessionProvider);
+  final data = (await ref.watch(apiClientProvider).dio.get<Map<String, dynamic>>('/v1/notifications', queryParameters: {'category': category})).data!;
+  return (items: [for (final item in data['items'] as List) AppNotification.fromJson(item as Map<String, dynamic>)], more: data['more'] as bool? ?? false);
 });

@@ -6,17 +6,17 @@ import '../../../app/theme/color_tokens.dart';
 import '../../../core/i18n/i18n.dart';
 import '../../../core/network/api_error.dart';
 import '../../../core/widgets/loading.dart';
+import '../../../core/widgets/reel_icon.dart';
 import '../../../core/widgets/ui.dart';
 import '../../auth/presentation/session_provider.dart';
-import '../../billing/data/billing.dart';
-import '../../home/presentation/home_page.dart';
+import '../../shell/presentation/app_drawer.dart';
 import '../../shell/presentation/nav_bar.dart';
 import '../../social/data/social.dart';
 import '../../social/presentation/profile_widgets.dart';
+import '../../stories/data/stories.dart';
 import '../../video/data/video_repository.dart';
-import 'picture_picker.dart';
 
-/// Son propre profil : ses publications, ses compteurs et les raccourcis de gestion.
+/// Son propre profil : ses compteurs, ses publications, ses enregistrements. Le menu est en haut à droite.
 class ChannelPage extends ConsumerStatefulWidget {
   const ChannelPage({super.key});
 
@@ -27,51 +27,72 @@ class ChannelPage extends ConsumerStatefulWidget {
 class _ChannelPageState extends ConsumerState<ChannelPage> {
   String? _tab;
 
+  Widget _stat(int? value, String label) => SizedBox(
+    width: 96,
+    child: Column(
+      children: [
+        Text(value == null ? '–' : compact(value), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+        Text(label, textAlign: TextAlign.center, style: const TextStyle(color: TidousColors.muted, fontSize: 12)),
+      ],
+    ),
+  );
+
+  Widget _ghost(String label, String path) => FilledButton(
+    style: FilledButton.styleFrom(backgroundColor: TidousColors.surfaceHigh, minimumSize: const Size(0, 36), padding: const EdgeInsets.symmetric(horizontal: 14)),
+    onPressed: () => context.push(path),
+    child: Text(label),
+  );
+
+  Widget _pill(String key, String label, String current) => Semantics(
+    button: true,
+    selected: current == key,
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => setState(() => _tab = key),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(width: 3, color: current == key ? TidousColors.pink : Colors.transparent)),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(color: current == key ? Colors.white : TidousColors.muted, fontWeight: current == key ? FontWeight.w700 : FontWeight.w500),
+        ),
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final profile = ref.watch(sessionProvider).value;
     if (profile == null) return const Scaffold();
     final creator = ref.watch(creatorProvider);
     final channel = ref.watch(channelProvider(profile.username)).value;
-    final currency = ref.watch(currencyProvider).value ?? 'USD';
-    final price = channel?.subscriptionUsd == null ? null : money(channel!.subscriptionHtg, channel.subscriptionUsd, currency);
-    final tabs = <ProfileTab>[
-      if (creator) ...[
-        (key: 'all', icon: Icons.grid_on, label: tr('Publications')),
-        (key: 'videos', icon: Icons.movie_outlined, label: tr('Vidéos')),
-        (key: 'shorts', icon: Icons.smart_display_outlined, label: tr('Reels')),
-        (key: 'photos', icon: Icons.photo, label: tr('Photos')),
-        (key: 'stories', icon: Icons.motion_photos_on_outlined, label: tr('Stories')),
-      ],
-      (key: 'saved', icon: Icons.bookmark_border, label: tr('Enregistrés')),
-      (key: 'about', icon: Icons.info_outline, label: tr('À propos')),
-    ];
-    final current = _tab ?? tabs.first.key;
+    final story = ref.watch(storiesProvider).value?[profile.username] != null;
+    // Seul un créateur publie : les autres comptes n'ont que leurs enregistrements.
+    final current = creator ? (_tab ?? 'posts') : 'saved';
+    final videos = ref.watch(current == 'saved' ? savedProvider : myVideosProvider);
 
     Widget content() {
-      if (current == 'about') return ProfileAbout(bio: profile.bio, channel: channel, price: price);
-      final videos = ref.watch(current == 'saved' ? savedProvider : myVideosProvider);
       if (videos.value case final all?) {
-        if (current == 'saved') return ProfileGrid(all);
-        final listed = [
-          for (final v in all)
-            // Une publication à plusieurs médias n'a qu'une vignette.
-            if (current == 'stories'
-                ? v.isStory
-                : !v.isStory &&
-                      (v.groupCount < 2 || v.group.isEmpty || v.group.first.id == v.id) &&
-                      switch (current) {
-                        'videos' => v.kind == 'video' && !v.isShort,
-                        'shorts' => v.isShort,
-                        'photos' => v.kind == 'photo',
-                        _ => true,
-                      })
-              v,
-        ];
+        if (current == 'saved') {
+          return all.isEmpty
+              ? SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.all(32),
+                    child: Text(tr('Aucune publication enregistrée.'), textAlign: TextAlign.center),
+                  ),
+                )
+              : ProfileGrid(all);
+        }
         return ProfileGrid(
-          listed,
+          // Une publication à plusieurs médias n'a qu'une vignette ; les stories ont leur cercle.
+          [
+            for (final v in all)
+              if (!v.isStory && (v.groupCount < 2 || v.group.isEmpty || v.group.first.id == v.id)) v,
+          ],
           mine: true,
-          empty: FilledButton(onPressed: () => context.push(current == 'stories' ? '/publier?story=1' : '/publier'), child: Text(tr('Publier'))),
+          empty: FilledButton(onPressed: () => context.push('/publier'), child: Text(tr('Publier'))),
         );
       }
       return SliverToBoxAdapter(
@@ -83,6 +104,26 @@ class _ChannelPageState extends ConsumerState<ChannelPage> {
     }
 
     return Scaffold(
+      endDrawer: const AppDrawer(),
+      appBar: AppBar(
+        automaticallyImplyLeading: false,
+        centerTitle: true,
+        // Un espace à gauche, de la largeur du menu, garde le pseudo au milieu.
+        leading: const SizedBox(),
+        title: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 6,
+          children: [
+            Flexible(child: Text('@${profile.username}', overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700))),
+            if (channel?.verified ?? false) Icon(Icons.verified, size: 16, color: TidousColors.pink, semanticLabel: tr('Identité vérifiée')),
+          ],
+        ),
+        actions: [
+          Builder(
+            builder: (context) => IconButton(tooltip: tr('Menu'), icon: const ReelIcon(ReelGlyph.menu, size: 26, shadow: false), onPressed: () => Scaffold.of(context).openEndDrawer()),
+          ),
+        ],
+      ),
       bottomNavigationBar: const TidousNavBar(current: '/chaine'),
       body: Center(
         child: ConstrainedBox(
@@ -90,72 +131,49 @@ class _ChannelPageState extends ConsumerState<ChannelPage> {
           child: CustomScrollView(
             slivers: [
               SliverToBoxAdapter(
-                child: ProfileTop(
-                  username: profile.username,
-                  displayName: profile.displayName,
-                  bio: profile.bio,
-                  channel: channel,
-                  left: coverButton(tr('Retour'), Icons.arrow_back, () => context.go('/')),
-                  right: coverButton(tr('Paramètres'), Icons.settings_outlined, () => context.push('/parametres')),
-                  coverPicker: creator ? PicturePicker(profile.username, 'banner', onChanged: () => setState(() {})) : null,
-                  avatarPicker: creator ? PicturePicker(profile.username, 'avatar', onChanged: () => setState(() {})) : null,
-                  actions: [
-                    FilledButton(
-                      style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 14)),
-                      onPressed: () => context.push('/profil'),
-                      child: Text(tr('Modifier mon profil')),
+                child: Column(
+                  spacing: 12,
+                  children: [
+                    const SizedBox(),
+                    GestureDetector(
+                      onTap: story ? () => context.push('/stories/${profile.username}') : null,
+                      child: Container(
+                        padding: const EdgeInsets.all(3),
+                        decoration: const BoxDecoration(shape: BoxShape.circle, color: TidousColors.pink),
+                        child: CircleAvatar(
+                          radius: 46,
+                          backgroundColor: TidousColors.background,
+                          child: Avatar(profile.displayName, username: profile.username, radius: 43),
+                        ),
+                      ),
                     ),
-                    // Seul un créateur vérifié a un studio et des tarifs : le serveur refuse les autres.
-                    if (creator) ...[
-                      FilledButton.tonal(style: quietButton, onPressed: () => context.push('/studio'), child: Text(tr('Studio'))),
-                      IconButton.filledTonal(style: quietIconButton, tooltip: tr('Mes tarifs'), icon: const Icon(Icons.sell_outlined, size: 20), onPressed: () => context.push('/tarifs')),
-                    ],
-                    IconButton.filledTonal(
-                      style: quietIconButton,
-                      tooltip: tr('Partager le profil'),
-                      icon: const Icon(Icons.share, size: 20),
-                      onPressed: () => shareProfile(context, profile.username),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [_stat(channel?.followers, tr('abonnés')), _stat(channel?.following, tr('suivis')), _stat(channel?.likes, tr('j’aime'))],
+                    ),
+                    if (profile.bio.isNotEmpty) Padding(padding: const EdgeInsets.symmetric(horizontal: 24), child: Text(profile.bio, textAlign: TextAlign.center)),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: Wrap(
+                        alignment: WrapAlignment.center,
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          _ghost(tr('Modifier le profil'), '/profil'),
+                          // Seul un créateur vérifié a un studio et des revenus : le serveur refuse les autres.
+                          if (creator) ...[_ghost(tr('Studio'), '/studio'), _ghost(tr('Mes revenus'), '/revenus')],
+                        ],
+                      ),
+                    ),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      spacing: 48,
+                      children: [if (creator) _pill('posts', tr('Publications'), current), _pill('saved', tr('Enregistrés'), current)],
                     ),
                   ],
                 ),
               ),
-              if (creator)
-                SliverToBoxAdapter(
-                  child: Card(
-                    color: TidousColors.surface,
-                    margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                    child: Padding(
-                      padding: const EdgeInsets.all(10),
-                      child: Row(
-                        spacing: 8,
-                        children: [
-                          Avatar(profile.displayName, username: profile.username, radius: 20),
-                          Expanded(
-                            child: OutlinedButton(
-                              style: OutlinedButton.styleFrom(alignment: Alignment.centerLeft, foregroundColor: TidousColors.muted),
-                              onPressed: () => context.push('/publier'),
-                              child: Text(tr('Quoi de neuf ?')),
-                            ),
-                          ),
-                          IconButton.filledTonal(
-                            style: quietIconButton,
-                            tooltip: tr('Publier'),
-                            icon: const Icon(Icons.add_photo_alternate_outlined, size: 20),
-                            onPressed: () => context.push('/publier'),
-                          ),
-                          IconButton.filledTonal(
-                            style: quietIconButton,
-                            tooltip: tr('Ajouter une story'),
-                            icon: const Icon(Icons.motion_photos_on_outlined, size: 20),
-                            onPressed: () => context.push('/publier?story=1'),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              const SliverPadding(padding: EdgeInsets.only(top: 10)),
-              ProfileTabs(tabs: tabs, current: current, onSelect: (key) => setState(() => _tab = key)),
+              const SliverPadding(padding: EdgeInsets.only(top: 4)),
               content(),
             ],
           ),

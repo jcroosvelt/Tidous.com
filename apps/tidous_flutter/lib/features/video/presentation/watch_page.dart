@@ -18,8 +18,7 @@ import '../../video_player/data/media.dart';
 import '../../video_player/presentation/tidous_player.dart';
 import '../data/video_repository.dart';
 import 'report_sheet.dart';
-import '../../shorts/presentation/shorts_page.dart';
-import 'suggestions.dart';
+import '../../feed/presentation/feed_page.dart';
 import 'video_actions.dart';
 
 export 'video_actions.dart' show publicUrl, saverProvider;
@@ -71,9 +70,9 @@ class WatchPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Un reel publié s'ouvre dans le défilement vertical ; en traitement ou refusé, la fiche dit où il en est.
-    final reel = ref.watch(videoProvider(id)).value;
-    if (reel != null && reel.isShort && reel.status == 'published' && !reel.isStory && reel.group.length <= 1) return ShortsPage(key: ValueKey('reel-$id'), first: reel);
+    // Publiée, elle s'ouvre en plein écran dans le fil ; en traitement ou refusée, la fiche dit où elle en est.
+    final post = ref.watch(videoProvider(id)).value;
+    if (post != null && post.status == 'published' && !post.isStory) return FeedPage(key: ValueKey('fil-$id'), first: post);
     final signedIn = ref.watch(sessionProvider).value != null;
     final currency = ref.watch(currencyProvider).value ?? 'USD';
     return Scaffold(
@@ -94,13 +93,12 @@ class WatchPage extends ConsumerWidget {
                   _Photo(video.playbackUrl ?? video.previewUrl)
                 else if (video.playbackUrl ?? (signedIn && !video.locked ? null : video.previewUrl) case final url? when isPicture(url))
                   // Aperçu animé d'une vidéo verrouillée, ou montrée à un visiteur.
-                  _Still(url, reel: video.isShort, marked: video.overlayAuthor)
+                  _Still(url, marked: video.overlayAuthor)
                 else if (video.playbackUrl ?? (signedIn && !video.locked ? null : video.previewUrl) case final url?)
                   TidousPlayer(
                     url,
                     key: ValueKey(sameMedia(url)),
                     author: video.overlayAuthor ? video.author : null,
-                    reel: video.isShort,
                     start: video.resumeAt,
                     onPosition: signedIn && video.playbackUrl != null ? _keep(ref, video.id) : null,
                     viewer: ref.watch(sessionProvider).value?.username,
@@ -244,7 +242,6 @@ class WatchPage extends ConsumerWidget {
                         ),
                       if (video.description.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 12), child: Text(video.description)),
                       if (video.status == 'published') CommentsSection(video.id, locked: video.locked, owner: video.mine),
-                      if (video.status == 'published') Suggestions(video.id, key: ValueKey('suite-${video.id}')),
                     ],
                   ),
                 ),
@@ -257,9 +254,8 @@ class WatchPage extends ConsumerWidget {
 
 /// Image d'attente d'une vidéo, dans le même cadre que le lecteur.
 class _Still extends StatelessWidget {
-  const _Still(this.url, {required this.reel, required this.marked});
+  const _Still(this.url, {required this.marked});
   final String url;
-  final bool reel;
 
   /// L'aperçu d'une vidéo n'a pas de logo incrusté : il est posé dessus.
   final bool marked;
@@ -267,7 +263,7 @@ class _Still extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) => Container(
-      height: playerHeight(context, box.maxWidth, reel: reel),
+      height: playerHeight(context, box.maxWidth),
       color: Colors.black,
       child: Stack(
         alignment: Alignment.topRight,

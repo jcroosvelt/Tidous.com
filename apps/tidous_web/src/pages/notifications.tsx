@@ -51,7 +51,7 @@ const ORDERS = ['request', 'quote', 'request_paid', 'request_declined', 'deliver
 
 function iconOf(kind: string): IconName {
   if (ORDERS.includes(kind)) return 'photo_camera_outlined';
-  const icons: Record<string, IconName> = { follow: 'person_add_alt', comment: 'chat_bubble_outline', like: 'thumb_up_outlined', published: 'check_circle_outline', rejected: 'block', removed: 'block', new_story: 'motion_photos_on_outlined', live: 'sensors', renewed: 'autorenew', renewal_failed: 'autorenew', expiring: 'autorenew', server_error: 'info_outline', support_reply: 'mail_outline' };
+  const icons: Record<string, IconName> = { follow: 'person_add_alt', comment: 'chat_bubble_outline', like: 'favorite_border', published: 'check_circle_outline', rejected: 'block', removed: 'block', new_story: 'motion_photos_on_outlined', live: 'sensors', renewed: 'autorenew', renewal_failed: 'autorenew', expiring: 'autorenew', server_error: 'info_outline', support_reply: 'mail_outline' };
   return icons[kind] ?? 'movie_outlined';
 }
 

@@ -11,7 +11,7 @@ import 'content.dart';
 import 'device_identity.dart';
 import 'e2ee.dart';
 
-typedef Conversation = ({String id, String username, String displayName, String last, DateTime lastAt, int unread});
+typedef Conversation = ({String id, String username, String displayName, String last, DateTime lastAt, int unread, bool mine, MessageContent? content});
 typedef Message = ({String id, bool mine, MessageContent? content, DateTime at, bool read});
 typedef Thread = ({String userId, String username, String displayName, bool blocked, bool iBlocked, bool canWrite, bool gone, List<DeviceKey> devices, bool more, List<Message> items});
 
@@ -32,17 +32,23 @@ class MessagingRepository {
     return clear == null ? null : MessageContent.decode(clear);
   }
 
-  Future<List<Conversation>> conversations() async => [
-    for (final j in ((await _get('/v1/conversations'))['items'] as List).cast<Map<String, dynamic>>())
-      (
+  Future<List<Conversation>> conversations(String? myUserId) async {
+    final list = <Conversation>[];
+    for (final j in ((await _get('/v1/conversations'))['items'] as List).cast<Map<String, dynamic>>()) {
+      final content = await _read(j, j['id'] as String);
+      list.add((
         id: j['id'] as String,
         username: j['username'] as String,
         displayName: j['displayName'] as String,
-        last: (await _read(j, j['id'] as String))?.preview ?? tr('Message chiffré'),
+        last: content?.preview ?? tr('Message chiffré'),
         lastAt: DateTime.parse(j['lastAt'] as String).toLocal(),
         unread: j['unread'] as int,
-      ),
-  ];
+        mine: j['senderId'] == myUserId,
+        content: content,
+      ));
+    }
+    return list;
+  }
 
   Future<String> start(String username) async => (await api.dio.post<Map<String, dynamic>>('/v1/conversations', data: {'username': username})).data!['id'] as String;
 
@@ -76,11 +82,11 @@ class MessagingRepository {
   }
 
   /// Chiffre le son, le dépose, puis envoie le message qui en contient la clé.
-  Future<void> sendAudio(String id, Thread thread, String myUserId, List<int> bytes, {required String mime, required int seconds}) async {
+  Future<void> sendAudio(String id, Thread thread, String myUserId, List<int> bytes, {required String mime, required int seconds, List<int>? wave}) async {
     if (!thread.devices.any((d) => d.userId == thread.userId)) throw const RecipientNotReady();
     final sealed = await sealAudio(bytes);
     final audio = (await api.dio.post<Map<String, dynamic>>('/v1/conversations/$id/audio', data: {'data': sealed.data})).data!['id'] as String;
-    await send(id, thread, myUserId, MessageContent.audio(audioId: audio, audioKey: sealed.key, mime: mime, seconds: seconds));
+    await send(id, thread, myUserId, MessageContent.audio(audioId: audio, audioKey: sealed.key, mime: mime, seconds: seconds, wave: wave));
   }
 
   Future<Uint8List> audio(String conversationId, MessageContent content) async =>
@@ -99,8 +105,8 @@ class RecipientNotReady implements Exception {
 
 final messagingRepositoryProvider = Provider((ref) => MessagingRepository(ref.watch(apiClientProvider), ref.watch(deviceIdentityProvider.future)));
 final conversationsProvider = FutureProvider.autoDispose((ref) {
-  ref.watch(sessionProvider);
-  return ref.watch(messagingRepositoryProvider).conversations();
+  final me = ref.watch(sessionProvider).value?.id;
+  return ref.watch(messagingRepositoryProvider).conversations(me);
 });
 final threadLimitProvider = NotifierProvider.autoDispose.family<ListLimit, int, String>((_) => ListLimit(100));
 

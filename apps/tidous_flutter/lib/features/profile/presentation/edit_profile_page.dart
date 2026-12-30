@@ -5,6 +5,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/widgets/ui.dart';
 import '../../../core/network/api_error.dart';
+import '../../../core/widgets/pictures.dart';
+import '../../../app/theme/color_tokens.dart';
+import '../../creator_channel/presentation/picture_picker.dart';
+import '../../video/data/video_repository.dart';
 import '../../auth/presentation/session_provider.dart';
 import '../data/profile_repository.dart';
 
@@ -53,6 +57,30 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
       child: ListView(
         padding: const EdgeInsets.all(24),
         children: [
+          // Seul un créateur a une photo et une bannière.
+          if (ref.watch(creatorProvider)) ...[
+            SizedBox(
+              height: 178,
+              child: Stack(
+                children: [
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: 0,
+                    height: 130,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(16),
+                      child: ColoredBox(color: TidousColors.surfaceHigh, child: Picture(_current.username, 'banner')),
+                    ),
+                  ),
+                  Positioned(right: 8, top: 82, child: PicturePicker(_current.username, 'banner', onChanged: () => setState(() {}))),
+                  Positioned(left: 16, bottom: 0, child: Avatar(_current.displayName, username: _current.username, radius: 46)),
+                  Positioned(left: 86, bottom: 0, child: PicturePicker(_current.username, 'avatar', onChanged: () => setState(() {}))),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+          ],
           TextFormField(
             controller: _name,
             maxLength: 60,

@@ -60,7 +60,7 @@ class _PublicChannelPageState extends ConsumerState<PublicChannelPage> {
     });
     if (!done || !mounted) return;
     // Ses publications disparaissent partout.
-    ref.invalidate(feedProvider);
+    ref.invalidate(postsProvider);
     ref.invalidate(channelProvider(username));
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('@{0} est bloqué : vous ne verrez plus ses publications ni ses messages.', [username]))));
     context.go('/');
@@ -108,15 +108,13 @@ class _PublicChannelPageState extends ConsumerState<PublicChannelPage> {
     final tabs = <ProfileTab>[
       (key: 'all', icon: Icons.grid_on, label: tr('Publications')),
       (key: 'videos', icon: Icons.movie_outlined, label: tr('Vidéos')),
-      (key: 'shorts', icon: Icons.smart_display_outlined, label: tr('Reels')),
       (key: 'photos', icon: Icons.photo, label: tr('Photos')),
       (key: 'about', icon: Icons.info_outline, label: tr('À propos')),
     ];
     final listed = [
       for (final v in videos)
         if (switch (_tab) {
-          'videos' => v.kind == 'video' && !v.isShort,
-          'shorts' => v.isShort,
+          'videos' => v.kind == 'video',
           'photos' => v.kind == 'photo',
           _ => true,
         })

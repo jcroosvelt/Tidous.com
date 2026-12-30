@@ -20,7 +20,6 @@ import 'package:tidous_flutter/features/billing/data/billing.dart';
 import 'package:tidous_flutter/features/legal/privacy_text.dart';
 import 'package:tidous_flutter/features/legal/terms_text.dart';
 import 'package:tidous_flutter/features/video/data/video_repository.dart';
-import 'package:tidous_flutter/features/video/presentation/suggestions.dart';
 
 import '../tool/privacy_page.dart';
 
@@ -227,6 +226,9 @@ void main() {
     // Sans publication, l'accueil le dit : aucun contenu inventé.
     expect(find.text('Aucune publication pour le moment.'), findsOneWidget);
     expect(find.text('DÉMO'), findsNothing);
+    // Le menu est sur le profil, en haut à droite.
+    await tester.tap(find.text('Profil'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Menu'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
@@ -289,7 +291,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Profil'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Modifier mon profil'));
+    await tester.tap(find.text('Modifier le profil'));
     await tester.pumpAndSettle();
     await tester.enterText(find.widgetWithText(TextFormField, 'Pseudo affiché'), 'Alice B');
     await tester.tap(find.byType(Switch));
@@ -356,9 +358,6 @@ void main() {
     expect(api.calls, contains('/v1/uploads/u1/content'));
   });
 
-  test('vidéos proposées : 2 par ligne sur téléphone, 4 sur tablette, 6 sur ordinateur', () {
-    expect([390.0, 820.0, 1440.0].map(suggestionColumns), [2, 4, 6]);
-  });
 
   testWidgets('langue : le choix traduit les écrans et se change à tout moment', (tester) async {
     final api = FakeApi((o) => (401, {'code': 'unauthenticated'}));

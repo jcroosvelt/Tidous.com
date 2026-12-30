@@ -110,7 +110,7 @@ class StudioPage extends ConsumerWidget {
                 children: [
                   Icon(Icons.visibility_outlined, size: 16, color: TidousColors.muted, semanticLabel: tr('Vues')),
                   Text(' ${v.views}   ', style: const TextStyle(color: TidousColors.muted)),
-                  Icon(Icons.thumb_up_outlined, size: 16, color: TidousColors.muted, semanticLabel: tr('J’aime')),
+                  Icon(Icons.favorite_border, size: 16, color: TidousColors.muted, semanticLabel: tr('J’aime')),
                   Text(' ${v.likes}   ', style: const TextStyle(color: TidousColors.muted)),
                   Icon(Icons.chat_bubble_outline, size: 16, color: TidousColors.muted, semanticLabel: tr('Commentaires')),
                   Text(' ${v.comments}', style: const TextStyle(color: TidousColors.muted)),

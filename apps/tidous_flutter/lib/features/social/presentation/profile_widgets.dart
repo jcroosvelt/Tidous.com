@@ -237,9 +237,9 @@ class ProfileGrid extends StatelessWidget {
       builder: (context, constraints) => SliverGrid.builder(
         gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: constraints.crossAxisExtent >= 900 ? 5 : (constraints.crossAxisExtent >= 600 ? 4 : 3),
-          mainAxisSpacing: 2,
-          crossAxisSpacing: 2,
-          childAspectRatio: 4 / 5,
+          mainAxisSpacing: 1.5,
+          crossAxisSpacing: 1.5,
+          childAspectRatio: 3 / 4,
         ),
         itemCount: videos.length,
         itemBuilder: (context, i) => _Cell(videos[i], mine: mine),

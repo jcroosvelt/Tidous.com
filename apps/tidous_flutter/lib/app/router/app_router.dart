@@ -23,7 +23,7 @@ import '../../features/help/help_page.dart';
 import '../../features/support/support_page.dart';
 import '../../features/legal/legal_pages.dart';
 import '../../features/discovery/presentation/explore_page.dart';
-import '../../features/home/presentation/home_page.dart';
+import '../../features/feed/presentation/feed_page.dart';
 import '../../features/library/presentation/history_page.dart';
 import '../../features/studio/presentation/studio_page.dart';
 import '../../features/communication/data/communication.dart';
@@ -42,7 +42,6 @@ import '../../features/settings/presentation/account_pages.dart';
 import '../../features/settings/presentation/sessions_page.dart';
 import '../../features/settings/presentation/settings_page.dart';
 import '../../features/shell/presentation/splash_page.dart';
-import '../../features/shorts/presentation/shorts_page.dart';
 import '../../features/social/presentation/public_channel_page.dart';
 import '../../features/studio/presentation/statistics_page.dart';
 import '../../features/video/presentation/audit_page.dart';
@@ -107,7 +106,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/conditions', builder: (_, _) => const Narrow(LegalPage(terms: true))),
       GoRoute(
         path: '/',
-        builder: (_, _) => const AgeGate(child: HomePage()),
+        builder: (_, state) {
+          final following = state.uri.queryParameters['onglet'] == 'abonnements';
+          return AgeGate(
+            child: FeedPage(key: ValueKey('fil-$following'), following: following),
+          );
+        },
       ),
       GoRoute(
         path: '/connexion',
@@ -160,9 +164,15 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/icone', builder: (_, _) => const Narrow(IconPage())),
       GoRoute(path: '/p/:token', builder: (_, state) => SharedPage(state.pathParameters['token']!)),
       GoRoute(path: '/enregistres', builder: (_, _) => const Narrow(SavedPage())),
-      GoRoute(path: '/notifications', builder: (_, _) => const Narrow(NotificationsPage())),
+      GoRoute(
+        path: '/notifications',
+        builder: (_, state) {
+          final category = state.uri.queryParameters['type'];
+          return Narrow(NotificationsPage(key: ValueKey(category), category: const {'follows', 'likes', 'comments', 'others'}.contains(category) ? category : null));
+        },
+      ),
       GoRoute(path: '/moderation', builder: (_, _) => const Narrow(ModerationPage(), width: 900)),
-      GoRoute(path: '/shorts', builder: (_, _) => const ShortsPage()),
+      GoRoute(path: '/shorts', builder: (_, _) => const FeedPage()),
       GoRoute(path: '/direct', builder: (_, _) => const Narrow(LiveListPage())),
       GoRoute(
         path: '/direct/:id',

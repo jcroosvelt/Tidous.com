@@ -15,9 +15,7 @@ String clock(Duration d) => '${d.inMinutes.toString().padLeft(2, '0')}:${(d.inSe
 
 /// Lecteur Tidous : commandes dessinées pour l'application, plein écran compris.
 class TidousPlayer extends StatefulWidget {
-  /// Format vertical des reels ; sinon le format 16:9 des vidéos.
-  final bool reel;
-  const TidousPlayer(this.url, {this.reel = false, this.start = Duration.zero, this.onPosition, super.key, this.viewer, this.author, this.onDownload});
+  const TidousPlayer(this.url, {this.start = Duration.zero, this.onPosition, super.key, this.viewer, this.author, this.onDownload});
 
   /// Où reprendre la lecture, et ce qui reçoit la position pour y revenir plus tard (en secondes).
   final Duration start;
@@ -124,19 +122,18 @@ class _TidousPlayerState extends State<TidousPlayer> {
         ),
       );
     }
-    // Format 16:9 des vidéos, sur toute la largeur ; format vertical « reels » pour un Short.
+    // Format 16:9, sur toute la largeur.
     return LayoutBuilder(
       builder: (context, box) => SizedBox(
-        height: playerHeight(context, box.maxWidth, reel: widget.reel),
+        height: playerHeight(context, box.maxWidth),
         child: _Surface(_controller, viewer: widget.viewer, author: widget.author, fullscreen: false, onFullscreen: _fullscreen, onDownload: widget.onDownload),
       ),
     );
   }
 }
 
-/// Hauteur du cadre : 16:9 pour une vidéo, vertical pour un reel.
-double playerHeight(BuildContext context, double width, {required bool reel}) =>
-    reel ? math.min(width * 16 / 9, MediaQuery.sizeOf(context).height * .8) : math.min(width * 9 / 16, MediaQuery.sizeOf(context).height * .75);
+/// Hauteur du cadre : 16:9 sur toute la largeur.
+double playerHeight(BuildContext context, double width) => math.min(width * 9 / 16, MediaQuery.sizeOf(context).height * .75);
 
 class _Surface extends StatefulWidget {
   const _Surface(this.controller, {required this.fullscreen, required this.onFullscreen, this.viewer, this.author, this.onDownload});

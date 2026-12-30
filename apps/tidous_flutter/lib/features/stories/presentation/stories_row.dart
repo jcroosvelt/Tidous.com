@@ -52,7 +52,7 @@ class StoriesRow extends ConsumerWidget {
             circle(
               tr('Ma story'),
               const CircleAvatar(
-                radius: 28,
+                radius: 24,
                 backgroundColor: TidousColors.surface,
                 child: Icon(Icons.add, color: TidousColors.pink),
               ),
@@ -63,7 +63,7 @@ class StoriesRow extends ConsumerWidget {
           for (final MapEntry(key: author, value: items) in stories.entries)
             circle(
               author,
-              Avatar(author, username: author, radius: 28),
+              Avatar(author, username: author, radius: 24),
               () => context.push('/stories/$author'),
               highlight: items.any((s) => !s.seen),
               semantics: tr('Story de {0}', [author]),

@@ -11,7 +11,10 @@ import '../../../core/network/api_error.dart';
 import '../data/notifications.dart';
 
 class NotificationsPage extends ConsumerStatefulWidget {
-  const NotificationsPage({super.key});
+  const NotificationsPage({super.key, this.category});
+
+  /// « follows », « likes », « comments » ou « others » ; null : tout.
+  final String? category;
 
   @override
   ConsumerState<NotificationsPage> createState() => _NotificationsPageState();
@@ -19,7 +22,7 @@ class NotificationsPage extends ConsumerStatefulWidget {
 
 class _NotificationsPageState extends ConsumerState<NotificationsPage> {
   /// La première liste reçue est gardée pour que les nouveautés restent marquées à l'écran.
-  Inbox? _shown;
+  ({List<AppNotification> items, bool more})? _shown;
 
   void _open(AppNotification n) => context.push(notificationPath(n.kind, n.actor, n.videoId));
 
@@ -28,8 +31,8 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
     final shown = _shown;
     if (shown == null || shown.items.isEmpty) return;
     try {
-      final older = await olderNotifications(ref.read(apiClientProvider), shown.items);
-      if (mounted) setState(() => _shown = (items: [...shown.items, ...older.items], more: older.more, unread: shown.unread, unreadMessages: shown.unreadMessages));
+      final older = await olderNotifications(ref.read(apiClientProvider), shown.items, widget.category);
+      if (mounted) setState(() => _shown = (items: [...shown.items, ...older.items], more: older.more));
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorMessage(e))));
     }
@@ -37,17 +40,28 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final inbox = ref.watch(inboxProvider);
+    final category = widget.category;
+    final AsyncValue<({List<AppNotification> items, bool more})> inbox = category == null
+        ? ref.watch(inboxProvider).whenData((i) => (items: i.items, more: i.more))
+        : ref.watch(categoryProvider(category));
     if (_shown == null && inbox.value != null) {
       _shown = inbox.value;
       // Ouvrir la page vaut lecture.
-      if (_shown!.unread > 0) ref.read(apiClientProvider).dio.post<void>('/v1/notifications/read').ignore();
+      if (_shown!.items.any((n) => !n.read)) {
+        ref.read(apiClientProvider).dio.post<void>('/v1/notifications/read', queryParameters: {'category': ?category}).ignore();
+      }
     }
     final items = _shown?.items;
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(tooltip: tr('Retour'), icon: const Icon(Icons.arrow_back), onPressed: () => context.canPop() ? context.pop() : context.go('/')),
-        title: Text(tr('Notifications')),
+        title: Text(switch (category) {
+          'follows' => tr('Abonnés'),
+          'likes' => '${tr('j’aime')[0].toUpperCase()}${tr('j’aime').substring(1)}',
+          'comments' => tr('Commentaires'),
+          'others' => tr('Autres'),
+          _ => tr('Notifications'),
+        }),
         actions: [IconButton(tooltip: tr('Choix des notifications'), icon: const Icon(Icons.tune), onPressed: () => context.push('/reglages-notifications'))],
       ),
       body: items == null
@@ -63,7 +77,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
                       'follow' => Icons.person_add_alt,
                       'support_reply' => Icons.mail_outline,
                       'comment' => Icons.chat_bubble_outline,
-                      'like' => Icons.thumb_up_outlined,
+                      'like' => Icons.favorite_border,
                       'published' => Icons.check_circle_outline,
                       'rejected' || 'removed' => Icons.block,
                       'new_story' => Icons.motion_photos_on_outlined,
