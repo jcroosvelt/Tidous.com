@@ -104,6 +104,7 @@ class _MediaGalleryState extends ConsumerState<MediaGallery> {
         await file.length(),
         () => file.openRead().map(Uint8List.fromList),
         thumbnail: () => asset.thumbnailDataWithSize(const ThumbnailSize.square(240)),
+        seconds: asset.type == AssetType.video ? asset.duration : null,
       );
       final tooLong = widget.story && asset.type == AssetType.video && asset.duration > 121;
       final problem = tooLong ? tr('Une story dure 2 minutes au maximum.') : mediaProblem(picked);

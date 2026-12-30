@@ -16,7 +16,7 @@ class AppDrawer extends ConsumerWidget {
   static const _items = <(String, IconData, String)>[
     ('Accueil', Icons.home_rounded, '/'),
     ('Explorer', Icons.search, '/explorer'),
-    ('Shorts', Icons.bolt, '/shorts'),
+    ('Reels', Icons.bolt, '/shorts'),
     ('En direct', Icons.sensors, '/direct'),
     ('Messages', Icons.mail_outline, '/messages'),
     ('Appels', Icons.videocam_outlined, '/appels'),

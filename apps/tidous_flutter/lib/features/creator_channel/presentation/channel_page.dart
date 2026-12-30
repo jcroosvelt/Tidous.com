@@ -39,7 +39,7 @@ class _ChannelPageState extends ConsumerState<ChannelPage> {
       if (creator) ...[
         (key: 'all', icon: Icons.grid_on, label: tr('Publications')),
         (key: 'videos', icon: Icons.movie_outlined, label: tr('Vidéos')),
-        (key: 'shorts', icon: Icons.smart_display_outlined, label: tr('Shorts')),
+        (key: 'shorts', icon: Icons.smart_display_outlined, label: tr('Reels')),
         (key: 'photos', icon: Icons.photo, label: tr('Photos')),
         (key: 'stories', icon: Icons.motion_photos_on_outlined, label: tr('Stories')),
       ],

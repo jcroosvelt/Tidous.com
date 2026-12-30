@@ -43,6 +43,9 @@ interface Probe {
 
 /** Une story ne dépasse pas deux minutes (une seconde de marge pour les arrondis). */
 const STORY_SECONDS = 121;
+// Une seconde de marge : la durée lue dépasse souvent de quelques images.
+const REEL_SECONDS = 91;
+const TOO_LONG_REEL = 'Un reel dure 90 secondes au maximum.';
 
 /**
  * En ligne : les vidéos sont encodées par Bunny Stream, dont on relève l'avancement, et les photos
@@ -108,12 +111,13 @@ export class Processor implements OnModuleInit {
     if (row) await this.refresh([row.id]);
   }
 
-  private async encoded(videoId: string, asset: string, guid: string, story: boolean) {
+  private async encoded(videoId: string, asset: string, guid: string, story: boolean, reel: boolean) {
     // Une panne de Bunny ne condamne pas la vidéo : elle reste « en traitement ».
     const info = await this.storage.stream!.get(guid);
     if (!info || info.status === 5 || info.status === 6) return this.fail(videoId, asset);
     if (info.encodeProgress < 100 || !info.availableResolutions || !(info.length > 0)) return;
     if (story && info.length > STORY_SECONDS) return this.fail(videoId, asset, 'Une story dure 2 minutes au maximum.');
+    if (reel && info.length > REEL_SECONDS) return this.fail(videoId, asset, TOO_LONG_REEL);
     const turned = Math.abs(info.rotation ?? 0) % 180 === 90;
     const [width, height] = turned ? [info.height, info.width] : [info.width, info.height];
     const file = (name: string) => `stream/${guid}/${name}`;
@@ -137,11 +141,11 @@ export class Processor implements OnModuleInit {
   private async process(videoId: string) {
     const video = await this.db.selectFrom('videos').innerJoin('media_assets', 'media_assets.id', 'videos.media_asset_id')
       .innerJoin('uploads', 'uploads.id', 'media_assets.upload_id').innerJoin('creator_accounts', 'creator_accounts.id', 'videos.creator_id').innerJoin('user_profiles', 'user_profiles.user_id', 'creator_accounts.user_id')
-      .select(['media_assets.id as asset', 'uploads.storage_key', 'videos.kind', 'videos.is_story', 'user_profiles.username as author'])
+      .select(['media_assets.id as asset', 'uploads.storage_key', 'videos.kind', 'videos.is_story', 'videos.is_reel', 'user_profiles.username as author'])
       .where('videos.id', '=', videoId).where('videos.status', '=', 'processing').executeTakeFirst();
     if (!video) return;
     if (video.storage_key.startsWith('bunny/')) {
-      if (this.storage.stream) await this.encoded(videoId, video.asset, video.storage_key.slice(6), video.is_story);
+      if (this.storage.stream) await this.encoded(videoId, video.asset, video.storage_key.slice(6), video.is_story, video.is_reel);
       return;
     }
     if (this.storage.files && video.kind === 'photo') {
@@ -182,6 +186,7 @@ export class Processor implements OnModuleInit {
       } else {
         const seconds = Number(probe.format.duration);
         if (!Number.isFinite(seconds) || seconds <= 0) throw new Error('durée inconnue');
+        if (video.is_reel && seconds > REEL_SECONDS) return this.fail(videoId, video.asset, TOO_LONG_REEL);
         await ffmpeg(['-i', source, '-i', LOGO, '-filter_complex', branded(width, height, 1280, video.author, 'middle'), '-map', '0:a:0?', ...(video.is_story ? ['-t', '120'] : []),
           '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '24', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '128k', '-map_metadata', '-1', '-movflags', '+faststart', out('video.mp4')]);
         // Aperçu : 10 s au plus, et jamais plus du tiers de la vidéo. Il hérite du logo.

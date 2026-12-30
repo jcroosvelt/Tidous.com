@@ -233,7 +233,7 @@ describe('réactions, commentaires, chaînes, recherche et Shorts', () => {
   beforeAll(async () => {
     execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc=size=360x640:rate=24', '-t', '3', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', join(dir, 'vertical.mp4')]);
     const up = await upload(author, 'video', 'video/mp4', readFileSync(join(dir, 'vertical.mp4')));
-    id = (await call('POST', '/v1/videos', author, { uploadId: up.id, title: 'Danse 100% verticale', description: '', visibility: 'public', performerIds: [], noPeople: true, attestRights: true })).json().id;
+    id = (await call('POST', '/v1/videos', author, { uploadId: up.id, title: 'Danse 100% verticale', description: '', visibility: 'public', performerIds: [], noPeople: true, attestRights: true, reel: true })).json().id;
     await processed();
   });
   const seen = async (token?: string) => (await call('GET', `/v1/videos/${id}`, token)).json();
@@ -303,6 +303,12 @@ describe('réactions, commentaires, chaînes, recherche et Shorts', () => {
     expect(await titles('q=100%25')).toEqual(['Danse 100% verticale']);
     expect(await titles('q=%25%25')).toEqual([]);
     expect(await titles('shorts=true')).toEqual(['Danse 100% verticale']);
+    // Sans le choix « reel », la même vidéo verticale reste une vidéo ordinaire.
+    await sql.query("UPDATE videos SET is_reel = false WHERE title = 'Danse 100% verticale'");
+    expect(await titles('shorts=true')).toEqual([]);
+    expect((await call('GET', `/v1/videos?q=100%25`, viewer)).json().items[0].short).toBe(false);
+    await sql.query("UPDATE videos SET is_reel = true WHERE title = 'Danse 100% verticale'");
+    expect((await call('GET', `/v1/videos?q=100%25`, viewer)).json().items[0].short).toBe(true);
     expect((await titles('author=auteur')).length).toBeGreaterThan(1);
     expect((await call('GET', '/v1/creators?q=aut')).json().items).toContainEqual({ username: 'auteur', displayName: 'auteur' });
   });

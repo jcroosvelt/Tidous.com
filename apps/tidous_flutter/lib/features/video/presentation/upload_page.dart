@@ -34,6 +34,7 @@ class _UploadPageState extends ConsumerState<UploadPage> {
   final _htg = TextEditingController();
   final _usd = TextEditingController();
   String _access = 'free';
+  bool _reel = false;
   List<PickedFile> _files = [];
 
   /// Faux tant que l'on choisit dans la galerie.
@@ -66,6 +67,8 @@ class _UploadPageState extends ConsumerState<UploadPage> {
         ? tr('Envoyez d’abord votre pièce d’identité (une seule fois).')
         : _files.isEmpty
         ? tr('Choisissez au moins une photo ou une vidéo.')
+        : !widget.story && _reel && _files.any((f) => (f.seconds ?? 0) > 91)
+        ? tr('Un reel dure 90 secondes au maximum.')
         : !widget.story && _title.text.trim().length < 3
         ? tr('Le titre doit faire au moins 3 caractères.')
         : !_nobody && _people.isEmpty && !_appears
@@ -105,6 +108,7 @@ class _UploadPageState extends ConsumerState<UploadPage> {
           title: widget.story && _title.text.trim().length < 3 ? tr('Story') : _title.text.trim(),
           description: _description.text.trim(),
           story: widget.story,
+          reel: !widget.story && _reel && kind == 'video',
           groupId: widget.story || _files.length == 1 ? null : _group,
           private: _private || widget.requestId != null,
           requestId: widget.requestId,
@@ -259,6 +263,15 @@ class _UploadPageState extends ConsumerState<UploadPage> {
               maxLength: 2000,
               maxLines: 3,
               decoration: InputDecoration(labelText: tr('Légende')),
+            ),
+          ],
+          if (!widget.story && _files.any((f) => f.mime?.startsWith('video/') ?? false)) ...[
+            _section(tr('Format')),
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final (value, label) in [(false, tr('Vidéo')), (true, tr('Reels'))]) ChoiceChip(label: Text(label), selected: _reel == value, onSelected: (_) => setState(() => _reel = value)),
+              ],
             ),
           ],
           if (widget.requestId != null)

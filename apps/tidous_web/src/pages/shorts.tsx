@@ -19,7 +19,7 @@ export function ShortsPage() {
         {(items) =>
           items.length === 0 ? (
             <Center>
-              <p style={{ whiteSpace: 'pre-line' }}>{tr('Aucun Short pour le moment.\nPubliez une vidéo verticale de 90 secondes au plus.')}</p>
+              <p style={{ whiteSpace: 'pre-line' }}>{tr('Aucun reel pour le moment.\nEn publiant une vidéo, choisissez « Reels ».')}</p>
             </Center>
           ) : (
             <div
@@ -84,7 +84,7 @@ function Short({ short, active }: { short: Video; active: boolean }) {
       {!ready && <span class="short-wait">{failed ? <p>{tr('Lecture impossible sur cet appareil.')}</p> : <Spinner />}</span>}
       <div class="short-over" onClick={(e) => e.stopPropagation()}>
         <div class="short-head">
-          <strong>{tr('Shorts')}</strong>
+          <strong>{tr('Reels')}</strong>
           <IconButton icon="search" label={tr('Rechercher')} onClick={() => go('/explorer')} />
           <span class="grow" />
           <Brand height={17} />

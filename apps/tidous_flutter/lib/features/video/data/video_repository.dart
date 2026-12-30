@@ -24,7 +24,10 @@ bool isPicture(String url) => RegExp(r'\.(jpe?g|png|webp)$', caseSensitive: fals
 String sameMedia(String url) => url.replaceAll(RegExp(r'/bcdn_token=[^/]+'), '').replaceAll(RegExp(r'[?&](sig|exp|u|token|expires)=[^&]*'), '');
 
 class PickedFile {
-  const PickedFile(this.name, this.size, this.open, {this.thumbnail});
+  const PickedFile(this.name, this.size, this.open, {this.thumbnail, this.seconds});
+
+  /// Durée d'une vidéo choisie dans la galerie, quand elle est connue.
+  final int? seconds;
 
   /// Petite image pour la galerie, quand il y en a une.
   final Future<Uint8List?> Function()? thumbnail;
@@ -263,6 +266,7 @@ class VideoRepository {
     int? priceHtg,
     int? priceUsd,
     bool story = false,
+    bool reel = false,
     String? groupId,
     String? requestId,
     DateTime? publishAt,
@@ -278,6 +282,7 @@ class VideoRepository {
       'attestRights': true,
       'kind': kind,
       'story': story,
+      if (reel) 'reel': true,
       'groupId': ?groupId,
       'requestId': ?requestId,
       'publishAt': ?publishAt?.toUtc().toIso8601String(),

@@ -43,7 +43,7 @@ export class VideoQueries {
       .innerJoin('creator_accounts', 'creator_accounts.id', 'videos.creator_id')
       .innerJoin('user_profiles', 'user_profiles.user_id', 'creator_accounts.user_id')
       .select(['videos.id', 'videos.title', 'videos.description', 'videos.status', 'videos.visibility', 'videos.created_at', 'videos.published_at', 'videos.publish_at', 'videos.rejection_reason', 'videos.no_people',
-        'creator_accounts.user_id as ownerId', 'user_profiles.username as author', 'media_assets.duration_ms', 'media_assets.width', 'media_assets.height', 'media_assets.thumbnail_key', 'media_assets.playback_key', 'media_assets.preview_key', 'videos.is_story', 'videos.group_id', 'videos.comments_enabled', 'videos.kind', 'videos.access', 'videos.price_usd', 'videos.price_htg as fixed_price_htg', 'videos.creator_id', 'creator_accounts.sub_price_usd'])
+        'creator_accounts.user_id as ownerId', 'user_profiles.username as author', 'media_assets.duration_ms', 'media_assets.width', 'media_assets.height', 'media_assets.thumbnail_key', 'media_assets.playback_key', 'media_assets.preview_key', 'videos.is_story', 'videos.is_reel', 'videos.group_id', 'videos.comments_enabled', 'videos.kind', 'videos.access', 'videos.price_usd', 'videos.price_htg as fixed_price_htg', 'videos.creator_id', 'creator_accounts.sub_price_usd'])
       .select([gourdes('videos.price_htg', 'videos.price_usd').as('price_htg'), gourdes('creator_accounts.sub_price_htg', 'creator_accounts.sub_price_usd').as('sub_price_htg')])
       .select([
         sql<string>`(SELECT count(*) FROM videos g WHERE g.group_id = videos.group_id AND g.status = 'published' AND g.deleted_at IS NULL)`.as('group_count'),
@@ -156,8 +156,8 @@ export class VideoQueries {
       publishAt: row.publish_at && row.publish_at.getTime() > Date.now() ? row.publish_at : null,
       thumbnailUrl: sign(thumbnail),
       previewUrl: sign(row.preview_key),
-      // Short : vidéo verticale de 90 secondes au plus, lue au format « reels ».
-      short: row.kind === 'video' && (row.height ?? 0) > (row.width ?? 0) && Number(row.duration_ms ?? Infinity) <= 90_000,
+      // Reel : choisi par le créateur à la publication. Les autres vidéos gardent le lecteur 16:9.
+      short: row.is_reel,
       // Une vidéo de Bunny n'a ni logo ni pseudo incrustés : le lecteur les affiche.
       overlayAuthor: row.playback_key?.startsWith('stream/') ?? false,
       // Le fichier entier n'est lié que pour un compte connecté qui y a droit.

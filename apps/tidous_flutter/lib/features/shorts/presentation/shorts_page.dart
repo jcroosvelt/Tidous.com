@@ -39,7 +39,7 @@ class _ShortsPageState extends ConsumerState<ShortsPage> {
               ? Center(
                   child: Padding(
                     padding: EdgeInsets.all(32),
-                    child: Text(tr('Aucun Short pour le moment.\nPubliez une vidéo verticale de 90 secondes au plus.'), textAlign: TextAlign.center),
+                    child: Text(tr('Aucun reel pour le moment.\nEn publiant une vidéo, choisissez « Reels ».'), textAlign: TextAlign.center),
                   ),
                 )
               : PageView.builder(
@@ -163,7 +163,7 @@ class _ShortState extends ConsumerState<_Short> {
                   Row(
                     children: [
                       Text(
-                        tr('Shorts'),
+                        tr('Reels'),
                         style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Colors.white),
                       ),
                       IconButton(

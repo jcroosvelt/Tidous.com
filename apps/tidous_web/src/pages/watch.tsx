@@ -111,9 +111,11 @@ function Publication({ video, user }: { video: Video; user: Profile | null }) {
       ) : src ? (
         isPicture(src) ? (
           // Aperçu animé d'une vidéo verrouillée, ou montrée à un visiteur.
-          <div class="marked">
-            <img class="photo" src={src} alt={video.title} />
-            {video.overlayAuthor && <Mark />}
+          <div class={video.short ? 'player-box reel' : 'player-box'}>
+            <div class="player">
+              <img class="still" src={src} alt={video.title} />
+              {video.overlayAuthor && <Mark />}
+            </div>
           </div>
         ) : (
           <Player key={sameMedia(src)} url={src} viewer={user?.username} author={video.overlayAuthor ? video.author : undefined} reel={video.short} start={video.resumeAt} onPosition={signedIn && video.playbackUrl ? (seconds) => remember(video.id, seconds) : undefined} onDownload={video.status === 'published' && !video.locked ? () => void download() : undefined} />

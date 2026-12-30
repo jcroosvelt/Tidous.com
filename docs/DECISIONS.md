@@ -24,7 +24,7 @@
 | D18 | Abonnement Tidous mensuel et annuel : permet de télécharger vidéos et photos |
 | D19 | Logo Tidous (réduit d'un quart) en haut à droite de chaque vidéo et photo ; pseudo du créateur en Poppins, 8 pt vu sur téléphone, à droite : en bas sur une photo, au milieu sur une vidéo |
 | D20 | Suivre un créateur est gratuit s'il n'a pas fixé d'abonnement ; sinon il faut être abonné |
-| D21 | Un Short est une vidéo verticale de 90 s au plus |
+| D21 | Un reel dure 90 s au plus (voir D116) |
 | D22 | Une vue est comptée une fois par compte, hors auteur ; un commentaire peut être retiré par son auteur, l'auteur de la publication ou l'équipe |
 | D23 | Remplacée par D41 |
 | D24 | Seul un créateur (pièce validée par un administrateur) publie et met des stories. Les autres comptes aiment, commentent, regardent et suivent (selon D20) |
@@ -168,3 +168,4 @@ Le moteur de Flutter Web pèse environ 3 Mo compressés. La porte d'âge est don
 | D113 | La liste de lecture d’une vidéo hébergée passe par le serveur (`GET /v1/streams/:guid/playlist.m3u8`, lien signé) : chaque définition reçoit un jeton limité à son dossier. Aucun lien remis à un spectateur n’ouvre les MP4 ni le fichier d’origine ; le MP4 n’est donné que par le téléchargement réservé aux abonnés. |
 | D114 | Avant l’envoi d’une vidéo MP4 ou MOV, le site et l’application effacent sur l’appareil les descriptions du fichier (position GPS, modèle du téléphone), sans changer l’image ni le son. |
 | D115 | Notifications du site par Web Push : la paire de clés est tirée de `JWT_SECRET` (rien à régler sur l’hébergeur) ; le serveur n’écrit qu’aux services de notification de Google, Mozilla, Apple et Microsoft ; le texte est chiffré pour le navigateur. |
+| D116 | Le format suit le choix fait à la publication : « Vidéo » (lecteur 16:9, même si le fichier est vertical) ou « Reels » (cadre vertical, listé dans l’écran Reels). Une story garde le format du fichier. Colonne `videos.is_reel`, migration 0033 |

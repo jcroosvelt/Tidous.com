@@ -76,7 +76,7 @@ export function PublicChannelPage({ username, signedIn }: { username: string; si
   const tabs: ProfileTab[] = [
     { key: 'all', icon: 'grid_on', label: tr('Publications') },
     { key: 'videos', icon: 'movie_outlined', label: tr('Vidéos') },
-    { key: 'shorts', icon: 'smart_display_outlined', label: tr('Shorts') },
+    { key: 'shorts', icon: 'smart_display_outlined', label: tr('Reels') },
     { key: 'photos', icon: 'photo', label: tr('Photos') },
     { key: 'about', icon: 'info_outline', label: tr('À propos') },
   ];

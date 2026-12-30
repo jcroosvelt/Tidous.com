@@ -108,7 +108,7 @@ class _PublicChannelPageState extends ConsumerState<PublicChannelPage> {
     final tabs = <ProfileTab>[
       (key: 'all', icon: Icons.grid_on, label: tr('Publications')),
       (key: 'videos', icon: Icons.movie_outlined, label: tr('Vidéos')),
-      (key: 'shorts', icon: Icons.smart_display_outlined, label: tr('Shorts')),
+      (key: 'shorts', icon: Icons.smart_display_outlined, label: tr('Reels')),
       (key: 'photos', icon: Icons.photo, label: tr('Photos')),
       (key: 'about', icon: Icons.info_outline, label: tr('À propos')),
     ];

@@ -133,7 +133,7 @@ class WatchPage extends ConsumerWidget {
                   _Photo(video.playbackUrl ?? video.previewUrl)
                 else if (video.playbackUrl ?? (signedIn && !video.locked ? null : video.previewUrl) case final url? when isPicture(url))
                   // Aperçu animé d'une vidéo verrouillée, ou montrée à un visiteur.
-                  _Photo(url, marked: video.overlayAuthor)
+                  _Still(url, reel: video.isShort, marked: video.overlayAuthor)
                 else if (video.playbackUrl ?? (signedIn && !video.locked ? null : video.previewUrl) case final url?)
                   TidousPlayer(
                     url,
@@ -303,12 +303,34 @@ class WatchPage extends ConsumerWidget {
   }
 }
 
-class _Photo extends StatelessWidget {
-  const _Photo(this.url, {this.marked = false});
-  final String? url;
+/// Image d'attente d'une vidéo, dans le même cadre que le lecteur.
+class _Still extends StatelessWidget {
+  const _Still(this.url, {required this.reel, required this.marked});
+  final String url;
+  final bool reel;
 
   /// L'aperçu d'une vidéo n'a pas de logo incrusté : il est posé dessus.
   final bool marked;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) => Container(
+      height: playerHeight(context, box.maxWidth, reel: reel),
+      color: Colors.black,
+      child: Stack(
+        alignment: Alignment.topRight,
+        children: [
+          Positioned.fill(child: Image.network(url, headers: mediaHeaders, fit: BoxFit.contain, errorBuilder: (_, _, _) => const Icon(Icons.broken_image_outlined, size: 64))),
+          if (marked) Padding(padding: const EdgeInsets.all(8), child: Image.asset('assets/images/logo-horizontal-clair.webp', width: 56)),
+        ],
+      ),
+    ),
+  );
+}
+
+class _Photo extends StatelessWidget {
+  const _Photo(this.url);
+  final String? url;
 
   @override
   Widget build(BuildContext context) => ConstrainedBox(
@@ -317,13 +339,7 @@ class _Photo extends StatelessWidget {
         ? const AspectRatio(aspectRatio: 1, child: NoImage(icon: Icons.hourglass_empty, radius: 16))
         : ClipRRect(
             borderRadius: BorderRadius.circular(16),
-            child: Stack(
-              alignment: Alignment.topRight,
-              children: [
-                Image.network(url!, headers: mediaHeaders, fit: BoxFit.contain, errorBuilder: (_, _, _) => const Icon(Icons.broken_image_outlined, size: 64)),
-                if (marked) Padding(padding: const EdgeInsets.all(8), child: Image.asset('assets/images/logo-horizontal-clair.webp', width: 56)),
-              ],
-            ),
+            child: Image.network(url!, headers: mediaHeaders, fit: BoxFit.contain, errorBuilder: (_, _, _) => const Icon(Icons.broken_image_outlined, size: 64)),
           ),
   );
 }

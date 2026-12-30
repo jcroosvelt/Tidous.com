@@ -43,7 +43,7 @@ export function Drawer({ user }: { user: Profile }) {
   const items: [string, IconName, string | null][] = [
     [tr('Accueil'), 'home_rounded', '/'],
     [tr('Explorer'), 'search', '/explorer'],
-    [tr('Shorts'), 'bolt', '/shorts'],
+    [tr('Reels'), 'bolt', '/shorts'],
     [tr('En direct'), 'sensors', '/direct'],
     [tr('Messages'), 'mail_outline', '/messages'],
     [tr('Appels'), 'videocam_outlined', '/appels'],

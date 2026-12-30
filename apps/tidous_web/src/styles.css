@@ -185,7 +185,7 @@ dialog.dialog { width: min(360px, calc(100% - 48px)); border-radius: 28px; backg
 
 /* Lecteur */
 .player { position: relative; width: 100%; aspect-ratio: 16 / 9; max-height: 75dvh; background: #000; border-radius: 16px; overflow: hidden; user-select: none; touch-action: manipulation; container-type: size; }
-/* Short : cadre vertical, comme un reel ; l'image reste entière. */
+/* Reel : cadre vertical ; l'image reste entière. */
 .player-box.reel .player { aspect-ratio: auto; max-height: none; height: min(80dvh, 177.78cqw); max-width: 45dvh; margin: 0 auto; }
 .player-box.reel { container-type: inline-size; }
 /* Sur téléphone, la vidéo occupe toute la largeur, comme sur YouTube. */
@@ -201,7 +201,7 @@ dialog.dialog { width: min(360px, calc(100% - 48px)); border-radius: 28px; backg
 /* Commandes affichées : le pseudo monte un peu pour ne pas passer sous les boutons. */
 .player:has(.middle) .by { top: 38%; }
 .player .frame { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: min(100cqw, 100cqh * var(--ar)); height: min(100cqh, 100cqw / var(--ar)); pointer-events: none; }
-.player video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.player video, .player img.still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .player:fullscreen, .player.full, .player-box.reel .player:fullscreen, .player-box.reel .player.full { border-radius: 0; height: 100%; aspect-ratio: auto; max-width: none; max-height: none; }
 .player.full { position: fixed; inset: 0; z-index: 40; }
 .player .zones { position: absolute; inset: 0; display: flex; }
