@@ -21,6 +21,8 @@ export const RULES = {
 // En ligne, les photos et pièces passent par la fonction d'hébergement, qui refuse plus de 4,5 Mo.
 // Le site et l'application réduisent les images avant l'envoi.
 const HOSTED_MAX = 4 * MB;
+/** Pièces d'identité qu'un compte peut envoyer sur 24 heures : tout compte le peut, sans être créateur. */
+const IDENTITY_PER_DAY = 12;
 const TYPES: Record<string, string> = { jpg: 'image/jpeg', png: 'image/png', mp4: 'video/mp4' };
 
 export class CreateUploadDto {
@@ -40,6 +42,11 @@ export class MediaController {
     const max = dto.kind !== 'video' && this.storage.files ? HOSTED_MAX : rule.max;
     if (dto.size > max) throw new Problem(400, 'too_large', `Fichier trop volumineux (maximum ${max / MB} Mo).`);
     if (dto.kind !== 'identity') await requireCreator(this.db, user.id);
+    else {
+      const { n } = await this.db.selectFrom('uploads').select((eb) => eb.fn.countAll().as('n')).where('owner_user_id', '=', user.id)
+        .where('kind', '=', 'identity').where('created_at', '>', new Date(Date.now() - 86_400_000)).executeTakeFirstOrThrow();
+      if (Number(n) >= IDENTITY_PER_DAY) throw new Problem(429, 'too_many_documents', 'Vous avez envoyé plusieurs pièces aujourd’hui. Réessayez demain.');
+    }
     this.storage.ensure(dto.kind); // échoue tout de suite si aucun stockage n'est configuré
     if (dto.kind === 'video' && this.storage.stream) {
       // La vidéo va directement chez Bunny : le serveur ne voit passer que l'autorisation.

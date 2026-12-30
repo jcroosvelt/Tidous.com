@@ -233,4 +233,19 @@ describe('rappel de fin d’abonnement', () => {
     await app.get(Renewals).run();
     expect(await seen()).toMatchObject([{ actor: 'vedette' }]);
   });
+
+  it('ne compte au créateur que l’argent vraiment encaissé en gourdes', async () => {
+    const buyer = await account('petitprix');
+    const before = await ledger();
+    // 1 gourde affichée, 10 000 dollars annoncés : le registre suit la gourde.
+    await sql.query("UPDATE creator_accounts SET sub_price_usd = 1000000, sub_price_htg = 100");
+    const opened = (await call('POST', '/v1/orders', buyer, { kind: 'creator', creator: 'vedette', idempotencyKey: `gourde-${++keys}` }, { 'x-forwarded-for': '190.115.176.1' })).json();
+    expect(opened).toMatchObject({ currency: 'HTG', amountMinor: 100 });
+    await pay(buyer, opened.id);
+    expect(await ledger()).toBe(before + 1);
+    // Le remboursement retire ce qui avait été compté, pas le prix affiché.
+    expect((await call('POST', `/v1/admin/orders/${opened.id}/refund`, admin, { reference: 'R-G' })).statusCode).toBe(204);
+    expect(await ledger()).toBe(before);
+    await sql.query("UPDATE creator_accounts SET sub_price_usd = 1000, sub_price_htg = NULL");
+  });
 });

@@ -1352,6 +1352,16 @@ const translations = <String, List<String>>{
     'Ya tiene varios mensajes pendientes. Espere la respuesta del equipo.',
     'Você já tem várias mensagens pendentes. Aguarde a resposta da equipe.',
   ],
+  'Vous avez envoyé beaucoup de messages vocaux. Réessayez demain.': [
+    'You have sent many voice messages. Please try again tomorrow.',
+    'Ha enviado muchos mensajes de voz. Inténtelo mañana.',
+    'Você enviou muitas mensagens de voz. Tente novamente amanhã.',
+  ],
+  'Vous avez envoyé plusieurs pièces aujourd’hui. Réessayez demain.': [
+    'You have sent several documents today. Please try again tomorrow.',
+    'Ha enviado varios documentos hoy. Inténtelo mañana.',
+    'Você enviou vários documentos hoje. Tente novamente amanhã.',
+  ],
   'Ce message est déjà classé.': ['This message is already closed.', 'Este mensaje ya está archivado.', 'Esta mensagem já está arquivada.'],
   'Cette personne a écrit sans compte : répondez-lui par e-mail, puis classez le message.': [
     'This person wrote without an account: reply by email, then close the message.',

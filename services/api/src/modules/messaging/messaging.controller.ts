@@ -48,6 +48,9 @@ export class AudioDto {
   @Length(40, 700_000) @Matches(/^[A-Za-z0-9+/=]+$/) data: string;
 }
 
+/** Messages vocaux d'un compte sur 24 heures : ils sont gardés dans la base, qui n'est pas sans fond. */
+const AUDIO_PER_DAY = 40_000_000;
+
 /** Appareils par compte qui reçoivent les nouveaux messages : les plus récents. */
 const DEVICES = 5;
 
@@ -180,6 +183,9 @@ export class MessagingController {
     if (await this.videos.blocked(user.id, other)) throw new Problem(403, 'blocked', 'Vous ne pouvez plus vous écrire.');
     await this.requireActive(other);
     await this.requireSubscription(user.id, other);
+    const { total } = await this.db.selectFrom('message_audio').select(sql<string>`coalesce(sum(length(data)), 0)`.as('total'))
+      .where('sender_id', '=', user.id).where('created_at', '>', new Date(Date.now() - 86_400_000)).executeTakeFirstOrThrow();
+    if (Number(total) + dto.data.length > AUDIO_PER_DAY) throw new Problem(429, 'audio_quota', 'Vous avez envoyé beaucoup de messages vocaux. Réessayez demain.');
     return this.db.insertInto('message_audio').values({ conversation_id: id, sender_id: user.id, data: dto.data }).returning('id').executeTakeFirstOrThrow();
   }
 

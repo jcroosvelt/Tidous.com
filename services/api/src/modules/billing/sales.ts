@@ -34,11 +34,25 @@ export const openOrder = (db: Db | Transaction<Database>, s: Sale) =>
 
 const share = (amount: number, bps: number) => Math.round((amount * bps) / 10_000);
 
+/**
+ * Ce que vaut en dollars la somme encaissée. Un créateur fixe lui-même son prix en gourdes : s'il est
+ * sous le taux, ses revenus suivent l'argent reçu et non le prix affiché en dollars.
+ */
+async function collected(trx: Transaction<Database>, order: Order): Promise<number> {
+  if (order.currency !== 'HTG') return order.amount_usd;
+  const { htg_per_usd } = await trx.selectFrom('platform_settings').select('htg_per_usd').executeTakeFirstOrThrow();
+  if (htg_per_usd === null) return order.amount_usd;
+  const paid = Math.round(Number(order.amount_minor) / Number(htg_per_usd));
+  // Un arrondi ou un petit mouvement du taux ne change rien au prix affiché.
+  return paid >= order.amount_usd * 0.98 ? order.amount_usd : paid;
+}
+
 /** La vente entre dans les revenus du créateur. */
 export async function bookSale(trx: Transaction<Database>, order: Order) {
+  const amount = await collected(trx, order);
   await trx.insertInto('creator_ledger_entries').values([
-    { creator_id: order.creator_id!, order_id: order.id, entry_type: 'sale', amount_usd: order.amount_usd },
-    { creator_id: order.creator_id!, order_id: order.id, entry_type: 'commission', amount_usd: -share(order.amount_usd, order.commission_bps!) },
+    { creator_id: order.creator_id!, order_id: order.id, entry_type: 'sale', amount_usd: amount },
+    { creator_id: order.creator_id!, order_id: order.id, entry_type: 'commission', amount_usd: -share(amount, order.commission_bps!) },
   ]).execute();
 }
 
@@ -141,10 +155,11 @@ export async function revoke(trx: Transaction<Database>, order: Order, status: '
   }
   if (!order.creator_id) return;
   // Commande privée non livrée : rien n'avait été compté au créateur.
-  const booked = await trx.selectFrom('creator_ledger_entries').select('order_id').where('order_id', '=', order.id).where('entry_type', '=', 'sale').executeTakeFirst();
+  // On retire exactement ce qui avait été compté.
+  const booked = await trx.selectFrom('creator_ledger_entries').select('amount_usd').where('order_id', '=', order.id).where('entry_type', '=', 'sale').executeTakeFirst();
   if (!booked) return;
   await trx.insertInto('creator_ledger_entries').values([
-    { creator_id: order.creator_id, order_id: order.id, entry_type: 'refund', amount_usd: -order.amount_usd },
-    { creator_id: order.creator_id, order_id: order.id, entry_type: 'commission_refund', amount_usd: share(order.amount_usd, order.commission_bps!) },
+    { creator_id: order.creator_id, order_id: order.id, entry_type: 'refund', amount_usd: -booked.amount_usd },
+    { creator_id: order.creator_id, order_id: order.id, entry_type: 'commission_refund', amount_usd: share(booked.amount_usd, order.commission_bps!) },
   ]).execute();
 }

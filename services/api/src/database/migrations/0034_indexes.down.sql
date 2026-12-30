@@ -1,0 +1,13 @@
+DROP INDEX IF EXISTS message_audio_sender_idx;
+DROP INDEX IF EXISTS message_audio_conversation_idx;
+DROP INDEX IF EXISTS uploads_owner_idx;
+DROP INDEX IF EXISTS entitlements_creator_idx;
+DROP INDEX IF EXISTS entitlements_video_idx;
+DROP INDEX IF EXISTS orders_creator_idx;
+DROP INDEX IF EXISTS orders_entitlement_idx;
+DROP INDEX IF EXISTS orders_video_idx;
+DROP INDEX IF EXISTS payment_transactions_order_idx;
+DROP INDEX IF EXISTS video_comments_parent_idx;
+DROP INDEX IF EXISTS watch_history_video_idx;
+DROP INDEX IF EXISTS push_tokens_session_idx;
+DROP INDEX IF EXISTS web_push_session_idx;

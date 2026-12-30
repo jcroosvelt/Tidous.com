@@ -560,6 +560,21 @@ describe('créateurs, messages vocaux et clé de messagerie', () => {
     expect((await call('POST', `/v1/conversations/${id}/audio`, c, { data })).statusCode).toBe(404);
   });
 
+  it('plafonne les messages vocaux et les pièces d’identité envoyés en un jour', async () => {
+    const [a, b] = [await account('bavardune'), await account('bavardeux')];
+    const id = (await call('POST', '/v1/conversations', a, { username: 'bavardeux' })).json().id;
+    const data = Buffer.alloc(400_000, 7).toString('base64');
+    let sent = 0;
+    while (sent < 100 && (await call('POST', `/v1/conversations/${id}/audio`, a, { data })).statusCode === 201) sent++;
+    expect(sent).toBeLessThanOrEqual(75);
+    expect((await call('POST', `/v1/conversations/${id}/audio`, a, { data })).json().code).toBe('audio_quota');
+    // Le plafond est par compte : l'autre personne répond toujours.
+    expect((await call('POST', `/v1/conversations/${id}/audio`, b, { data })).statusCode).toBe(201);
+    const document = { kind: 'identity', mime: 'image/png', size: 100 };
+    for (let i = 0; i < 12; i++) expect((await call('POST', '/v1/uploads', a, document)).statusCode).toBe(201);
+    expect((await call('POST', '/v1/uploads', a, document)).json().code).toBe('too_many_documents');
+  });
+
   it('rend la clé sauvegardée à son seul propriétaire', async () => {
     const [a, b] = [await account('cleune'), await account('cledeux')];
     expect((await call('GET', '/v1/key-backup', a)).json().backup).toBeNull();
