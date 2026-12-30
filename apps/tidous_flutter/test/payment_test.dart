@@ -42,6 +42,7 @@ void main() {
             'test': false,
             'recurring': false,
             'methods': ['moncash', 'natcash', 'card'],
+            'unavailable': <String>[],
           },
         );
       }

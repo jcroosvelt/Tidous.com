@@ -64,3 +64,10 @@ describe('Pay’m (PlopPlop)', () => {
     await expect(provider().check!(order)).rejects.toThrow('incohérente');
   });
 });
+
+describe('carte bancaire', () => {
+  it('reste indisponible tant que le compte marchand ne l’a pas', () => {
+    expect(provider().closed).toEqual(['card']);
+    expect(new Payments(loadConfig({ ...env, PLOPPLOP_CLIENT_ID: 'pp', PLOPPLOP_CARD: 'active' })).current!.closed).toEqual([]);
+  });
+});

@@ -126,6 +126,8 @@ Un compte créé avec Google n'a pas de mot de passe : « Paramètres → Change
 Documentation du fournisseur : <https://plopplop.solutionip.app/paiement-doc>.
 
 - Serveur : variable `PLOPPLOP_CLIENT_ID` du projet Vercel `tidous-api` (l'identifiant marchand, `pp_…`), puis redéployer. Le `client_secret` n'est pas demandé : il ne sert qu'aux retraits et aux webhooks.
+- Carte bancaire : affichée « indisponible » tant que PlopPlop ne l'a pas ouverte. Ensuite, ajouter `PLOPPLOP_CARD=active` au même projet et redéployer.
+- Publication : chaque projet ne reconstruit que si ses propres dossiers ont changé (`ignoreCommand` de son `vercel.json`) ; un nouveau déploiement du même commit reconstruit toujours.
 - Contrôle : `GET /v1/payments/config` doit répondre `"available":true` avec les trois moyens.
 - Il faut aussi un taux de change en administration : tout est encaissé en gourdes (20 HTG au minimum).
 - Pas de mode d'essai : chaque essai est un vrai paiement. Pas de prélèvement automatique : les abonnements ne se renouvellent pas seuls.

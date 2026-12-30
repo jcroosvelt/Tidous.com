@@ -58,7 +58,7 @@ export class PaymentsController {
   @Public() @Get('payments/config')
   config() {
     const current = this.payments.current;
-    return { available: Boolean(current), test: current?.test ?? false, recurring: current?.recurring ?? false, methods: current?.methods ?? [] };
+    return { available: Boolean(current), test: current?.test ?? false, recurring: current?.recurring ?? false, methods: current?.methods ?? [], unavailable: current?.closed ?? [] };
   }
 
   @Get('subscriptions/mine')
@@ -83,6 +83,7 @@ export class PaymentsController {
     if (!provider) throw new Problem(503, 'payments_unavailable', 'Le paiement n’est pas encore activé.');
     const method = provider.methods.length ? dto.method : undefined;
     if (provider.methods.length && !(method && provider.methods.includes(method))) throw new Problem(400, 'method_required', 'Choisissez un moyen de paiement.');
+    if (method && provider.closed?.includes(method)) throw new Problem(409, 'method_unavailable', 'Ce moyen de paiement est indisponible pour le moment.');
     const same = () => this.db.selectFrom('orders').selectAll().where('buyer_user_id', '=', user.id).where('idempotency_key', '=', dto.idempotencyKey).executeTakeFirst();
     let order = await same();
     if (!order) {

@@ -32,6 +32,8 @@ export interface PaymentProvider {
   recurring: boolean;
   /** Moyens proposés à l'acheteur ; vide pour le paiement de test. */
   methods: readonly PayMethod[];
+  /** Moyens montrés à l'acheteur mais pas encore ouverts par le fournisseur. */
+  closed?: readonly PayMethod[];
   /** Plus petit montant accepté, en centimes de la devise encaissée. */
   minimumMinor?: number;
   /** Devises encaissées par ce moyen, la première étant préférée. */

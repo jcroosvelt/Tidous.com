@@ -29,7 +29,7 @@ export interface Config {
   /** Notifications sur téléphone (Firebase) ; absent, rien n'est envoyé. */
   firebase?: { projectId: string; clientEmail: string; privateKey: string; tokenUrl: string; apiUrl: string };
   /** MonCash, NatCash et carte par Pay'm (PlopPlop). */
-  plopplop?: { clientId: string; apiUrl: string };
+  plopplop?: { clientId: string; apiUrl: string; card: boolean };
   /** Active le paiement de test, sans argent réel. Refusé en production. */
   paymentSandboxSecret?: string;
   /** Modules de communication activés : rien par défaut. */
@@ -115,7 +115,7 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
     },
     bunnyStorage: storage && { url: (local && source.BUNNY_STORAGE_URL) || `https://${storageHost}`, zone: storage[0]!, password: storage[1]! },
     paymentSandboxSecret: sandbox,
-    plopplop: merchant ? { clientId: merchant, apiUrl: (local && source.PLOPPLOP_API_URL) || 'https://plopplop.solutionip.app' } : undefined,
+    plopplop: merchant ? { clientId: merchant, apiUrl: (local && source.PLOPPLOP_API_URL) || 'https://plopplop.solutionip.app', card: source.PLOPPLOP_CARD === 'active' } : undefined,
     livekit,
     modules: { video: Boolean(livekit) && wanted.has('video'), live: Boolean(livekit) && wanted.has('live') },
     port: Number(source.PORT ?? 3000),

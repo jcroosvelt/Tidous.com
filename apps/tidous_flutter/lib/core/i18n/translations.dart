@@ -1318,6 +1318,8 @@ const translations = <String, List<String>>{
     'Nunca indique una contraseña ni un número de tarjeta.',
     'Nunca informe uma senha nem um número de cartão.',
   ],
+  'indisponible': ['unavailable', 'no disponible', 'indisponível'],
+  'Ce moyen de paiement est indisponible pour le moment.': ['This payment method is unavailable for now.', 'Este medio de pago no está disponible por ahora.', 'Este meio de pagamento está indisponível por enquanto.'],
   'Message envoyé. La réponse arrivera ici et dans vos notifications.': [
     'Message sent. The reply will appear here and in your notifications.',
     'Mensaje enviado. La respuesta aparecerá aquí y en sus notificaciones.',

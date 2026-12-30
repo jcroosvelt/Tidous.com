@@ -14,10 +14,13 @@ export class PlopPlopProvider implements PaymentProvider {
   readonly test = false;
   readonly recurring = false;
   readonly methods = ['card', 'moncash', 'natcash'] as const;
+  readonly closed: readonly PayMethod[];
   /** 20 HTG, en centimes. */
   readonly minimumMinor = 2000;
 
-  constructor(private readonly settings: { clientId: string; apiUrl: string }) {}
+  constructor(private readonly settings: { clientId: string; apiUrl: string; card?: boolean }) {
+    this.closed = settings.card ? [] : ['card'];
+  }
 
   currencies(): readonly Currency[] {
     return ['HTG'];

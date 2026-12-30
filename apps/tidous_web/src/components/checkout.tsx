@@ -11,7 +11,7 @@ export type Sale = { title: string; price: string; terms: string; item: Record<s
 
 const sale = signal<Sale | null>(null);
 const NAMES: Record<string, string> = { moncash: 'MonCash', natcash: 'NatCash', card: 'Carte bancaire' };
-type Config = { available: boolean; test: boolean; recurring?: boolean; methods?: string[] };
+type Config = { available: boolean; test: boolean; recurring?: boolean; methods?: string[]; unavailable?: string[] };
 type Waiting = { id: string; url: string; amount: string };
 /** Dix minutes de vérification, une toutes les cinq secondes. */
 const CHECKS = 120;
@@ -38,6 +38,8 @@ function Sheet({ sale: { title, price, terms, item, renews, onPaid } }: { sale: 
   const [late, setLate] = useState(false);
   const [done, setDone] = useState(false);
   const methods = config?.methods ?? [];
+  // Un serveur qui ne le précise pas encore : la carte n'est pas ouverte.
+  const closed = config?.unavailable ?? ['card'];
 
   const paid = () => {
     tab.current?.close();
@@ -156,8 +158,9 @@ function Sheet({ sale: { title, price, terms, item, renews, onPaid } }: { sale: 
         </>
       ) : config.available && methods.length ? (
         methods.map((method) => (
-          <Button key={method} variant="outlined" disabled={busy} onClick={() => void open(method)}>
+          <Button key={method} variant="outlined" disabled={busy || closed.includes(method)} onClick={() => void open(method)}>
             {tr(NAMES[method] ?? method)}
+            {closed.includes(method) && ` (${tr('indisponible')})`}
           </Button>
         ))
       ) : !config.available || !config.test ? (

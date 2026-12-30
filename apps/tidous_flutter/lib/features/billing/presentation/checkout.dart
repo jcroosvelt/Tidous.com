@@ -117,7 +117,10 @@ class _CheckoutState extends ConsumerState<_Checkout> {
               for (final method in config.methods)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
-                  child: OutlinedButton(onPressed: _busy ? null : () => _open(method), child: Text(tr(_names[method] ?? method))),
+                  child: OutlinedButton(
+                    onPressed: _busy || config.unavailable.contains(method) ? null : () => _open(method),
+                    child: Text('${tr(_names[method] ?? method)}${config.unavailable.contains(method) ? ' (${tr('indisponible')})' : ''}'),
+                  ),
                 )
             else if (!config.available || !config.test)
               Text(tr('Le paiement n’est pas encore activé.'))

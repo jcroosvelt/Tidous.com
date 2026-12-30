@@ -66,7 +66,7 @@ afterAll(async () => { await app.close(); await sql.end(); });
 
 describe('paiement sur la page du fournisseur', () => {
   it('annonce les moyens, et en exige un', async () => {
-    expect((await call('GET', '/v1/payments/config')).json()).toEqual({ available: true, test: false, recurring: false, methods: ['moncash', 'natcash', 'card'] });
+    expect((await call('GET', '/v1/payments/config')).json()).toEqual({ available: true, test: false, recurring: false, methods: ['moncash', 'natcash', 'card'], unavailable: [] });
     expect((await buy()).json().code).toBe('method_required');
     expect((await buy('western')).statusCode).toBe(400);
   });
