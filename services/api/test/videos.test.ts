@@ -208,6 +208,9 @@ describe('accès, abonnements et logo', () => {
     expect(locked).toMatchObject({ locked: true, priceHtg: 25000, priceUsd: 200 });
     expect(locked.playbackUrl).toBeUndefined();
     expect((await call('GET', `/v1/videos/${paid}/download`, viewer)).json().code).toBe('locked');
+    // L'administrateur ouvre une publication vendue à l'unité sans l'acheter.
+    expect((await call('GET', `/v1/videos/${paid}`, admin)).json()).toMatchObject({ locked: false, playbackUrl: expect.any(String) });
+    expect((await call('GET', `/v1/videos/${paid}/download`, admin)).json().code).not.toBe('locked');
 
     const free = (await publish({})).json().id;
     expect((await call('GET', `/v1/videos/${free}/download`, viewer)).json().code).toBe('subscription_required');
