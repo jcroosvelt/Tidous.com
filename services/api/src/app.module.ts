@@ -45,7 +45,6 @@ import { NotificationsController } from './modules/notifications/notifications.c
 import { LibraryController } from './modules/library/library.controller.js';
 import { MediaController } from './modules/media/media.controller.js';
 import { ReleasesController } from './modules/releases/releases.controller.js';
-import { GithubReleases } from './modules/releases/github.js';
 import { ModerationController } from './modules/moderation/moderation.controller.js';
 import { PerformersController } from './modules/performers/performers.controller.js';
 import { Processor } from './modules/videos/processor.service.js';
@@ -62,7 +61,7 @@ export class AppModule implements OnApplicationShutdown {
       module: AppModule,
       imports: [ThrottlerModule.forRoot({ throttlers: [{ limit: 120, ttl: 60_000 }], storage: new SharedRateLimits(db) })],
       controllers: [AuthController, AccountController, ProfilesController, PicturesController, ConsentsController, ContextController, AdminController, HealthController, MediaController, PerformersController, VideosController, ModerationController, BillingController, PayoutsController, PaymentsController, RequestsController, SocialController, LibraryController, CommunicationController, CallsController, LiveController, MessagingController, DevicesController, KeyBackupController, NotificationsController, CronController, AddressesController, SupportController, PushController, ReleasesController],
-      providers: [GithubReleases, 
+      providers: [
         AccountService,
         { provide: CONFIG, useValue: config },
         { provide: DB, useValue: db },

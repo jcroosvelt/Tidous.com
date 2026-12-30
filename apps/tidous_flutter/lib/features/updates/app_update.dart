@@ -11,7 +11,7 @@ import '../../core/network/api_client.dart';
 
 /// Une version publiée par l'administration.
 class Release {
-  const Release({required this.id, required this.versionCode, required this.versionName, required this.size, required this.sha256, required this.notes, required this.url});
+  const Release({required this.id, required this.versionCode, required this.versionName, required this.size, required this.sha256, required this.notes, required this.url, this.pending = false});
 
   factory Release.fromJson(Map<String, dynamic> json) => Release(
     id: json['id'] as String,
@@ -21,10 +21,14 @@ class Release {
     sha256: json['sha256'] as String? ?? '',
     notes: json['notes'] as String? ?? '',
     url: json['url'] as String,
+    pending: json['publishedAt'] == null,
   );
 
   final String id, versionName, sha256, notes, url;
   final int versionCode, size;
+
+  /// Déposée, pas encore sur GitHub.
+  final bool pending;
 
   String get megabytes => '${(size / 1000000).round()} Mo';
 }

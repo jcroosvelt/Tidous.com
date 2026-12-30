@@ -6,6 +6,7 @@ import { replace, startRouter } from './lib/router';
 import { startSession } from './lib/session';
 import { inCreatorSpace, isOwnDomain } from './lib/site';
 import './styles.css';
+import { offerHomeScreen } from './lib/release';
 
 /** À l'adresse d'un créateur, on demande d'abord au serveur de qui il s'agit. Faux si on part ailleurs. */
 async function arrive(): Promise<boolean> {
@@ -32,3 +33,5 @@ void arrive().then((stay) => {
   root.textContent = '';
   render(<App />, root);
 });
+
+offerHomeScreen();

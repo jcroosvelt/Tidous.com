@@ -75,7 +75,7 @@ class _ReleasesPageState extends ConsumerState<ReleasesPage> {
         if (mounted) setState(() => _progress = n / count);
       }
       await dio.post<void>('/v1/admin/releases/$id/publish', options: Options(receiveTimeout: const Duration(minutes: 5)));
-      _say(tr('Version publiée.'));
+      _say(tr('Publication en cours. Elle prend environ 30 minutes.'));
       _file = null;
       _notes.clear();
       ref.invalidate(releasesProvider);
@@ -142,7 +142,7 @@ class _ReleasesPageState extends ConsumerState<ReleasesPage> {
                       ListTile(
                         tileColor: TidousColors.surface,
                         title: Text('Tidous ${r.versionName}'),
-                        subtitle: Text(r.megabytes),
+                        subtitle: Text(r.pending ? '${r.megabytes} · ${tr('Publication en cours')}' : r.megabytes),
                         trailing: IconButton(tooltip: tr('Retirer'), icon: const Icon(Icons.delete_outline), onPressed: () => _remove(r)),
                       ),
                   ],

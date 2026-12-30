@@ -43,9 +43,10 @@ Secrets : variables d'environnement côté serveur, jamais dans Git. Les réglag
 
 ## Versions de l'application et mise à jour dans l'app (30/12/2026)
 
-L'administration dépose chaque APK signé dans « Versions de l'application » (site ou app). Le serveur vérifie le paquet, la clé de signature et le numéro de version, puis le publie dans les « Releases » GitHub du dépôt et supprime la version précédente. Les applications installées reçoivent une notification et un bouton, téléchargent le fichier, vérifient son empreinte et l'installent.
+L'administration dépose chaque APK signé dans « Versions de l'application » (site ou app). Le serveur vérifie le paquet, la clé de signature et le numéro de version, puis le garde en attente. Le robot `.github/workflows/publier-app.yml` (`scripts/publier-app.sh`), toutes les 15 minutes, le met dans les « Releases » GitHub, le signale au serveur (qui vérifie sur GitHub) et supprime la version précédente. Les applications installées reçoivent alors une notification et un bouton, téléchargent le fichier, vérifient son empreinte et l'installent.
 
-- Variable à ajouter au projet tidous-api sur Vercel : `GITHUB_RELEASES_TOKEN` (jeton à droits fins, ce seul dépôt, « Contents : Read and write »). Sans elle, la publication est refusée (503 `github_not_configured`).
+- Site : pas de PWA, sauf sur iPhone et iPad (ajout à l'écran d'accueil, nécessaire aussi à leurs notifications).
+- Aucun jeton ni variable à ajouter. GitHub retarde parfois le robot et le suspend après 60 jours sans activité sur le dépôt (onglet Actions, « Enable workflow »).
 - Le dépôt est public : le fichier publié est téléchargeable par tout le monde.
 - Chaque APK publié doit avoir un numéro de version plus grand (`version:` dans `pubspec.yaml`, après le « + »).
 - Android demande une fois l'autorisation d'installer depuis Tidous. Sur Android 12 et plus, les mises à jour suivantes peuvent se faire sans fenêtre ; avant, Android affiche toujours « Installer ».

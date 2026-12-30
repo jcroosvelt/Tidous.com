@@ -10,7 +10,7 @@ import { AppBar, BackButton, Button, Center, Field, IconButton, Loaded, Tile, to
 /** Administration : dépôt de chaque nouvelle version de l'application Android. */
 export function ReleasesPage({ user }: { user: Profile }) {
   const admin = isAdmin(user);
-  const releases = useQuery(admin ? 'releases' : null, () => api<{ items: (Release & { publishedAt: string })[] }>('GET', '/v1/admin/releases'));
+  const releases = useQuery(admin ? 'releases' : null, () => api<{ items: (Release & { publishedAt: string | null })[] }>('GET', '/v1/admin/releases'));
   const [file, setFile] = useState<File | null>(null);
   const [notes, setNotes] = useState('');
   const [progress, setProgress] = useState<number | null>(null);
@@ -27,7 +27,7 @@ export function ReleasesPage({ user }: { user: Profile }) {
         await sendFile(`/v1/admin/releases/${upload.id}/parts/${n}`, file!.slice(n * upload.partSize, (n + 1) * upload.partSize), (part) => setProgress((n + part) / upload.parts));
       }
       await api('POST', `/v1/admin/releases/${upload.id}/publish`);
-      toast(tr('Version publiée.'));
+      toast(tr('Publication en cours. Elle prend environ 30 minutes.'));
       setFile(null);
       setNotes('');
       refresh();
@@ -70,7 +70,7 @@ export function ReleasesPage({ user }: { user: Profile }) {
               ) : (
                 <>
                   {items.map((r) => (
-                    <Tile key={r.id} title={`Tidous ${r.versionName}`} subtitle={`${megabytes(r.size)} · ${dayLabel(r.publishedAt)}`} trailing={<IconButton icon="delete_outline" label={tr('Retirer')} onClick={() => void remove(r.id)} />} />
+                    <Tile key={r.id} title={`Tidous ${r.versionName}`} subtitle={`${megabytes(r.size)} · ${r.publishedAt ? dayLabel(r.publishedAt) : tr('Publication en cours')}`} trailing={<IconButton icon="delete_outline" label={tr('Retirer')} onClick={() => void remove(r.id)} />} />
                   ))}
                 </>
               )

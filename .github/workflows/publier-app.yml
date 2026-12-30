@@ -1,0 +1,23 @@
+# Le robot des versions de l'application : toutes les 15 minutes, il met sur GitHub l'APK déposé en
+# administration et retire l'ancien. Il utilise les droits que GitHub lui donne : aucun jeton à créer.
+# GitHub peut retarder ces passages, et les arrête après 60 jours sans activité sur un dépôt public.
+name: Publier l'application
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: publier-app
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publier la version en attente
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: bash scripts/publier-app.sh

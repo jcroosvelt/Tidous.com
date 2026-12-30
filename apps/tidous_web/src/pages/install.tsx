@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import { tr } from '../lib/i18n';
-import { canInstall, megabytes, useRelease } from '../lib/release';
+import { canInstall, isIOS, megabytes, onHomeScreen, useRelease } from '../lib/release';
 import { go } from '../lib/router';
 import { AppBar, BackButton, Button, Icon, IconButton } from '../ui/ui';
 
@@ -10,7 +10,18 @@ export function InstallPage() {
     <div class="screen">
       <AppBar leading={<BackButton />} title={tr('Installer l’application')} />
       <main class="content screen watch">
-        {!release ? (
+        {isIOS() ? (
+          onHomeScreen() ? (
+            <p>{tr('L’application est installée.')}</p>
+          ) : (
+            <ol class="steps">
+              <li>{tr('Ouvrez ce site dans Safari.')}</li>
+              <li>{tr('Touchez le bouton Partager.')}</li>
+              <li>{tr('Choisissez « Sur l’écran d’accueil ».')}</li>
+              <li>{tr('Touchez « Ajouter ».')}</li>
+            </ol>
+          )
+        ) : !release ? (
           <p class="muted">{tr('L’application Android n’est pas encore disponible au téléchargement.')}</p>
         ) : (
           <>
@@ -35,11 +46,11 @@ export function InstallPage() {
 
 const KEY = 'tidous.install.closed';
 
-/** Bandeau de l'accueil, sur Android seulement, quand une version est disponible. */
+/** Bandeau de l'accueil : sur Android quand une version est disponible, sur iPhone tant que le site n'est pas ajouté. */
 export function InstallBanner() {
   const release = useRelease();
   const [closed, setClosed] = useState(() => sessionStorage.getItem(KEY) === '1');
-  if (!release || closed || !canInstall()) return null;
+  if (closed || !(isIOS() ? !onHomeScreen() : release && canInstall())) return null;
   return (
     <div class="install-banner">
       <Icon name="download" />
