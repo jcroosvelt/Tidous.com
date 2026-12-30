@@ -363,6 +363,7 @@ const translations = <String, List<String>>{
     'Tidous necesita acceder a sus fotos y videos.',
     'O Tidous precisa acessar suas fotos e vídeos.',
   ],
+  'Aucune photo ni vidéo sur ce téléphone.': ['No photos or videos on this phone.', 'No hay fotos ni videos en este teléfono.', 'Nenhuma foto ou vídeo neste telefone.'],
   'Ouvrir les réglages': ['Open settings', 'Abrir los ajustes', 'Abrir configurações'],
   'Ouvrir mes photos et vidéos': ['Open my photos and videos', 'Abrir mis fotos y videos', 'Abrir minhas fotos e vídeos'],
   'Photos et vidéos': ['Photos and videos', 'Fotos y videos', 'Fotos e vídeos'],

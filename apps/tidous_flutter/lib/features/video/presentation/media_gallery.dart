@@ -1,4 +1,5 @@
 import '../../../core/i18n/i18n.dart';
+import '../../../core/widgets/loading.dart';
 
 import 'dart:io';
 import 'dart:typed_data';
@@ -44,7 +45,7 @@ class _MediaGalleryState extends ConsumerState<MediaGallery> {
   final _selected = <AssetEntity>[];
   AssetPathEntity? _album;
   int _page = 0;
-  bool _denied = false, _busy = false;
+  bool _denied = false, _busy = false, _ready = false;
   String? _error;
 
   bool get _native => ref.read(deviceGalleryProvider);
@@ -69,7 +70,12 @@ class _MediaGalleryState extends ConsumerState<MediaGallery> {
   Future<void> _more() async {
     final next = await _album?.getAssetListPaged(page: _page, size: 60) ?? const <AssetEntity>[];
     _page++;
-    if (mounted) setState(() => _assets.addAll(next));
+    if (mounted) {
+      setState(() {
+        _assets.addAll(next);
+        _ready = true;
+      });
+    }
   }
 
   Future<void> _browse() async {
@@ -192,6 +198,10 @@ class _MediaGalleryState extends ConsumerState<MediaGallery> {
                           ],
                         ),
                       )
+                    : !_ready
+                    ? const Center(child: Loading())
+                    : _assets.isEmpty
+                    ? Center(child: Text(tr('Aucune photo ni vidéo sur ce téléphone.'), textAlign: TextAlign.center))
                     : NotificationListener<ScrollEndNotification>(
                         onNotification: (n) {
                           if (n.metrics.extentAfter < 400 && _assets.length == _page * 60) _more();

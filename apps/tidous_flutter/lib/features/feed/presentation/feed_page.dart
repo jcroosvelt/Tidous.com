@@ -112,7 +112,8 @@ class _FeedPageState extends ConsumerState<FeedPage> {
     final feed = visitor ? const AsyncValue<Reels>.data((items: [], next: null)) : ref.watch(postsProvider(widget.following));
     final loaded = [...?feed.value?.items, ..._older];
     final posts = first == null ? loaded : [first, ...loaded.where((v) => v.id != first.id)];
-    final flat = lyingDown(context);
+    // Sans publication à regarder, les onglets et la barre restent : sinon on ne pourrait plus en sortir.
+    final flat = lyingDown(context) && posts.isNotEmpty;
     final stories = widget.following && signedIn && !flat;
 
     return Scaffold(
