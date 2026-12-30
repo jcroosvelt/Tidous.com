@@ -186,7 +186,6 @@ export function PublishPage({ story, request }: { story: boolean; request: strin
   const [description, setDescription] = useState('');
   const [hidden, setHidden] = useState(false);
   const [access, setAccess] = useState<'free' | 'subscribers' | 'paid'>('free');
-  const [format, setFormat] = useState<'video' | 'reel'>('video');
   const [prices, setPrices] = useState<Prices>({ htg: '', usd: '' });
   const [nobody, setNobody] = useState(false);
   const [appears, setAppears] = useState(false);
@@ -256,8 +255,6 @@ export function PublishPage({ story, request }: { story: boolean; request: strin
   }
 
   const others = all.filter((p) => !p.isSelf);
-  const videos = files.filter((file) => mimeOf(file)!.startsWith('video/'));
-  const reel = !story && format === 'reel' && videos.length > 0;
   const publish = async () => {
     const price = readPrices(prices);
     const found =
@@ -282,13 +279,6 @@ export function PublishPage({ story, request }: { story: boolean; request: strin
         return setError(tr('Une story dure 2 minutes au maximum.'));
       }
     }
-    if (reel) {
-      for (const file of videos) {
-        if ((await videoSeconds(file)) <= 91) continue;
-        setBusy(false);
-        return setError(tr('Un reel dure 90 secondes au maximum.'));
-      }
-    }
     const { uploads, published, group } = done.current;
     const performerIds = nobody ? [] : [...(appears ? [me.id] : []), ...people];
     try {
@@ -308,7 +298,6 @@ export function PublishPage({ story, request }: { story: boolean; request: strin
           attestRights: true,
           kind,
           story,
-          ...(reel && kind === 'video' && { reel: true }),
           ...(!story && files.length > 1 && { groupId: group }),
           ...(request && { requestId: request }),
           ...(schedule !== null && { publishAt: scheduleDate(schedule)!.toISOString() }),
@@ -345,20 +334,6 @@ export function PublishPage({ story, request }: { story: boolean; request: strin
         <h3>{tr('Détails')}</h3>
         <Field label={story ? tr('Légende (facultatif)') : tr('Titre')} maxLength={120} value={title} onInput={(e) => setTitle(e.currentTarget.value)} />
         {!story && <TextArea label={tr('Légende')} maxLength={2000} value={description} onValue={setDescription} />}
-        {!story && videos.length > 0 && (
-          <>
-            <h3>{tr('Format')}</h3>
-            <Chips
-              label={tr('Format')}
-              value={format}
-              onChange={setFormat}
-              options={[
-                ['video', tr('Vidéo')],
-                ['reel', tr('Reels')],
-              ]}
-            />
-          </>
-        )}
         {request && <p class="muted">{tr('Livraison privée : seul le client verra ces médias.')}</p>}
         {!story && !request && <Switch title={tr('Publication privée')} subtitle={tr('Visible par vous seul.')} checked={hidden} onChange={setHidden} />}
         {!request && (

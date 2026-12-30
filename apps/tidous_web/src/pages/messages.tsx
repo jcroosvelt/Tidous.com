@@ -2,11 +2,12 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { api, errorMessage } from '../lib/api';
 import { safetyCode, type Identity } from '../lib/e2ee';
-import { tr } from '../lib/i18n';
+import { language, tr } from '../lib/i18n';
 import {
-  containsLink, conversations, loadAudio, loadKey, maskLinks, RecipientNotReady, resetKey, restoreKey, saveKey, sendAudio, sendMessage, thread,
-  type Content, type Message, type MessagingKey, type Thread,
+  containsLink, conversations, loadAudio, loadKey, maskLinks, preview, RecipientNotReady, resetKey, restoreKey, saveKey, sendAudio, sendMessage, thread, waveform,
+  type Content, type Conversation, type Message, type MessagingKey, type Thread,
 } from '../lib/messaging';
+import silhouette from '@flutter/assets/images/silhouette.webp';
 import { invalidate, useQuery } from '../lib/query';
 import { go } from '../lib/router';
 import type { Profile } from '../lib/session';
@@ -14,19 +15,21 @@ import { useModules } from '../lib/rooms';
 import { commentReasons } from '../components/comments';
 import { NavBar } from '../components/nav';
 import { emoticons, Sticker, stickers } from '../components/stickers';
+import { ReelIcon, type ReelIconName } from '../ui/reel-icons';
 import { AppBar, Avatar, BackButton, Button, Center, Field, Icon, IconButton, Loaded, Menu, Modal, Spinner, Tile, toast } from '../ui/ui';
 import { startCall } from './calls';
 import { run } from './library';
+import { useInbox, type NoticeCategory } from './notifications';
 
 /** N'ouvre la messagerie qu'une fois la clé sauvegardée, ou retrouvée sur un nouvel appareil. */
-function KeyGate({ user, children }: { user: Profile; children: (identity: Identity) => ComponentChildren }) {
+function KeyGate({ user, back, children }: { user: Profile; back?: boolean; children: (identity: Identity) => ComponentChildren }) {
   const key = useQuery(`e2ee:${user.id}`, () => loadKey(user.id));
   if (key.data?.status === 'ready') return <>{children(key.data.identity)}</>;
   return (
-    <div class="screen">
-      <AppBar leading={<BackButton />} title={tr('Messages')} />
+    <>
+      {back && <AppBar leading={<BackButton />} title={tr('Messages')} />}
       <Loaded query={key}>{(data) => <PasswordForm key={data.status} user={user} state={data} />}</Loaded>
-    </div>
+    </>
   );
 }
 
@@ -53,7 +56,7 @@ function PasswordForm({ user, state }: { user: Profile; state: MessagingKey }) {
   return (
     <main style={{ display: 'contents' }}>
       <form
-        class="content screen watch form keygate"
+        class="content form keygate"
         noValidate
         onSubmit={(e) => {
           e.preventDefault();
@@ -106,51 +109,163 @@ function PasswordForm({ user, state }: { user: Profile; state: MessagingKey }) {
 
 const hour = (iso: string) => {
   const at = new Date(iso);
-  return `${at.getHours()}:${String(at.getMinutes()).padStart(2, '0')}`;
+  return `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`;
 };
 
-export function ConversationsPage({ user }: { user: Profile }) {
-  return <KeyGate user={user}>{(identity) => <Conversations identity={identity} />}</KeyGate>;
+/** Nombre de jours de calendrier entre `iso` et aujourd'hui. */
+const daysAgo = (iso: string) => Math.round((new Date().setHours(0, 0, 0, 0) - new Date(iso).setHours(0, 0, 0, 0)) / 86_400_000);
+const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** « 14:20 » aujourd'hui, puis « Hier », le jour de la semaine, et enfin la date. */
+function moment(iso: string): string {
+  const days = daysAgo(iso);
+  if (days <= 0) return hour(iso);
+  if (days === 1) return tr('Hier');
+  const options: Intl.DateTimeFormatOptions = days < 7 ? { weekday: 'short' } : { day: '2-digit', month: '2-digit' };
+  return capital(new Intl.DateTimeFormat(language.get(), options).format(new Date(iso)));
 }
 
-function Conversations({ identity }: { identity: Identity }) {
-  const query = useQuery(`conversations:${identity.deviceId}`, () => conversations(identity));
+const dayLabel = (iso: string) => {
+  const days = daysAgo(iso);
+  if (days <= 0) return tr('Aujourd’hui');
+  if (days === 1) return tr('Hier');
+  return capital(new Intl.DateTimeFormat(language.get(), { day: 'numeric', month: 'long', ...(days > 300 && { year: 'numeric' }) }).format(new Date(iso)));
+};
+
+const shortcuts: [NoticeCategory, ReelIconName, string][] = [
+  ['follows', 'person', 'Abonnés'],
+  ['likes', 'like', 'j’aime'],
+  ['comments', 'comment', 'Commentaires'],
+  ['others', 'bell', 'Autres'],
+];
+
+/** Messages et notifications : les raccourcis en haut, les conversations dessous. */
+export function ConversationsPage({ user }: { user: Profile }) {
+  const unread = useInbox(true).data?.unreadKinds;
+  const [searching, setSearching] = useState(false);
+  const [search, setSearch] = useState('');
+  return (
+    <div class="screen">
+      <main class="inbox">
+        <header class="inbox-head">
+          <h1>{tr('Messages')}</h1>
+          <button
+            type="button"
+            class="icon-btn"
+            aria-label={tr('Rechercher')}
+            title={tr('Rechercher')}
+            aria-expanded={searching}
+            onClick={() => {
+              setSearching(!searching);
+              setSearch('');
+            }}
+          >
+            <ReelIcon name="search" size={25} />
+          </button>
+        </header>
+        {searching && <input class="input inbox-search" type="search" autoFocus maxLength={60} placeholder={tr('Rechercher une conversation')} aria-label={tr('Rechercher une conversation')} value={search} onInput={(e) => setSearch(e.currentTarget.value)} />}
+        <div class="inbox-shortcuts">
+          {shortcuts.map(([category, icon, label]) => (
+            <button type="button" key={category} onClick={() => go(`/notifications?type=${category}`)}>
+              <span>
+                <ReelIcon name={icon} size={27} />
+                {!!unread?.[category] && <em class="badge">{unread[category]}</em>}
+              </span>
+              {capital(tr(label))}
+            </button>
+          ))}
+        </div>
+        <KeyGate user={user}>{(identity) => <Conversations identity={identity} userId={user.id} search={search.trim().toLowerCase()} />}</KeyGate>
+      </main>
+      <NavBar current="/messages" signedIn />
+    </div>
+  );
+}
+
+function Conversations({ identity, userId, search }: { identity: Identity; userId: string; search: string }) {
+  const query = useQuery(`conversations:${identity.deviceId}`, () => conversations(identity, userId));
+  const [unreadOnly, setUnreadOnly] = useState(false);
   // La connexion temps réel annonce les nouveaux messages ; ceci la remplace si elle manque.
   useEffect(() => {
     const timer = setInterval(() => invalidate('conversations:'), 20_000);
     return () => clearInterval(timer);
   }, []);
+  const filter = (label: string, value: boolean) => (
+    <button type="button" aria-pressed={unreadOnly === value} onClick={() => setUnreadOnly(value)}>
+      {label}
+    </button>
+  );
   return (
-    <div class="screen">
-      <AppBar leading={<BackButton />} title={tr('Messages')} />
-      <main class="content screen watch">
-        <Loaded query={query}>
-          {(items) =>
-            items.length === 0 ? (
-              <Center>{tr('Aucun message.\nOuvrez la chaîne d’une personne pour lui écrire.')}</Center>
-            ) : (
-              items.map((c) => (
-                <Tile
-                  key={c.id}
-                  class={c.unread > 0 ? 'unread' : ''}
-                  leading={<Avatar name={c.displayName} username={c.username} radius={24} />}
-                  title={c.displayName}
-                  subtitle={c.last}
-                  trailing={c.unread > 0 ? <span class="badge">{c.unread}</span> : undefined}
-                  onClick={() => go(`/messages/${c.id}`)}
-                />
-              ))
-            )
-          }
-        </Loaded>
-      </main>
-      <NavBar signedIn />
-    </div>
+    <>
+      <div class="inbox-filters">
+        {filter(tr('Toutes'), false)}
+        {filter(tr('Non lues'), true)}
+      </div>
+      <Loaded query={query}>
+        {(all) => {
+          const items = all.filter((c) => (!unreadOnly || c.unread > 0) && (!search || `${c.username} ${c.displayName}`.toLowerCase().includes(search)));
+          if (!items.length) return <Center>{all.length ? tr('Aucun résultat.') : tr('Aucun message.\nOuvrez la chaîne d’une personne pour lui écrire.')}</Center>;
+          return (
+            <>
+              {items.map((c) => (
+                <Row key={c.id} conversation={c} />
+              ))}
+              <p class="inbox-lock">
+                <ReelIcon name="lock" size={14} />
+                {tr('Messages chiffrés de bout en bout')}
+              </p>
+            </>
+          );
+        }}
+      </Loaded>
+    </>
+  );
+}
+
+/** La forme d'un message vocal ; `played` : la part déjà écoutée, de 0 à 1. */
+function Wave({ values, played = 0 }: { values?: number[]; played?: number }) {
+  if (!values) return <span class="wave flat" aria-hidden />;
+  return (
+    <span class="wave" aria-hidden>
+      {values.map((v, i) => (
+        <u key={i} class={i < played * values.length ? 'played' : ''} style={{ height: `${v}%` }} />
+      ))}
+    </span>
+  );
+}
+
+function Row({ conversation: c }: { conversation: Conversation }) {
+  const content = c.content;
+  return (
+    <button type="button" class={c.unread > 0 ? 'conv unread' : 'conv'} onClick={() => go(`/messages/${c.id}`)}>
+      <Avatar name={c.displayName} username={c.username} radius={26} />
+      <span class="conv-text">
+        <strong class="ellipsis">{`@${c.username}`}</strong>
+        {content?.type === 'audio' ? (
+          <span class="conv-voice">
+            {content.wave && <Wave values={content.wave.filter((_, i) => i % 2 === 0)} />}
+            {`${tr('Message vocal')} ${clock(content.seconds)}`}
+          </span>
+        ) : (
+          <span class="ellipsis">{c.mine && content?.type === 'text' ? tr('Vous : {0}', [preview(content)]) : preview(content)}</span>
+        )}
+      </span>
+      <span class="conv-side">
+        <span>{moment(c.lastAt)}</span>
+        {c.unread > 0 && <em class="badge">{c.unread}</em>}
+      </span>
+    </button>
   );
 }
 
 export function ChatPage({ id, user }: { id: string; user: Profile }) {
-  return <KeyGate user={user}>{(identity) => <Chat id={id} user={user} identity={identity} />}</KeyGate>;
+  return (
+    <div class="screen chat">
+      <KeyGate user={user} back>
+        {(identity) => <Chat id={id} user={user} identity={identity} />}
+      </KeyGate>
+    </div>
+  );
 }
 
 function Chat({ id, user, identity }: { id: string; user: Profile; identity: Identity }) {
@@ -196,31 +311,35 @@ function Chat({ id, user, identity }: { id: string; user: Profile; identity: Ide
     : [];
 
   return (
-    <div class="screen chat">
-      <AppBar
-        leading={<BackButton />}
-        title={
-          to && (
+    <>
+      <img class="chat-mark" src={silhouette} alt="" />
+      <header class="chat-bar">
+        <BackButton />
+        {to && (
+          <>
             <button type="button" class="chat-head" onClick={() => go(`/c/${to.username}`)}>
-              <Avatar name={to.displayName} username={to.username} />
-              <span>{to.displayName}</span>
+              <Avatar name={to.displayName} username={to.username} radius={20} />
+              <span>
+                <strong class="ellipsis">{`@${to.username}`}</strong>
+                <small>
+                  <ReelIcon name="lock" size={11} />
+                  {tr('Chiffré')}
+                </small>
+              </span>
             </button>
-          )
-        }
-        actions={
-          to && (
-            <>
-              {video && <IconButton icon="videocam" label={tr('Appel vidéo')} onClick={() => void startCall(to.username)} />}
-              <Menu label={tr('Options')} trigger={<Icon name="more_vert" />} items={options} />
-            </>
-          )
-        }
-      />
+            {video && (
+              <button type="button" class="icon-btn" aria-label={tr('Appel vidéo')} title={tr('Appel vidéo')} onClick={() => void startCall(to.username)}>
+                <ReelIcon name="video" size={27} />
+              </button>
+            )}
+            <Menu label={tr('Options')} trigger={<ReelIcon name="dots" size={23} />} items={options} />
+          </>
+        )}
+      </header>
       {!to ? (
         <Center>{query.error ? errorMessage(query.error) : <Spinner />}</Center>
       ) : (
         <>
-          <p class="e2ee-note">{tr('Messages chiffrés de bout en bout : Tidous ne peut pas les lire.')}</p>
           <main class="bubbles">
             {to.more && (
               <Button
@@ -233,12 +352,10 @@ function Chat({ id, user, identity }: { id: string; user: Profile; identity: Ide
                 {tr('Voir les messages précédents')}
               </Button>
             )}
-            {to.items.map((m) => (
-              <div key={m.id} class={m.mine ? 'line mine' : 'line'}>
-                {!m.mine && <Avatar name={to.displayName} username={to.username} radius={14} />}
+            {to.items.map((m, i) => (
+              <div key={m.id} class="entry">
+                {(i === 0 || daysAgo(to.items[i - 1]!.at) !== daysAgo(m.at)) && <span class="day">{dayLabel(m.at)}</span>}
                 <Bubble conversation={id} message={m} onReport={m.mine ? undefined : () => setReporting(m)} />
-                <small>{hour(m.at)}</small>
-                {m.mine && <Icon name={m.read ? 'done_all' : 'done'} size={14} color={m.read ? '#2F9BFF' : 'var(--muted)'} />}
               </div>
             ))}
             <div ref={bottom} />
@@ -257,7 +374,7 @@ function Chat({ id, user, identity }: { id: string; user: Profile; identity: Ide
           ) : (
             <Composer
               onSend={(content) => deliver((to) => sendMessage(id, to, user.id, identity, content))}
-              onAudio={(bytes, mime, seconds) => deliver((to) => sendAudio(id, to, user.id, identity, bytes, mime, seconds))}
+              onAudio={(bytes, mime, seconds, wave) => deliver((to) => sendAudio(id, to, user.id, identity, bytes, mime, seconds, wave))}
             />
           )}
         </>
@@ -272,7 +389,7 @@ function Chat({ id, user, identity }: { id: string; user: Profile; identity: Ide
         </Modal>
       )}
       {reporting && <ReportSheet conversation={id} message={reporting} onClose={() => setReporting(null)} />}
-    </div>
+    </>
   );
 }
 
@@ -317,15 +434,31 @@ function Bubble({ conversation, message, onReport }: { conversation: string; mes
         onKeyDown: (e: KeyboardEvent) => e.key === 'Enter' && e.target === e.currentTarget && onReport(),
       }
     : {};
+  const meta = (
+    <i>
+      {hour(message.at)}
+      {message.mine && <Icon name={message.read ? 'done_all' : 'done'} size={14} label={message.read ? tr('Lu') : tr('Envoyé')} />}
+    </i>
+  );
+  const side = message.mine ? 'out' : 'in';
   if (content?.type === 'sticker')
     return (
-      <span class="sticker-line" {...events}>
+      <span class={`sticker-line ${side}`} {...events}>
         <Sticker id={content.sticker} />
+        {meta}
+      </span>
+    );
+  if (content?.type === 'audio')
+    return (
+      <span class={`bubble voice ${side}`} {...events}>
+        <AudioBubble conversation={conversation} content={content} />
+        {meta}
       </span>
     );
   return (
-    <span class="bubble" {...events}>
-      {content?.type === 'audio' ? <AudioBubble conversation={conversation} content={content} /> : content ? maskLinks(content.text) : <em>{tr('Illisible sur cet appareil')}</em>}
+    <span class={`bubble ${side}`} {...events}>
+      {content ? maskLinks(content.text) : <em>{tr('Illisible sur cet appareil')}</em>}
+      {meta}
     </span>
   );
 }
@@ -335,6 +468,7 @@ const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds
 /** Message vocal : déchiffré sur l'appareil au moment de l'écouter. */
 function AudioBubble({ conversation, content }: { conversation: string; content: Content & { type: 'audio' } }) {
   const [playing, setPlaying] = useState(false);
+  const [played, setPlayed] = useState(0);
   const player = useRef<HTMLAudioElement | null>(null);
   useEffect(
     () => () => {
@@ -348,11 +482,18 @@ function AudioBubble({ conversation, content }: { conversation: string; content:
       if (playing) {
         player.current!.pause();
         player.current!.currentTime = 0;
+        setPlayed(0);
         return setPlaying(false);
       }
       if (!player.current) {
-        player.current = new Audio(URL.createObjectURL(await loadAudio(conversation, content)));
-        player.current.onended = () => setPlaying(false);
+        const audio = new Audio(URL.createObjectURL(await loadAudio(conversation, content)));
+        // Un enregistrement du navigateur n'annonce pas toujours sa durée : celle du message sert de repère.
+        audio.ontimeupdate = () => setPlayed(Math.min(1, audio.currentTime / (Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : content.seconds || 1)));
+        audio.onended = () => {
+          setPlaying(false);
+          setPlayed(0);
+        };
+        player.current = audio;
       }
       await player.current.play();
       setPlaying(true);
@@ -363,8 +504,8 @@ function AudioBubble({ conversation, content }: { conversation: string; content:
   };
   return (
     <span class="audio">
-      <IconButton icon={playing ? 'stop_circle' : 'play_circle'} size={30} label={playing ? tr('Arrêter') : tr('Écouter le message vocal')} onClick={() => void toggle()} />
-      <Icon name="graphic_eq" />
+      <IconButton icon={playing ? 'pause' : 'play_arrow'} size={26} label={playing ? tr('Arrêter') : tr('Écouter le message vocal')} onClick={() => void toggle()} />
+      <Wave values={content.wave} played={played} />
       <span>{clock(content.seconds)}</span>
     </span>
   );
@@ -373,7 +514,7 @@ function AudioBubble({ conversation, content }: { conversation: string; content:
 const maxSeconds = 120;
 
 /** Zone de saisie : texte, émoticônes, stickers et message vocal. Aucun média ni lien. */
-function Composer({ onSend, onAudio }: { onSend: (content: Content) => Promise<boolean>; onAudio: (bytes: ArrayBuffer, mime: string, seconds: number) => Promise<boolean> }) {
+function Composer({ onSend, onAudio }: { onSend: (content: Content) => Promise<boolean>; onAudio: (bytes: ArrayBuffer, mime: string, seconds: number, wave?: number[]) => Promise<boolean> }) {
   const [text, setText] = useState('');
   const [panel, setPanel] = useState<'emoji' | 'sticker' | null>(null);
   const [recording, setRecording] = useState<number | null>(null);
@@ -418,7 +559,7 @@ function Composer({ onSend, onAudio }: { onSend: (content: Content) => Promise<b
         const mime = recorder.mimeType.split(';')[0] || 'audio/webm';
         void new Blob(parts, { type: mime })
           .arrayBuffer()
-          .then((bytes) => onAudio(bytes, mime, Math.max(1, seconds)))
+          .then(async (bytes) => onAudio(bytes, mime, Math.max(1, seconds), await waveform(bytes)))
           .catch(() => toast(tr('Le message vocal n’est pas parti.')));
       };
       stopper.current = (keep) => {
@@ -443,7 +584,7 @@ function Composer({ onSend, onAudio }: { onSend: (content: Content) => Promise<b
       {recording !== null ? (
         <div class="chat-composer-row">
           <IconButton icon="delete_outline" label={tr('Annuler')} onClick={() => stopper.current?.(false)} />
-          <Icon name="mic" color="var(--pink)" />
+          <ReelIcon name="mic" size={24} />
           <span class="grow">{tr('Enregistrement {0}', [clock(recording)])}</span>
           <IconButton class="round" icon="send" label={tr('Envoyer le message vocal')} onClick={() => stopper.current?.(true)} />
         </div>
@@ -455,9 +596,19 @@ function Composer({ onSend, onAudio }: { onSend: (content: Content) => Promise<b
             void sendText();
           }}
         >
-          <IconButton icon={panel ? 'keyboard' : 'emoji_emotions_outlined'} label={tr('Émoticônes et stickers')} onClick={() => setPanel(panel ? null : 'emoji')} />
-          <input class="input grow" aria-label={tr('Écrire un message…')} placeholder={tr('Écrire un message…')} maxLength={1000} autoComplete="off" value={text} onInput={(e) => setText(e.currentTarget.value)} />
-          {text.trim() ? <IconButton class="round" icon="send" label={tr('Envoyer')} onClick={() => void sendText()} /> : <IconButton class="round" icon="mic" label={tr('Message vocal')} onClick={() => void record()} />}
+          <span class="chat-field">
+            <button type="button" class="icon-btn" aria-label={tr('Émoticônes et stickers')} title={tr('Émoticônes et stickers')} aria-expanded={!!panel} onClick={() => setPanel(panel ? null : 'emoji')}>
+              {panel ? <Icon name="keyboard" /> : <ReelIcon name="smile" size={25} />}
+            </button>
+            <input aria-label={tr('Écrire un message')} placeholder={tr('Écrire un message')} maxLength={1000} autoComplete="off" value={text} onInput={(e) => setText(e.currentTarget.value)} />
+          </span>
+          {text.trim() ? (
+            <IconButton class="round" icon="send" label={tr('Envoyer')} onClick={() => void sendText()} />
+          ) : (
+            <button type="button" class="icon-btn round" aria-label={tr('Message vocal')} title={tr('Message vocal')} onClick={() => void record()}>
+              <ReelIcon name="mic" size={26} accent="#fff" />
+            </button>
+          )}
         </form>
       )}
       {panel && recording === null && (

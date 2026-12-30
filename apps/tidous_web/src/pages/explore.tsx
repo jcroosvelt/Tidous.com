@@ -3,68 +3,84 @@ import { api, errorMessage } from '../lib/api';
 import { tr } from '../lib/i18n';
 import { useQuery } from '../lib/query';
 import { go } from '../lib/router';
-import { videoList } from '../lib/video';
+import { toVideo, type Video } from '../lib/video';
 import { NavBar } from '../components/nav';
-import { VideoCard, VideoTile } from '../components/video-tile';
-import { AppBar, Avatar, Center, Icon, Spinner, Tile } from '../ui/ui';
+import { More, ProfileGrid } from '../components/profile';
+import { ReelIcon } from '../ui/reel-icons';
+import { Avatar, Center, Spinner, Tile, toast } from '../ui/ui';
+
+type Page = { items: Video[]; next: string | null };
+
+const page = async (query: string): Promise<Page> => {
+  const data = await api<{ items: Video[]; nextBefore: string | null }>('GET', `/v1/videos?limit=30&${query}`);
+  return { items: data.items.map(toVideo), next: data.nextBefore };
+};
 
 export function ExplorePage({ signedIn }: { signedIn: boolean }) {
   const [typed, setTyped] = useState('');
   const [q, setQ] = useState('');
+  const [pill, setPill] = useState<'trending' | 'new'>('trending');
   // On attend la fin de la frappe avant d'interroger le serveur.
   useEffect(() => {
     const timer = setTimeout(() => setQ(typed.trim()), 350);
     return () => clearTimeout(timer);
   }, [typed]);
-  const found = useQuery(`videos:search:${q}`, async () => {
-    const [creators, videos] = await Promise.all([
-      api<{ items: { username: string; displayName: string }[] }>('GET', `/v1/creators?q=${encodeURIComponent(q)}`),
-      videoList(q ? `/v1/videos?q=${encodeURIComponent(q)}` : '/v1/videos'),
-    ]);
-    return { creators: q ? creators.items : [], videos };
-  });
-  // Les tendances ne se montrent que hors recherche.
-  const trending = useQuery('videos:trending', () => videoList('/v1/videos?trending=true&limit=6'));
-  const top = q ? [] : (trending.data ?? []);
+  const creators = useQuery(q ? `creators:${q}` : null, () => api<{ items: { username: string; displayName: string }[] }>('GET', `/v1/creators?q=${encodeURIComponent(q)}`));
+  const trending = useQuery('videos:trending', () => page('trending=true'));
+  // Sans vue depuis une semaine, il n'y a pas de tendance : les nouveautés prennent la place.
+  const recent = pill === 'new' || trending.data?.items.length === 0;
+  const filter = q ? `q=${encodeURIComponent(q)}` : '';
+  const found = useQuery(q || recent ? `videos:explore:${filter}` : null, () => page(filter));
+  const query = q || recent ? found : trending;
+
+  const [more, setMore] = useState<{ of: unknown; items: Video[]; next: string | null } | null>(null);
+  // Une autre recherche ou une relecture rend les pages suivantes caduques.
+  const extra = more && more.of === query.data ? more : null;
+  const next = extra ? extra.next : (query.data?.next ?? null);
+  const videos = [...(query.data?.items ?? []), ...(extra?.items ?? [])];
+  const older = async () => {
+    const data = await page(`${filter}&before=${encodeURIComponent(next!)}`).catch((error: unknown) => {
+      toast(errorMessage(error));
+      return null;
+    });
+    if (data) setMore({ of: query.data, items: [...(extra?.items ?? []), ...data.items], next: data.next });
+  };
+
+  const pillButton = (label: string, selected: boolean, onClick: () => void) => (
+    <button type="button" aria-pressed={selected} onClick={onClick}>
+      {label}
+    </button>
+  );
+  const people = q ? (creators.data?.items ?? []) : [];
+
   return (
     <div class="screen">
-      <AppBar title={tr('Explorer')} />
-      <main class="content screen">
-        <div style={{ position: 'relative' }}>
-          <span style={{ position: 'absolute', left: '14px', top: '14px' }} class="muted">
-            <Icon name="search" />
-          </span>
-          <input class="input" type="search" style={{ paddingLeft: '48px' }} maxLength={60} placeholder={tr('Vidéo ou chaîne')} aria-label={tr('Vidéo ou chaîne')} value={typed} onInput={(e) => setTyped(e.currentTarget.value)} />
-        </div>
-        <div style={{ height: '8px' }} />
-        {found.data ? (
-          found.data.creators.length === 0 && found.data.videos.length === 0 ? (
-            <Center>{tr('Aucun résultat.')}</Center>
+      <main class="explore">
+        <label class="search-pill">
+          <ReelIcon name="search" size={22} />
+          <input type="search" maxLength={60} placeholder={tr('Rechercher une vidéo ou un créateur')} aria-label={tr('Rechercher une vidéo ou un créateur')} value={typed} onInput={(e) => setTyped(e.currentTarget.value)} />
+        </label>
+        {!q && (
+          <div class="pills">
+            {pillButton(tr('Tendances'), !recent, () => setPill('trending'))}
+            {pillButton(tr('Nouveautés'), recent, () => setPill('new'))}
+            {pillButton(tr('En direct'), false, () => go('/direct'))}
+          </div>
+        )}
+        {people.map((c) => (
+          <Tile key={c.username} class="person" leading={<Avatar name={c.displayName} username={c.username} />} title={c.displayName} subtitle={`@${c.username}`} onClick={() => go(`/c/${c.username}`)} />
+        ))}
+        {query.data ? (
+          videos.length === 0 ? (
+            people.length === 0 && <Center>{q ? tr('Aucun résultat.') : tr('Aucune publication pour le moment.')}</Center>
           ) : (
-            <div>
-              {found.data.creators.map((c) => (
-                <Tile key={c.username} leading={<Avatar name={c.displayName} username={c.username} />} title={c.displayName} subtitle={`@${c.username}`} onClick={() => go(`/c/${c.username}`)} />
-              ))}
-              {top.length > 0 && (
-                <>
-                  <h2 class="section sub">{tr('Tendances')}</h2>
-                  <div class="grid suggestions trending">
-                    {top.map((v) => (
-                      <VideoCard key={v.id} video={v} />
-                    ))}
-                  </div>
-                  <h2 class="section sub">{tr('Récentes')}</h2>
-                </>
-              )}
-              {found.data.videos.map((v) => (
-                <VideoTile key={v.id} video={v} />
-              ))}
-            </div>
+            <>
+              <ProfileGrid videos={videos} />
+              {next && (q || recent) && <More onMore={older} />}
+            </>
           )
-        ) : found.error ? (
-          <Center>{errorMessage(found.error)}</Center>
         ) : (
-          <Spinner />
+          <Center>{query.error ? errorMessage(query.error) : <Spinner />}</Center>
         )}
       </main>
       <NavBar current="/explorer" signedIn={signedIn} />

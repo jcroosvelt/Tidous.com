@@ -7,7 +7,10 @@ import type { IconName } from '../ui/icons';
 import { AppBar, BackButton, Button, Center, Icon, IconButton, Loaded, Tile, toast } from '../ui/ui';
 
 type Notification = { kind: string; actor: string | null; videoId: string | null; title: string | null; read: boolean; createdAt: string };
-type Inbox = { more?: boolean; items: Notification[]; unread: number | null; unreadMessages: number | null };
+export type NoticeCategory = 'follows' | 'likes' | 'comments' | 'others';
+type Inbox = { more?: boolean; items: Notification[]; unread: number | null; unreadKinds?: Record<NoticeCategory, number>; unreadMessages: number | null };
+
+const titles: Record<NoticeCategory, string> = { follows: 'Abonnés', likes: 'J’aime', comments: 'Commentaires', others: 'Autres' };
 
 /** Rechargée chaque minute tant qu'un écran l'affiche. */
 export function useInbox(signedIn: boolean) {
@@ -70,21 +73,25 @@ const when = (iso: string) => {
   return `${two(at.getDate())}/${two(at.getMonth() + 1)} ${two(at.getHours())}:${two(at.getMinutes())}`;
 };
 
-export function NotificationsPage() {
-  const inbox = useInbox(true);
+/** Toutes les notifications, ou celles d'un des raccourcis de la page Messages. */
+export function NotificationsPage({ category }: { category: NoticeCategory | null }) {
+  const only = category && titles[category] ? category : null;
+  const filter = only ? `category=${only}` : '';
+  // Sans raccourci, la même lecture que la pastille du bas.
+  const inbox = useQuery(only ? `inbox:${only}` : 'inbox', () => api<Inbox>('GET', `/v1/notifications${only ? `?${filter}` : ''}`));
   // La première liste reçue est gardée pour que les nouveautés restent marquées à l'écran.
   const [shown, setShown] = useState<Inbox | undefined>();
   useEffect(() => {
     if (shown || !inbox.data || inbox.loading) return;
     setShown(inbox.data);
     // Ouvrir la page vaut lecture.
-    if (inbox.data.unread) void api('POST', '/v1/notifications/read').then(() => invalidate('inbox'), () => {});
+    if (only ? inbox.data.unreadKinds?.[only] : inbox.data.unread) void api('POST', `/v1/notifications/read${only ? `?${filter}` : ''}`).then(() => invalidate('inbox'), () => {});
   }, [inbox.data, inbox.loading, shown]);
   /** Ajoute les plus anciennes sans toucher à celles déjà affichées (et à leur marque de nouveauté). */
   const older = async () => {
     if (!shown) return;
     try {
-      const data = await api<Inbox>('GET', `/v1/notifications?limit=${Math.min(shown.items.length + 50, 500)}`);
+      const data = await api<Inbox>('GET', `/v1/notifications?limit=${Math.min(shown.items.length + 50, 500)}${only ? `&${filter}` : ''}`);
       const oldest = shown.items.at(-1)?.createdAt ?? '';
       const added = data.items.filter((n) => n.createdAt < oldest);
       setShown({ ...shown, more: data.more && added.length > 0, items: [...shown.items, ...added] });
@@ -94,7 +101,7 @@ export function NotificationsPage() {
   };
   return (
     <div class="screen">
-      <AppBar leading={<BackButton />} title={tr('Notifications')} actions={<IconButton icon="tune" label={tr('Choix des notifications')} onClick={() => go('/reglages-notifications')} />} />
+      <AppBar leading={<BackButton />} title={tr(only ? titles[only] : 'Notifications')} actions={<IconButton icon="tune" label={tr('Choix des notifications')} onClick={() => go('/reglages-notifications')} />} />
       <main class="content screen watch">
         <Loaded query={{ ...inbox, data: shown }}>
           {({ items, more }) =>

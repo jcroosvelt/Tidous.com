@@ -34,8 +34,6 @@ export type Video = {
   previewUrl: string | null;
   /** Vrai quand le logo et le pseudo ne sont pas incrustés dans la vidéo : le lecteur les affiche. */
   overlayAuthor?: boolean;
-  /** Vidéo verticale courte. */
-  short?: boolean;
   groupCount: number;
   group: { id: string; kind: string; thumbnailUrl: string | null }[];
   publishedAt?: string | null;
@@ -66,7 +64,6 @@ export function toVideo(json: Partial<Video> & { id: string }): Video {
 export const videoList = async (path: string): Promise<Video[]> => (await api<{ items: Video[] }>('GET', path)).items.map(toVideo);
 
 export const useVideo = (id: string) => useQuery(`video:${id}`, async () => toVideo(await api<Video>('GET', `/v1/videos/${id}`)));
-export const useFeed = () => useQuery('videos:feed', () => videoList('/v1/videos'));
 
 /** Stories de moins de 24 h, groupées par auteur, de la plus ancienne à la plus récente. */
 export const useStories = (signedIn: boolean) =>

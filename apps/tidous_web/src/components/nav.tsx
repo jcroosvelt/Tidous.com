@@ -5,31 +5,41 @@ import { go, location } from '../lib/router';
 import { isAdmin, isModerator, logout, type Profile } from '../lib/session';
 import { useSignal } from '../lib/store';
 import { useCreator } from '../lib/video';
+import { useInbox } from '../pages/notifications';
 import type { IconName } from '../ui/icons';
-import { Avatar, Button, Icon, IconButton, Modal, Tile } from '../ui/ui';
+import { ReelIcon, type ReelIconName } from '../ui/reel-icons';
+import { Avatar, Button, Icon, Modal, Tile } from '../ui/ui';
+import { shareProfile } from './profile';
 
-/** Barre du bas : Accueil, Explorer, créer, Profil. */
+/** Barre du bas : Accueil, Explorer, créer, Messages, Profil. */
 export function NavBar({ current, signedIn }: { current?: string; signedIn: boolean }) {
   const creator = useCreator(signedIn);
-  const tab = (path: string, label: string, icon: IconName) => (
+  const inbox = useInbox(signedIn).data;
+  // Messages et notifications se lisent au même endroit : la pastille compte les deux.
+  const unread = (inbox?.unreadMessages ?? 0) + (inbox?.unread ?? 0);
+  const tab = (path: string, label: string, icon: ReelIconName, count = 0) => (
     <button type="button" class={current === path ? 'active' : ''} aria-current={current === path ? 'page' : undefined} onClick={() => go(path)}>
-      <Icon name={icon} />
+      <span class="nav-icon">
+        <ReelIcon name={icon} size={26} />
+        {count > 0 && <span class="badge">{count > 99 ? '99+' : count}</span>}
+      </span>
       {label}
     </button>
   );
   return (
     <nav class="navbar">
-      {tab('/', tr('Accueil'), 'home_rounded')}
-      {tab('/explorer', tr('Explorer'), 'explore_outlined')}
+      {tab('/', tr('Accueil'), 'home')}
+      {tab('/explorer', tr('Explorer'), 'explore')}
       {/* Seuls les créateurs publient. */}
       {creator && (
         <span style={{ display: 'flex' }}>
           <button type="button" class="publish" title={tr('Publier')} aria-label={tr('Publier')} onClick={() => go('/publier')}>
-            <Icon name="add" />
+            <ReelIcon name="plus" size={22} />
           </button>
         </span>
       )}
-      {tab('/chaine', tr('Profil'), 'account_circle_outlined')}
+      {tab('/messages', tr('Messages'), 'mail', unread)}
+      {tab('/chaine', tr('Profil'), 'user')}
     </nav>
   );
 }
@@ -43,7 +53,6 @@ export function Drawer({ user }: { user: Profile }) {
   const items: [string, IconName, string | null][] = [
     [tr('Accueil'), 'home_rounded', '/'],
     [tr('Explorer'), 'search', '/explorer'],
-    [tr('Reels'), 'bolt', '/shorts'],
     [tr('En direct'), 'sensors', '/direct'],
     [tr('Messages'), 'mail_outline', '/messages'],
     [tr('Appels'), 'videocam_outlined', '/appels'],
@@ -60,6 +69,7 @@ export function Drawer({ user }: { user: Profile }) {
     [tr('Politique de confidentialité'), 'privacy_tip_outlined', null],
     ...(creator
       ? ([
+          [tr('Mes tarifs'), 'sell_outlined', '/tarifs'],
           ['Studio', 'dashboard_outlined', '/studio'],
           [tr('Mes revenus'), 'account_balance_wallet_outlined', '/revenus'],
           [tr('Nouvelle story'), 'motion_photos_on_outlined', '/publier?story=1'],
@@ -69,7 +79,9 @@ export function Drawer({ user }: { user: Profile }) {
   ];
   return (
     <>
-      <IconButton icon="menu" label={tr('Menu')} onClick={() => setOpen(true)} />
+      <button type="button" class="icon-btn" title={tr('Menu')} aria-label={tr('Menu')} onClick={() => setOpen(true)}>
+        <ReelIcon name="menu" size={26} />
+      </button>
       {open && (
         <Drawn onClose={() => setOpen(false)}>
           <div class="drawer-head">
@@ -94,6 +106,14 @@ export function Drawer({ user }: { user: Profile }) {
                 }}
               />
             ))}
+            <Tile
+              leading={<Icon name="share" />}
+              title={tr('Partager le profil')}
+              onClick={() => {
+                setOpen(false);
+                void shareProfile(user.username);
+              }}
+            />
             {offer && <Tile leading={<Icon name="download" />} title={tr('Installer l’application')} onClick={() => {
               setOpen(false);
               void install();

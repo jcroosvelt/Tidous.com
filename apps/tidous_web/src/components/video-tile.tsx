@@ -26,22 +26,3 @@ export function VideoTile({ video, showStatus }: { video: Video; showStatus?: bo
     />
   );
 }
-
-/** Grande vignette avec le titre dessous, pour les grilles. */
-export function VideoCard({ video }: { video: Video }) {
-  return (
-    <button type="button" class="video-card" onClick={() => go(`/video/${video.id}`)}>
-      <span class="frame">
-        <Thumbnail url={video.thumbnailUrl} />
-        <span class="mark time">{video.kind === 'photo' ? (video.groupCount > 1 ? tr('{0} photos', [video.groupCount]) : tr('Photo')) : durationLabel(video)}</span>
-        {video.locked && (
-          <span class="mark lock">
-            <Icon name="lock_outline" size={14} />
-          </span>
-        )}
-      </span>
-      <strong>{video.title}</strong>
-      <small class="ellipsis">{[`@${video.author}`, video.access !== 'free' && accessLabel(video)].filter(Boolean).join(' • ')}</small>
-    </button>
-  );
-}

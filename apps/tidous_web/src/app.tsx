@@ -27,13 +27,12 @@ import { DeleteAccountPage, EditProfilePage, IconPage, PasswordPage, SessionsPag
 import { HistoryPage, SavedPage } from './pages/library';
 import { MyChannelPage } from './pages/my-channel';
 import { BlockedPage, NotificationChoicesPage } from './pages/preferences';
-import { NotificationsPage } from './pages/notifications';
-import { ShortsPage } from './pages/shorts';
+import { NotificationsPage, type NoticeCategory } from './pages/notifications';
 import { StoryPage } from './pages/stories';
 import { ExplorePage } from './pages/explore';
 import { adultConfirmed, AgeGate, previewOpened } from './pages/gate';
 import { HelpPage } from './pages/help';
-import { HomePage } from './pages/home';
+import { HomePage } from './pages/feed';
 import { SharedPage } from './pages/shared';
 import { Splash } from './pages/splash';
 import { WatchPage } from './pages/watch';
@@ -44,7 +43,8 @@ function Page({ path, query, user }: { path: string; query: URLSearchParams; use
   const [, first = '', second] = path.split('/').map(decodeURIComponent);
   switch (first) {
     case '':
-      return <HomePage user={user} />;
+    case 'shorts':
+      return <HomePage user={user} tab={query.get('onglet') === 'abonnements' ? 'following' : 'new'} />;
     case 'connexion':
       return <LoginPage />;
     case 'inscription':
@@ -73,9 +73,7 @@ function Page({ path, query, user }: { path: string; query: URLSearchParams; use
     case 'historique':
       return <HistoryPage />;
     case 'notifications':
-      return <NotificationsPage />;
-    case 'shorts':
-      return <ShortsPage user={user} />;
+      return <NotificationsPage key={query.toString()} category={query.get('type') as NoticeCategory | null} />;
     case 'stories':
       if (!second) break;
       return <StoryPage key={second} author={second} />;

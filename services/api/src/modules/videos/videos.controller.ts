@@ -34,8 +34,8 @@ export class CreateVideoDto {
   @IsOptional() @IsUUID() groupId?: string;
   /** Story : visible 24 h après sa validation. */
   @Omittable() @IsBoolean() story: boolean = false;
-  /** Publiée en reel : lue dans un cadre vertical. Sans effet sur une photo ou une story. */
-  @Omittable() @IsBoolean() reel: boolean = false;
+  /** Ancien choix « Vidéo ou Reels » : accepté des applications pas encore à jour, sans effet. */
+  @Omittable() @IsBoolean() reel?: boolean;
   /** Livraison d'une commande privée. */
   @IsOptional() @IsUUID() requestId?: string;
   /** Mise en ligne programmée ; absente : dès que la publication est prête. */
@@ -81,7 +81,10 @@ export class FeedDto {
   @IsOptional() @IsDateString() before?: string;
   @IsOptional() @IsString() @MaxLength(60) q?: string;
   @IsOptional() @IsString() @MaxLength(30) author?: string;
+  /** Ancien filtre des reels : accepté des applications pas encore à jour, sans effet. */
   @IsOptional() @IsIn(['true']) shorts?: string;
+  /** Onglet « Abonnements » : les créateurs suivis ou auxquels on est abonné. */
+  @IsOptional() @IsIn(['true']) following?: string;
   /** Les plus regardées des 7 derniers jours. */
   @IsOptional() @IsIn(['true']) trending?: string;
 }
@@ -132,7 +135,7 @@ export class VideosController {
         const { htg_per_usd } = await trx.selectFrom('platform_settings').select('htg_per_usd').executeTakeFirstOrThrow();
         if (htg_per_usd === null) throw new Problem(400, 'htg_price_required', 'Indiquez le prix en gourdes : le taux de change n’est pas encore fixé.');
       }
-      const video = await trx.insertInto('videos').values({ creator_id: creator.id, media_asset_id: asset.id, title: dto.title.trim(), description: dto.description.trim(), visibility: dto.visibility, no_people: dto.noPeople, is_story: dto.story, is_reel: dto.reel && dto.kind === 'video' && !dto.story, group_id: dto.groupId ?? null, request_id: dto.requestId ?? null, publish_at: publishAt, kind: dto.kind, access: dto.access, price_htg: dto.access === 'paid' ? dto.priceHtg : null, price_usd: dto.access === 'paid' ? dto.priceUsd : null }).returning('id').executeTakeFirstOrThrow();
+      const video = await trx.insertInto('videos').values({ creator_id: creator.id, media_asset_id: asset.id, title: dto.title.trim(), description: dto.description.trim(), visibility: dto.visibility, no_people: dto.noPeople, is_story: dto.story, group_id: dto.groupId ?? null, request_id: dto.requestId ?? null, publish_at: publishAt, kind: dto.kind, access: dto.access, price_htg: dto.access === 'paid' ? dto.priceHtg : null, price_usd: dto.access === 'paid' ? dto.priceUsd : null }).returning('id').executeTakeFirstOrThrow();
       if (dto.performerIds.length) await trx.insertInto('video_performers').values(dto.performerIds.map((performer_id) => ({ video_id: video.id, performer_id }))).execute();
       // Mot surveillé dans le titre ou la légende : la publication attend la décision de l'administration.
       const words = (await trx.selectFrom('moderation_words').select('word').execute()).map((w) => w.word);
@@ -153,10 +156,14 @@ export class VideosController {
     if (user) query = query.where(sql<boolean>`NOT EXISTS (SELECT 1 FROM user_blocks b WHERE (b.blocker_user_id = creator_accounts.user_id AND b.blocked_user_id = ${user.id}) OR (b.blocker_user_id = ${user.id} AND b.blocked_user_id = creator_accounts.user_id))`);
     if (page.q?.trim()) query = query.where((eb) => eb.or([eb('videos.title', 'ilike', like(page.q!.trim())), eb('user_profiles.username', 'ilike', like(page.q!.trim()))]));
     if (page.author) query = query.where(sql<string>`lower(user_profiles.username)`, '=', page.author.toLowerCase());
-    // Reels : les vidéos que leur créateur a publiées comme telles.
-    if (page.shorts === 'true') query = query.where('videos.is_reel', '=', true);
+    if (page.following === 'true') {
+      if (!user) return { items: [], nextBefore: null };
+      // Les parenthèses comptent : sans elles, le « OR » échapperait aux filtres de publication.
+      query = query.where(sql<boolean>`(EXISTS (SELECT 1 FROM follows f WHERE f.follower_user_id = ${user.id} AND f.creator_user_id = creator_accounts.user_id)
+        OR EXISTS (SELECT 1 FROM entitlements e WHERE e.user_id = ${user.id} AND e.kind = 'creator' AND e.creator_id = videos.creator_id AND e.ends_at > now()))`);
+    }
     // Une publication à plusieurs médias n'apparaît qu'une fois, par son premier élément validé.
-    if (page.shorts !== 'true') query = query.where(sql<boolean>`(videos.group_id IS NULL OR videos.id = (SELECT g.id FROM videos g WHERE g.group_id = videos.group_id AND g.status = 'published' AND g.visibility = 'public' AND g.deleted_at IS NULL ORDER BY g.created_at, g.id LIMIT 1))`);
+    query = query.where(sql<boolean>`(videos.group_id IS NULL OR videos.id = (SELECT g.id FROM videos g WHERE g.group_id = videos.group_id AND g.status = 'published' AND g.visibility = 'public' AND g.deleted_at IS NULL ORDER BY g.created_at, g.id LIMIT 1))`);
     // Tendances : un classement, sans page suivante.
     const trending = page.trending === 'true';
     if (trending) {

@@ -13,11 +13,8 @@ const SPOTS = [
 const EVENTS = ['play', 'pause', 'timeupdate', 'progress', 'volumechange', 'ratechange', 'durationchange', 'ended', 'waiting', 'playing', 'canplay', 'seeked'];
 
 /** Lecteur Tidous : commandes dessinées pour Tidous, plein écran compris. */
-/**
- * `reel` : format vertical des Shorts ; sinon le format 16:9 des vidéos.
- * `start` : seconde où reprendre ; `onPosition` reçoit où en est la lecture, pour y revenir plus tard.
- */
-export function Player({ url, viewer, author, reel, start, onPosition, onDownload }: { url: string; viewer?: string; author?: string; reel?: boolean; start?: number; onPosition?: (seconds: number) => void; onDownload?: () => void }) {
+/** `start` : seconde où reprendre ; `onPosition` reçoit où en est la lecture, pour y revenir plus tard. */
+export function Player({ url, viewer, author, start, onPosition, onDownload }: { url: string; viewer?: string; author?: string; start?: number; onPosition?: (seconds: number) => void; onDownload?: () => void }) {
   const video = useRef<HTMLVideoElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const hide = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -131,7 +128,7 @@ export function Player({ url, viewer, author, reel, start, onPosition, onDownloa
   const spot = SPOTS[Math.floor(position / 10) % SPOTS.length]!;
 
   return (
-    <div class={reel ? 'player-box reel' : 'player-box'}>
+    <div class="player-box">
       <div ref={box} class={`player${full ? ' full' : ''}`} onPointerMove={(e) => e.pointerType === 'mouse' && show()} onContextMenu={(e) => e.preventDefault()}>
         <video
           ref={video}

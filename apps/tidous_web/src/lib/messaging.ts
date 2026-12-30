@@ -67,21 +67,26 @@ export function forgetKey(userId: string): void {
 export type Content =
   | { type: 'text'; text: string }
   | { type: 'sticker'; sticker: string }
-  | { type: 'audio'; id: string; key: string; mime: string; seconds: number };
+  /** `wave` : la forme du son, mesurée à l'enregistrement (0 à 100) ; absente des anciens messages. */
+  | { type: 'audio'; id: string; key: string; mime: string; seconds: number; wave?: number[] };
 
 export function encodeContent(c: Content): string {
   switch (c.type) {
     case 'sticker': return JSON.stringify({ t: 'sticker', v: c.sticker });
-    case 'audio': return JSON.stringify({ t: 'audio', id: c.id, k: c.key, m: c.mime, s: c.seconds });
+    case 'audio': return JSON.stringify({ t: 'audio', id: c.id, k: c.key, m: c.mime, s: c.seconds, ...(c.wave && { w: c.wave }) });
     default: return JSON.stringify({ t: 'text', v: c.text });
   }
 }
 
 export function decodeContent(clear: string): Content {
   try {
-    const j = JSON.parse(clear) as { t?: unknown; v?: unknown; id?: unknown; k?: unknown; m?: unknown; s?: unknown };
+    const j = JSON.parse(clear) as { t?: unknown; v?: unknown; id?: unknown; k?: unknown; m?: unknown; s?: unknown; w?: unknown };
     if (j.t === 'sticker' && typeof j.v === 'string') return { type: 'sticker', sticker: j.v };
-    if (j.t === 'audio' && typeof j.id === 'string' && typeof j.k === 'string') return { type: 'audio', id: j.id, key: j.k, mime: String(j.m), seconds: Number(j.s) || 0 };
+    if (j.t === 'audio' && typeof j.id === 'string' && typeof j.k === 'string') {
+      // La forme du son vient de l'autre appareil : seules des hauteurs plausibles sont dessinées.
+      const wave = Array.isArray(j.w) && j.w.length > 0 && j.w.length <= 64 && j.w.every((n) => typeof n === 'number' && n >= 0 && n <= 100) ? (j.w as number[]) : undefined;
+      return { type: 'audio', id: j.id, key: j.k, mime: String(j.m), seconds: Number(j.s) || 0, ...(wave && { wave }) };
+    }
     if (j.t === 'text' && typeof j.v === 'string') return { type: 'text', text: j.v };
   } catch {
     // Texte brut.
@@ -112,11 +117,11 @@ async function read(m: Sealed, conversationId: string, me: Identity): Promise<Co
   return clear === null ? null : decodeContent(clear);
 }
 
-export type Conversation = { id: string; username: string; displayName: string; lastAt: string; unread: number; last: string };
+export type Conversation = { id: string; username: string; displayName: string; lastAt: string; unread: number; mine: boolean; content: Content | null };
 
-export async function conversations(me: Identity): Promise<Conversation[]> {
-  const { items } = await api<{ items: (Omit<Conversation, 'last'> & Sealed)[] }>('GET', '/v1/conversations');
-  return Promise.all(items.map(async (c) => ({ ...c, last: preview(await read(c, c.id, me)) })));
+export async function conversations(me: Identity, myUserId: string): Promise<Conversation[]> {
+  const { items } = await api<{ items: (Omit<Conversation, 'content' | 'mine'> & Sealed)[] }>('GET', '/v1/conversations');
+  return Promise.all(items.map(async (c) => ({ ...c, mine: c.senderId === myUserId, content: await read(c, c.id, me) })));
 }
 
 export type Message = { id: string; mine: boolean; content: Content | null; at: string; read: boolean };
@@ -141,11 +146,39 @@ export async function sendMessage(id: string, to: Thread, myUserId: string, me: 
 }
 
 /** Chiffre le son, le dépose, puis envoie le message qui en contient la clé. */
-export async function sendAudio(id: string, to: Thread, myUserId: string, me: Identity, bytes: ArrayBuffer, mime: string, seconds: number): Promise<void> {
+export async function sendAudio(id: string, to: Thread, myUserId: string, me: Identity, bytes: ArrayBuffer, mime: string, seconds: number, wave?: number[]): Promise<void> {
   if (!to.devices.some((d) => d.userId === to.userId)) throw new RecipientNotReady();
   const sealed = await sealAudio(new Uint8Array(bytes));
   const audio = await api<{ id: string }>('POST', `/v1/conversations/${id}/audio`, { data: sealed.data });
-  await sendMessage(id, to, myUserId, me, { type: 'audio', id: audio.id, key: sealed.key, mime, seconds });
+  await sendMessage(id, to, myUserId, me, { type: 'audio', id: audio.id, key: sealed.key, mime, seconds, ...(wave && { wave }) });
+}
+
+/** La forme d'un son : sa force moyenne sur `bars` tranches, ramenée entre 8 et 100. */
+export function peaks(samples: ArrayLike<number>, bars = 32): number[] | undefined {
+  const size = Math.floor(samples.length / bars);
+  if (size < 1) return undefined;
+  const levels = Array.from({ length: bars }, (_, bar) => {
+    let sum = 0;
+    for (let i = bar * size; i < (bar + 1) * size; i++) sum += samples[i]! * samples[i]!;
+    return Math.sqrt(sum / size);
+  });
+  const top = Math.max(...levels);
+  return top > 0 ? levels.map((level) => Math.max(8, Math.round((level / top) * 100))) : undefined;
+}
+
+/** Mesure le son enregistré ; sans décodeur sur l'appareil, le message part sans dessin. */
+export async function waveform(bytes: ArrayBuffer): Promise<number[] | undefined> {
+  try {
+    const context = new AudioContext();
+    try {
+      // La copie garde les octets d'origine pour le chiffrement : le décodage les consomme.
+      return peaks((await context.decodeAudioData(bytes.slice(0))).getChannelData(0));
+    } finally {
+      void context.close();
+    }
+  } catch {
+    return undefined;
+  }
 }
 
 export async function loadAudio(conversationId: string, content: Content & { type: 'audio' }): Promise<Blob> {

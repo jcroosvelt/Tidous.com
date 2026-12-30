@@ -233,7 +233,7 @@ describe('réactions, commentaires, chaînes, recherche et Shorts', () => {
   beforeAll(async () => {
     execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc=size=360x640:rate=24', '-t', '3', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', join(dir, 'vertical.mp4')]);
     const up = await upload(author, 'video', 'video/mp4', readFileSync(join(dir, 'vertical.mp4')));
-    id = (await call('POST', '/v1/videos', author, { uploadId: up.id, title: 'Danse 100% verticale', description: '', visibility: 'public', performerIds: [], noPeople: true, attestRights: true, reel: true })).json().id;
+    id = (await call('POST', '/v1/videos', author, { uploadId: up.id, title: 'Danse 100% verticale', description: '', visibility: 'public', performerIds: [], noPeople: true, attestRights: true, reel: true /* ancienne application */ })).json().id;
     await processed();
   });
   const seen = async (token?: string) => (await call('GET', `/v1/videos/${id}`, token)).json();
@@ -306,19 +306,31 @@ describe('réactions, commentaires, chaînes, recherche et Shorts', () => {
     expect((await call('POST', `/v1/videos/${id}/view`)).statusCode).toBe(401);
   });
 
-  it('cherche sans interpréter les jokers et isole les Shorts', async () => {
-    const titles = async (query: string) => (await call('GET', `/v1/videos?${query}`, viewer)).json().items.map((v: { title: string }) => v.title);
+  it('met toutes les publications dans un seul fil, sans chercher les jokers', async () => {
+    const titles = async (query: string, token = viewer) => (await call('GET', `/v1/videos?${query}`, token)).json().items.map((v: { title: string }) => v.title);
     expect(await titles('q=100%25')).toEqual(['Danse 100% verticale']);
     expect(await titles('q=%25%25')).toEqual([]);
-    expect(await titles('shorts=true')).toEqual(['Danse 100% verticale']);
-    // Sans le choix « reel », la même vidéo verticale reste une vidéo ordinaire.
-    await sql.query("UPDATE videos SET is_reel = false WHERE title = 'Danse 100% verticale'");
-    expect(await titles('shorts=true')).toEqual([]);
-    expect((await call('GET', `/v1/videos?q=100%25`, viewer)).json().items[0].short).toBe(false);
-    await sql.query("UPDATE videos SET is_reel = true WHERE title = 'Danse 100% verticale'");
-    expect((await call('GET', `/v1/videos?q=100%25`, viewer)).json().items[0].short).toBe(true);
+    // L'ancien filtre des reels et l'ancien choix à la publication n'écartent plus rien.
+    expect(await titles('shorts=true')).toEqual(await titles(''));
+    expect((await call('GET', `/v1/videos?q=100%25`, viewer)).json().items[0]).not.toHaveProperty('short');
     expect((await titles('author=auteur')).length).toBeGreaterThan(1);
     expect((await call('GET', '/v1/creators?q=aut')).json().items).toContainEqual({ username: 'auteur', displayName: 'auteur' });
+  });
+
+  it('réserve l’onglet Abonnements aux créateurs suivis', async () => {
+    const feed = async (token?: string) => (await call('GET', '/v1/videos?following=true&limit=50', token)).json().items as { author: string; status: string }[];
+    const fresh = await account('nouveau_venu');
+    expect(await feed()).toEqual([]);
+    expect(await feed(fresh)).toEqual([]);
+    // « auteur » a un prix d'abonnement à ce stade : le suivi est posé directement en base.
+    const follow = `INSERT INTO follows (follower_user_id, creator_user_id) SELECT f.user_id, c.user_id FROM user_profiles f, user_profiles c WHERE f.username = 'nouveau_venu' AND c.username = 'auteur'`;
+    await sql.query(follow);
+    const items = await feed(fresh);
+    expect(items.length).toBeGreaterThan(0);
+    // Seulement ce créateur, et seulement ce qui est publié.
+    expect(new Set(items.map((v) => `${v.author} ${v.status}`))).toEqual(new Set(['auteur published']));
+    await call('DELETE', '/v1/creators/auteur/follow', fresh);
+    expect(await feed(fresh)).toEqual([]);
   });
 });
 
@@ -354,6 +366,16 @@ describe('stories, messages et notifications', () => {
     const mine = await notifications(author);
     expect(mine.unread).toBeLessThanOrEqual(2);
     expect(mine.items.filter((n: { kind: string; videoId: string }) => n.videoId === id).map((n: { kind: string }) => n.kind).sort()).toEqual(['comment', 'like', 'published']);
+    // Les raccourcis de la page Messages : chaque catégorie a son compte et se lit séparément.
+    const inbox = async (category: string) => (await call('GET', `/v1/notifications?category=${category}`, author)).json();
+    expect((await inbox('likes')).items.map((n: { kind: string }) => n.kind)).toContain('like');
+    expect((await inbox('likes')).items.every((n: { kind: string }) => n.kind === 'like')).toBe(true);
+    expect((await inbox('comments')).items.every((n: { kind: string }) => n.kind === 'comment')).toBe(true);
+    expect((await inbox('others')).items.map((n: { kind: string }) => n.kind)).toContain('published');
+    expect((await inbox('likes')).unreadKinds).toMatchObject({ likes: 1, comments: 1 });
+    await call('POST', '/v1/notifications/read?category=likes', author);
+    expect((await inbox('likes')).unreadKinds).toMatchObject({ likes: 0, comments: 1 });
+    expect((await call('GET', '/v1/notifications?category=autre', author)).statusCode).toBe(400);
     await call('POST', '/v1/notifications/read', author);
     expect((await notifications(author)).unread).toBe(0);
   });

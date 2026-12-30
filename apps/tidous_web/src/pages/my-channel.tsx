@@ -1,102 +1,93 @@
 import { useState } from 'preact/hooks';
-import { money } from '../lib/format';
 import { tr } from '../lib/i18n';
 import { useQuery } from '../lib/query';
 import { go } from '../lib/router';
 import type { Profile } from '../lib/session';
-import { useCreator, useCurrency, videoList } from '../lib/video';
+import { useCreator, useStories, videoList } from '../lib/video';
 import { useChannel } from '../components/follow';
-import { NavBar } from '../components/nav';
-import { PicturePicker } from '../components/picture-picker';
-import { ProfileAbout, ProfileGrid, ProfileTabs, ProfileTop, shareProfile, type ProfileTab } from '../components/profile';
-import { Avatar, BackButton, Button, IconButton, Loaded } from '../ui/ui';
+import { Drawer, NavBar } from '../components/nav';
+import { compact, ProfileGrid } from '../components/profile';
+import { Avatar, Button, Center, Icon, Loaded } from '../ui/ui';
 import { useMine } from './studio';
 
-/** Son propre profil : ses publications, ses compteurs et les raccourcis de gestion. */
+/** Son propre profil : ses compteurs, ses publications, ses enregistrements. Le menu est en haut à droite. */
 export function MyChannelPage({ user }: { user: Profile }) {
   const creator = useCreator(true);
   const channel = useChannel(user.username).data;
-  const currency = useCurrency();
+  const story = useStories(true).data?.has(user.username) ?? false;
   const mine = useMine();
   const saved = useQuery('videos:saved', () => videoList('/v1/videos/saved'));
-  const [tab, setTab] = useState<string | null>(null);
-  // Redessine après un changement de photo : son adresse a changé.
-  const [, setPictured] = useState(0);
-  const pictured = () => setPictured((n) => n + 1);
-
-  const tabs: ProfileTab[] = [
-    ...(creator
-      ? ([
-          { key: 'all', icon: 'grid_on', label: tr('Publications') },
-          { key: 'videos', icon: 'movie_outlined', label: tr('Vidéos') },
-          { key: 'shorts', icon: 'smart_display_outlined', label: tr('Reels') },
-          { key: 'photos', icon: 'photo', label: tr('Photos') },
-          { key: 'stories', icon: 'motion_photos_on_outlined', label: tr('Stories') },
-        ] satisfies ProfileTab[])
-      : []),
-    { key: 'saved', icon: 'bookmark_border', label: tr('Enregistrés') },
-    { key: 'about', icon: 'info_outline', label: tr('À propos') },
-  ];
-  const current = tab ?? tabs[0]!.key;
-  const price = channel?.subscriptionUsd == null ? null : money(channel.subscriptionHtg, channel.subscriptionUsd, currency);
+  const [tab, setTab] = useState<'posts' | 'saved' | null>(null);
+  // Seul un créateur publie : les autres comptes n'ont que leurs enregistrements.
+  const current = creator ? (tab ?? 'posts') : 'saved';
+  const stat = (value: number | undefined, label: string) => (
+    <span>
+      <strong>{value === undefined ? '–' : compact(value)}</strong>
+      <small>{label}</small>
+    </span>
+  );
+  const pill = (key: 'posts' | 'saved', label: string) => (
+    <button type="button" role="tab" aria-selected={current === key} onClick={() => setTab(key)}>
+      {label}
+    </button>
+  );
+  const picture = <Avatar name={user.displayName} username={user.username} radius={46} />;
 
   return (
     <div class="screen">
-      <main class="profile">
-        <ProfileTop
-          signedIn
-          user={user}
-          channel={channel}
-          publications={channel?.publications ?? 0}
-          left={<BackButton />}
-          right={<IconButton icon="settings_outlined" label={tr('Paramètres')} onClick={() => go('/parametres')} />}
-          coverPicker={creator && <PicturePicker username={user.username} kind="banner" onChange={pictured} />}
-          avatarPicker={creator && <PicturePicker username={user.username} kind="avatar" onChange={pictured} />}
-        >
-          <Button small onClick={() => go('/profil')}>
-            {tr('Modifier mon profil')}
+      <header class="me-head">
+        <span />
+        <h1>
+          {`@${user.username}`}
+          {channel?.verified && <Icon name="verified" size={16} label={tr('Identité vérifiée')} color="var(--pink)" />}
+        </h1>
+        <Drawer user={user} />
+      </header>
+      <main class="me">
+        {story ? (
+          <button type="button" class="me-avatar" aria-label={tr('Voir la story')} onClick={() => go(`/stories/${user.username}`)}>
+            {picture}
+          </button>
+        ) : (
+          <span class="me-avatar">{picture}</span>
+        )}
+        <div class="me-stats">
+          {stat(channel?.followers, tr('abonnés'))}
+          {stat(channel?.following, tr('suivis'))}
+          {stat(channel?.likes, tr('j’aime'))}
+        </div>
+        {user.bio && <p class="me-bio">{user.bio}</p>}
+        <div class="me-actions">
+          <Button small variant="tonal" onClick={() => go('/profil')}>
+            {tr('Modifier le profil')}
           </Button>
-          {/* Seul un créateur vérifié a un studio et des tarifs : le serveur refuse les autres. */}
+          {/* Seul un créateur vérifié a un studio et des revenus : le serveur refuse les autres. */}
           {creator && (
             <>
               <Button small variant="tonal" onClick={() => go('/studio')}>
                 {tr('Studio')}
               </Button>
-              <IconButton class="tonal" icon="sell_outlined" size={20} label={tr('Mes tarifs')} onClick={() => go('/tarifs')} />
+              <Button small variant="tonal" onClick={() => go('/revenus')}>
+                {tr('Mes revenus')}
+              </Button>
             </>
           )}
-          <IconButton class="tonal" icon="share" size={20} label={tr('Partager le profil')} onClick={() => void shareProfile(user.username)} />
-        </ProfileTop>
-
-        {creator && (
-          <div class="profile-composer">
-            <Avatar name={user.displayName} username={user.username} radius={20} />
-            <button type="button" class="composer-field" onClick={() => go('/publier')}>
-              {tr('Quoi de neuf ?')}
-            </button>
-            <IconButton class="tonal" icon="add_photo_alternate_outlined" size={20} label={tr('Publier')} onClick={() => go('/publier')} />
-            <IconButton class="tonal" icon="motion_photos_on_outlined" size={20} label={tr('Ajouter une story')} onClick={() => go('/publier?story=1')} />
-          </div>
-        )}
-
-        <ProfileTabs tabs={tabs} current={current} onSelect={setTab} />
-        {current === 'about' ? (
-          <ProfileAbout user={user} channel={channel} price={price} />
-        ) : current === 'saved' ? (
-          <Loaded query={saved}>{(videos) => <ProfileGrid videos={videos} />}</Loaded>
+        </div>
+        <div class="pills centered" role="tablist">
+          {creator && pill('posts', tr('Publications'))}
+          {pill('saved', tr('Enregistrés'))}
+        </div>
+        {current === 'saved' ? (
+          <Loaded query={saved}>{(videos) => (videos.length ? <ProfileGrid videos={videos} /> : <Center>{tr('Aucune publication enregistrée.')}</Center>)}</Loaded>
         ) : (
           <Loaded query={mine}>
             {(videos) => (
               <ProfileGrid
                 mine
-                videos={videos.filter((v) => {
-                  if (current === 'stories') return v.isStory;
-                  // Une publication à plusieurs médias n'a qu'une vignette.
-                  if (v.isStory || (v.groupCount > 1 && v.group.length > 0 && v.group[0]!.id !== v.id)) return false;
-                  return current === 'videos' ? v.kind === 'video' && !v.short : current === 'shorts' ? v.short : current === 'photos' ? v.kind === 'photo' : true;
-                })}
+                // Une publication à plusieurs médias n'a qu'une vignette ; les stories ont leur cercle.
+                videos={videos.filter((v) => !v.isStory && !(v.groupCount > 1 && v.group.length > 0 && v.group[0]!.id !== v.id))}
                 empty={
-                  <Button small onClick={() => go(current === 'stories' ? '/publier?story=1' : '/publier')}>
+                  <Button small onClick={() => go('/publier')}>
                     {tr('Publier')}
                   </Button>
                 }

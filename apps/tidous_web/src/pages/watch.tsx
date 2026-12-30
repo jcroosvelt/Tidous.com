@@ -12,8 +12,7 @@ import { Comments } from '../components/comments';
 import { FollowButton } from '../components/follow';
 import { Player, PlayerPlaceholder } from '../components/player';
 import { VideoReportSheet } from '../components/report';
-import { Suggestions } from '../components/suggestions';
-import { ReelsFeed } from './shorts';
+import { VideoFeed } from './feed';
 import { AppBar, Avatar, BackButton, Button, Center, Icon, IconButton, Spinner, Tile, toast, Mark } from '../ui/ui';
 import type { IconName } from '../ui/icons';
 
@@ -24,8 +23,8 @@ const remember = (id: string, seconds: number) => void api('PUT', `/v1/videos/${
 export function WatchPage({ id, user }: { id: string; user: Profile | null }) {
   const query = useVideo(id);
   const video = query.data;
-  // Un reel publié s'ouvre dans le défilement vertical ; en traitement ou refusé, la fiche dit où il en est.
-  if (video?.short && video.status === 'published' && !video.isStory && video.group.length <= 1) return <ReelsFeed key={id} first={video} user={user} />;
+  // Une publication en ligne s'ouvre en plein écran ; en traitement ou refusée, la fiche dit où elle en est.
+  if (video && video.status === 'published' && !video.isStory) return <VideoFeed key={id} first={video} user={user} />;
   return (
     <div class="screen">
       <AppBar leading={<BackButton />} />
@@ -69,14 +68,14 @@ function Publication({ video, user }: { video: Video; user: Profile | null }) {
       ) : src ? (
         isPicture(src) ? (
           // Aperçu animé d'une vidéo verrouillée, ou montrée à un visiteur.
-          <div class={video.short ? 'player-box reel' : 'player-box'}>
+          <div class="player-box">
             <div class="player">
               <img class="still" src={src} alt={video.title} />
               {video.overlayAuthor && <Mark />}
             </div>
           </div>
         ) : (
-          <Player key={sameMedia(src)} url={src} viewer={user?.username} author={video.overlayAuthor ? video.author : undefined} reel={video.short} start={video.resumeAt} onPosition={signedIn && video.playbackUrl ? (seconds) => remember(video.id, seconds) : undefined} onDownload={video.status === 'published' && !video.locked ? () => void download() : undefined} />
+          <Player key={sameMedia(src)} url={src} viewer={user?.username} author={video.overlayAuthor ? video.author : undefined} start={video.resumeAt} onPosition={signedIn && video.playbackUrl ? (seconds) => remember(video.id, seconds) : undefined} onDownload={video.status === 'published' && !video.locked ? () => void download() : undefined} />
         )
       ) : (
         <PlayerPlaceholder />
@@ -134,7 +133,6 @@ function Publication({ video, user }: { video: Video; user: Profile | null }) {
       )}
       {video.description && <p class="description">{video.description}</p>}
       {video.status === 'published' && <Comments videoId={video.id} signedIn={signedIn} locked={video.locked} owner={video.mine} />}
-      {video.status === 'published' && <Suggestions current={video.id} />}
       {reporting && <VideoReportSheet videoId={video.id} onClose={() => setReporting(false)} />}
     </main>
   );

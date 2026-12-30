@@ -7,9 +7,11 @@ import { go } from '../lib/router';
 import { GoogleButton, useGoogleClientId } from '../components/google';
 import { changePassword, deleteAccount, updated, type Profile } from '../lib/session';
 import { useSignal } from '../lib/store';
-import { useCurrency } from '../lib/video';
+import { useCreator, useCurrency } from '../lib/video';
+import { Picture } from '../components/picture';
+import { PicturePicker } from '../components/picture-picker';
 import { useSubscribed } from '../components/shield';
-import { AppBar, BackButton, Button, Center, Field, Icon, Loaded, Switch, TextArea, Tile, toast } from '../ui/ui';
+import { AppBar, Avatar, BackButton, Button, Center, Field, Icon, Loaded, Switch, TextArea, Tile, toast } from '../ui/ui';
 import { LanguagePicker } from './gate';
 import { run } from './library';
 
@@ -19,6 +21,10 @@ export function EditProfilePage({ user }: { user: Profile }) {
   const [hidden, setHidden] = useState(user.visibility === 'private');
   const [asked, setAsked] = useState(false);
   const [busy, setBusy] = useState(false);
+  const creator = useCreator(true);
+  // Redessine après un changement de photo : son adresse a changé.
+  const [, setPictured] = useState(0);
+  const pictured = () => setPictured((n) => n + 1);
   const save = async () => {
     setAsked(true);
     if (!name.trim()) return;
@@ -43,6 +49,18 @@ export function EditProfilePage({ user }: { user: Profile }) {
             void save();
           }}
         >
+          {creator && (
+            <div class="edit-pictures">
+              <div class="edit-cover">
+                <Picture username={user.username} kind="banner" />
+                <PicturePicker username={user.username} kind="banner" onChange={pictured} />
+              </div>
+              <span class="edit-avatar">
+                <Avatar name={user.displayName} username={user.username} radius={42} />
+                <PicturePicker username={user.username} kind="avatar" onChange={pictured} />
+              </span>
+            </div>
+          )}
           <Field label={tr('Pseudo affiché')} maxLength={60} value={name} helper={`${name.length}/60`} error={asked && !name.trim() ? tr('Entrez un nom.') : null} onInput={(e) => setName(e.currentTarget.value)} />
           <TextArea label={tr('Biographie')} rows={4} maxLength={500} value={bio} onValue={setBio} />
           <Switch title={tr('Profil privé')} subtitle={tr('Les autres ne pourront pas voir votre profil.')} checked={hidden} onChange={setHidden} />
