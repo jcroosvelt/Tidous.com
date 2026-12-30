@@ -14,6 +14,7 @@ import { requireCreator } from '../performers/creator.js';
 import { Push } from '../push/push.service.js';
 import { VideoQueries } from '../videos/videos.service.js';
 import { fulfil, openOrder, type Sale } from '../billing/sales.js';
+import { subscribedForLife } from '../billing/lifetime.js';
 
 /** Le prix d'un appel va toujours avec sa durée. */
 export class CallPriceDto extends PricesDto {
@@ -148,8 +149,11 @@ export class CallsController implements OnModuleInit, OnApplicationShutdown {
     const seller = this.config.modules.video ? await this.seller(username) : undefined;
     if (!seller || seller.user_id === user.id || (await this.videos.blocked(user.id, seller.user_id))) return { available: false, priceHtg: null, priceUsd: null, minutes: null, paid: false };
     const credit = await this.credit(user.id, seller.user_id);
-    const paid = Boolean(credit);
-    return { available: paid || seller.call_price_usd !== null, priceHtg: seller.call_price_htg === null ? null : Number(seller.call_price_htg), priceUsd: seller.call_price_usd, minutes: credit ? credit.minutes : seller.call_minutes, paid };
+    // Le compte administrateur appelle sans acheter : aucun prix à lui montrer.
+    const free = !credit && seller.call_price_usd !== null && (await subscribedForLife(this.db, user.id));
+    const paid = free || Boolean(credit);
+    const price = free ? { priceHtg: null, priceUsd: null } : { priceHtg: seller.call_price_htg === null ? null : Number(seller.call_price_htg), priceUsd: seller.call_price_usd };
+    return { available: paid || seller.call_price_usd !== null, ...price, minutes: credit ? credit.minutes : seller.call_minutes, paid };
   }
 
   /** Tant qu'aucun paiement n'est relié, l'équipe enregistre les appels payés (ou offerts). */
@@ -184,7 +188,9 @@ export class CallsController implements OnModuleInit, OnApplicationShutdown {
     if (await this.videos.blocked(user.id, target.id)) throw new Problem(404, 'user_not_found', 'Utilisateur introuvable.');
     // Dans les deux sens : la personne qui a payé appelle le créateur, ou le créateur honore l'appel.
     const credit = (await this.credit(user.id, target.id)) ?? (await this.credit(target.id, user.id));
-    if (!credit) throw new Problem(402, 'call_payment_required', 'Cet appel vidéo est payant : il faut d’abord l’acheter.');
+    const gift = !credit && (await subscribedForLife(this.db, user.id)) ? await this.seller(target.username) : undefined;
+    const free = gift && gift.call_price_usd !== null ? gift : undefined;
+    if (!credit && !free) throw new Problem(402, 'call_payment_required', 'Cet appel vidéo est payant : il faut d’abord l’acheter.');
     await this.sweep([user.id, target.id]);
     const id = await this.db.transaction().execute(async (trx) => {
       // Verrou sur les deux comptes : pas deux appels simultanés pour la même personne.
@@ -192,7 +198,9 @@ export class CallsController implements OnModuleInit, OnApplicationShutdown {
       const busy = await trx.selectFrom('communication_sessions').select('id').where('type', '<>', 'live').where('status', 'in', ['ringing', 'active'])
         .where((eb) => eb.or([eb('created_by', 'in', [user.id, target.id]), eb('peer_id', 'in', [user.id, target.id])])).executeTakeFirst();
       if (busy) throw new Problem(409, 'busy', 'Une des deux personnes est déjà en appel.');
-      return (await trx.insertInto('communication_sessions').values({ type: 'video', status: 'ringing', created_by: user.id, peer_id: target.id, entitlement_id: credit.id }).returning('id').executeTakeFirstOrThrow()).id;
+      // Appel offert au compte administrateur : un droit d'une heure, sans commande ni revenu pour personne.
+      const right = credit?.id ?? (await trx.insertInto('entitlements').values({ user_id: user.id, kind: 'call', creator_id: free!.id, ends_at: new Date(Date.now() + 3_600_000), minutes: free!.call_minutes ?? 10, source: 'admin', granted_by: user.id }).returning('id').executeTakeFirstOrThrow()).id;
+      return (await trx.insertInto('communication_sessions').values({ type: 'video', status: 'ringing', created_by: user.id, peer_id: target.id, entitlement_id: right }).returning('id').executeTakeFirstOrThrow()).id;
     });
     await this.push.call(target.id, user.id);
     return { id, with: target.username, ...(await this.rooms.token(id, await this.username(user.id), true)) };
@@ -220,6 +228,8 @@ export class CallsController implements OnModuleInit, OnApplicationShutdown {
     const due = await this.db.selectFrom('entitlements as e').innerJoin('creator_accounts as c', 'c.id', 'e.creator_id')
       .innerJoin('user_profiles as p', (join) => join.on(sql<boolean>`p.user_id = CASE WHEN e.user_id = ${user.id} THEN c.user_id ELSE e.user_id END`))
       .select(['p.username', 'e.user_id']).where('e.kind', '=', 'call').where('e.used_at', 'is', null).where('e.ends_at', '>', new Date())
+      // Un appel offert à soi-même (compte administrateur) n'est pas un appel que le créateur doit.
+      .where(sql<boolean>`e.granted_by IS DISTINCT FROM e.user_id`)
       .where((eb) => eb.or([eb('e.user_id', '=', user.id), eb('c.user_id', '=', user.id)])).orderBy('e.created_at').limit(50).execute();
     return {
       due: due.map((d) => ({ with: d.username, bought: d.user_id === user.id })),

@@ -98,6 +98,11 @@ describe('appels vidéo payants', () => {
     expect(await offer(fan)).toEqual({ available: true, priceUsd: 1000, priceHtg: 130000, minutes: 10, paid: false });
     expect((await ring(fan, 'vedette')).json().code).toBe('call_payment_required');
     expect((await ring(creator, 'abonnee')).json().code).toBe('call_payment_required');
+    // Le compte administrateur appelle sans acheter.
+    expect(await offer(admin)).toMatchObject({ available: true, paid: true, priceUsd: null, minutes: 10 });
+    const gift = await ring(admin, 'vedette');
+    expect(gift.statusCode).toBeLessThan(300);
+    await end(admin, gift.json().id);
     expect((await call('POST', '/v1/communication/calls/sales', fan, { username: 'abonnee', creator: 'vedette', paid: false })).statusCode).toBe(403);
   });
   it('un achat compte dans les revenus et donne un appel, avec un jeton court limité à la salle', async () => {
