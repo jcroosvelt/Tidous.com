@@ -398,6 +398,9 @@ describe('stories, messages et notifications', () => {
     const other = await account('quatrieme');
     // Un créateur ne reçoit que les messages de ses abonnés.
     expect((await call('POST', '/v1/conversations', other, { username: 'auteur' })).json().code).toBe('subscription_required');
+    // Le compte administrateur est abonné d'office à tous les créateurs, sans être compté parmi leurs abonnés.
+    expect((await call('GET', '/v1/creators/auteur', admin)).json()).toMatchObject({ subscribed: true });
+    expect((await call('GET', '/v1/creators/auteur', other)).json()).toMatchObject({ subscribed: false });
     expect((await call('GET', `/v1/conversations/${id}`, viewer)).json().canWrite).toBe(true);
     expect((await call('GET', `/v1/conversations/${id}`, other)).statusCode).toBe(404);
     expect((await call('GET', `/v1/conversations/${id}`, admin)).statusCode).toBe(404);
@@ -545,6 +548,9 @@ describe('créateurs, messages vocaux et clé de messagerie', () => {
     const follow = () => call('PUT', '/v1/creators/auteur/follow', fan);
     expect((await call('PUT', '/v1/creator/prices', author, { priceHtg: 100000, priceUsd: 800 })).statusCode).toBeLessThan(300);
     expect((await follow()).json().code).toBe('subscription_required');
+    expect((await call('PUT', '/v1/creators/auteur/follow', admin)).statusCode).toBe(204);
+    expect((await call('POST', '/v1/conversations', admin, { username: 'auteur' })).statusCode).toBeLessThan(300);
+    await call('DELETE', '/v1/creators/auteur/follow', admin);
     expect((await call('POST', '/v1/admin/subscriptions', admin, { username: 'neuvieme', plan: 'monthly', creator: 'auteur' })).statusCode).toBe(204);
     expect((await call('GET', '/v1/creators/auteur', fan)).json()).toMatchObject({ followed: true, subscribed: true });
     expect((await follow()).statusCode).toBe(204);

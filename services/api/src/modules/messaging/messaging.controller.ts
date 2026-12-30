@@ -8,6 +8,7 @@ import { Problem } from '../../common/problem.js';
 import { DB, type Db } from '../../database/db.js';
 import { Push } from '../push/push.service.js';
 import { VideoQueries } from '../videos/videos.service.js';
+import { subscribedForLife } from '../billing/lifetime.js';
 
 export class StartDto {
   @IsString() @MaxLength(30) username: string;
@@ -209,7 +210,7 @@ export class MessagingController {
   /** Un créateur reçoit les messages de ses abonnés et des autres créateurs ; un compte ordinaire les reçoit de tous. */
   private async canWrite(sender: string, recipient: string) {
     const creator = await this.verifiedCreator(recipient);
-    if (!creator || (await this.verifiedCreator(sender))) return true;
+    if (!creator || (await this.verifiedCreator(sender)) || (await subscribedForLife(this.db, sender))) return true;
     const right = await this.db.selectFrom('entitlements').select('id').where('user_id', '=', sender).where('kind', '=', 'creator').where('creator_id', '=', creator.id).where('ends_at', '>', new Date()).executeTakeFirst();
     return Boolean(right);
   }

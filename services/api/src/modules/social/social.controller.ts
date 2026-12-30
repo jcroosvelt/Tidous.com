@@ -9,6 +9,7 @@ import { CurrentUser, OptionalAuth, type AuthUser } from '../../common/auth.guar
 import { Problem } from '../../common/problem.js';
 import { DB, type Db } from '../../database/db.js';
 import { VideoQueries } from '../videos/videos.service.js';
+import { subscribedForLife } from '../billing/lifetime.js';
 
 export class ReactionDto {
   @IsIn([-1, 0, 1]) value: -1 | 0 | 1;
@@ -208,6 +209,7 @@ export class SocialController {
   }
 
   private async subscribed(userId: string, creatorUserId: string) {
+    if (await subscribedForLife(this.db, userId)) return true;
     const right = await this.db.selectFrom('entitlements').innerJoin('creator_accounts', 'creator_accounts.id', 'entitlements.creator_id').select('entitlements.id')
       .where('entitlements.user_id', '=', userId).where('entitlements.kind', '=', 'creator').where('creator_accounts.user_id', '=', creatorUserId)
       .where('entitlements.ends_at', '>', new Date()).executeTakeFirst();
